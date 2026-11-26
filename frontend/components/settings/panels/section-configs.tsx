@@ -7,7 +7,6 @@ import {
   List as ListIcon,
   Maximize2,
   Radio,
-  Sparkles,
   Star,
   Tag as TagIcon,
   UserRound,
@@ -15,6 +14,7 @@ import {
   Sun,
   Snowflake,
 } from "@/components/icons";
+import { SectionsCustomizer } from "@/components/dashboard/sections-customizer";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/core/utils";
 import {
@@ -26,10 +26,7 @@ import {
 import {
   readCompaniesPrefs,
   writeCompaniesPrefs,
-  readDashboardPrefs,
-  writeDashboardPrefs,
   type CompaniesSectionPrefs,
-  type DashboardSectionPrefs,
 } from "@/lib/section-display/preferences";
 import { PanelGroup, SettingsCard, RowsCard, Row } from "./primitives";
 
@@ -296,85 +293,7 @@ export function CompaniesSectionConfig() {
 }
 
 export function DashboardSectionConfig() {
-  const [prefs, setPrefs] = useState<DashboardSectionPrefs>(() => readDashboardPrefs());
-  const update = (patch: Partial<DashboardSectionPrefs>) => {
-    setPrefs((prev) => {
-      const next = { ...prev, ...patch };
-      writeDashboardPrefs(next);
-      return next;
-    });
-  };
-
-  return (
-    <div className="space-y-6">
-      <PanelGroup label="Blocs visibles">
-        <RowsCard>
-          <Row title="Pipeline rapide" description="Répartition des prospects par étape.">
-            <Switch
-              checked={prefs.showPipeline}
-              onCheckedChange={(v) => update({ showPipeline: v })}
-              aria-label="Afficher le pipeline"
-            />
-          </Row>
-          <Row title="Priorités du jour" description="Prospects à haut score à contacter.">
-            <Switch
-              checked={prefs.showPriorities}
-              onCheckedChange={(v) => update({ showPriorities: v })}
-              aria-label="Afficher les priorités"
-            />
-          </Row>
-          <Row title="Signaux chauds" description="Regroupement des signaux détectés.">
-            <Switch
-              checked={prefs.showSignals}
-              onCheckedChange={(v) => update({ showSignals: v })}
-              aria-label="Afficher les signaux chauds"
-            />
-          </Row>
-          <Row title="Derniers enrichis" description="Grid des 5 dernières fiches enrichies.">
-            <Switch
-              checked={prefs.showRecent}
-              onCheckedChange={(v) => update({ showRecent: v })}
-              aria-label="Afficher les derniers enrichis"
-            />
-          </Row>
-          <Row title="Tâches du jour" description="Actions à réaliser aujourd'hui.">
-            <Switch
-              checked={prefs.showTasks}
-              onCheckedChange={(v) => update({ showTasks: v })}
-              aria-label="Afficher les tâches"
-            />
-          </Row>
-          <Row title="Rendez-vous du jour" description="Meetings planifiés aujourd'hui.">
-            <Switch
-              checked={prefs.showMeetings}
-              onCheckedChange={(v) => update({ showMeetings: v })}
-              aria-label="Afficher les rendez-vous"
-            />
-          </Row>
-          <Row
-            title="Décideurs connus"
-            description="Section suggestions (masquée si ≥ 20 prospects)."
-          >
-            <Switch
-              checked={prefs.showKnown}
-              onCheckedChange={(v) => update({ showKnown: v })}
-              aria-label="Afficher les décideurs connus"
-            />
-          </Row>
-        </RowsCard>
-      </PanelGroup>
-
-      <div className="rounded-xl border border-primary/20 bg-primary/[0.04] p-3 text-[11px] text-muted-foreground">
-        <p className="inline-flex items-start gap-1.5">
-          <Sparkles className="mt-px size-3.5 shrink-0 text-primary" />
-          <span>
-            Ces réglages contrôlent uniquement quels <b>blocs</b> apparaissent sur le dashboard.
-            Chaque bloc reste cliquable et vous amène vers les fiches correspondantes.
-          </span>
-        </p>
-      </div>
-    </div>
-  );
+  return <SectionsCustomizer />;
 }
 
 export function SectionConfigDispatcher({ section }: { section: string }) {

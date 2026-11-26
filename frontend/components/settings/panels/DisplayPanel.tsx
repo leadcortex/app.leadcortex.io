@@ -19,9 +19,8 @@ import {
   summarizePeople,
   readCompaniesPrefs,
   summarizeCompanies,
-  readDashboardPrefs,
-  summarizeDashboard,
 } from "@/lib/section-display/preferences";
+import { readSectionsPrefs, summarizeSections } from "@/lib/dashboard/sections";
 import {
   SECTION_DISPLAY_REGISTRY,
   getSectionDisplayMeta,
@@ -332,7 +331,7 @@ function summariesFor(key: SectionDisplayKey): string {
     case "companies":
       return summarizeCompanies(readCompaniesPrefs());
     case "dashboard":
-      return summarizeDashboard(readDashboardPrefs());
+      return summarizeSections(readSectionsPrefs());
     default:
       return "";
   }

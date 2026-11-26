@@ -20,16 +20,6 @@ export type CompaniesSectionPrefs = GenericTablePrefs & {
   defaultIntent: "all" | "hot" | "warm" | "cold";
 };
 
-export type DashboardSectionPrefs = {
-  showPipeline: boolean;
-  showPriorities: boolean;
-  showSignals: boolean;
-  showRecent: boolean;
-  showTasks: boolean;
-  showMeetings: boolean;
-  showKnown: boolean;
-};
-
 export const DEFAULT_GENERIC_TABLE_PREFS: GenericTablePrefs = {
   density: "comfortable",
   pageSize: 10,
@@ -41,18 +31,7 @@ export const DEFAULT_COMPANIES_PREFS: CompaniesSectionPrefs = {
   defaultIntent: "all",
 };
 
-export const DEFAULT_DASHBOARD_PREFS: DashboardSectionPrefs = {
-  showPipeline: true,
-  showPriorities: true,
-  showSignals: true,
-  showRecent: true,
-  showTasks: true,
-  showMeetings: true,
-  showKnown: true,
-};
-
 const COMPANIES_PREFS_KEY = "leadcortex-companies-preferences-v1";
-const DASHBOARD_PREFS_KEY = "leadcortex-dashboard-preferences-v1";
 
 function coerce<T extends string>(v: unknown, allowed: readonly T[], fallback: T): T {
   return typeof v === "string" && (allowed as readonly string[]).includes(v)
@@ -101,35 +80,6 @@ export function writeCompaniesPrefs(prefs: CompaniesSectionPrefs): void {
   }
 }
 
-export function readDashboardPrefs(): DashboardSectionPrefs {
-  if (typeof window === "undefined") return DEFAULT_DASHBOARD_PREFS;
-  try {
-    const raw = window.localStorage.getItem(DASHBOARD_PREFS_KEY);
-    if (!raw) return DEFAULT_DASHBOARD_PREFS;
-    const p = JSON.parse(raw) as Partial<DashboardSectionPrefs> | null;
-    if (!p || typeof p !== "object") return DEFAULT_DASHBOARD_PREFS;
-    return {
-      showPipeline: coerceBool(p.showPipeline, DEFAULT_DASHBOARD_PREFS.showPipeline),
-      showPriorities: coerceBool(p.showPriorities, DEFAULT_DASHBOARD_PREFS.showPriorities),
-      showSignals: coerceBool(p.showSignals, DEFAULT_DASHBOARD_PREFS.showSignals),
-      showRecent: coerceBool(p.showRecent, DEFAULT_DASHBOARD_PREFS.showRecent),
-      showTasks: coerceBool(p.showTasks, DEFAULT_DASHBOARD_PREFS.showTasks),
-      showMeetings: coerceBool(p.showMeetings, DEFAULT_DASHBOARD_PREFS.showMeetings),
-      showKnown: coerceBool(p.showKnown, DEFAULT_DASHBOARD_PREFS.showKnown),
-    };
-  } catch {
-    return DEFAULT_DASHBOARD_PREFS;
-  }
-}
-
-export function writeDashboardPrefs(prefs: DashboardSectionPrefs): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(DASHBOARD_PREFS_KEY, JSON.stringify(prefs));
-  } catch {
-  }
-}
-
 export { readPeoplePreferences, writePeoplePreferences };
 export type { PeoplePreferences };
 
@@ -155,17 +105,4 @@ export function summarizeCompanies(prefs: CompaniesSectionPrefs): string {
     cold: "Froides",
   };
   return `${densityLabel[prefs.density]} · ${prefs.pageSize}/page · ${intentLabel[prefs.defaultIntent]}`;
-}
-
-export function summarizeDashboard(prefs: DashboardSectionPrefs): string {
-  const blocks = [
-    prefs.showPipeline && "Pipeline",
-    prefs.showPriorities && "Priorités",
-    prefs.showSignals && "Signaux",
-    prefs.showRecent && "Récents",
-    prefs.showTasks && "Tâches",
-    prefs.showMeetings && "RDV",
-    prefs.showKnown && "Décideurs",
-  ].filter(Boolean);
-  return `${blocks.length}/7 blocs actifs`;
 }
