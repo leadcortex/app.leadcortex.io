@@ -1,25 +1,17 @@
 // frontend/routes/app/index.tsx
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import {
-  ChevronDown,
-  ChevronUp,
-  Eye,
-  EyeOff,
-  RotateCcw,
-  SlidersHorizontal,
-  Sparkles,
-  Workflow as WorkflowIcon,
-} from "@/components/icons";
+import { Settings } from "@/components/icons";
 
 import { PageHeader } from "@/components/common/ui-primitives";
 import { KnownPeopleExplorer } from "@/components/discovery/known-people";
 import { EmptyDashboard } from "@/components/onboarding/empty-dashboard";
 import { WelcomeSkeleton } from "@/components/skeletons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { KpiStrip } from "@/components/dashboard/dashboard-kpis";
+import { DashboardHero } from "@/components/dashboard/dashboard-hero";
+import { SectionsCustomizer } from "@/components/dashboard/sections-customizer";
 import {
   ChannelChart,
   FunnelChart,
@@ -55,6 +47,7 @@ import {
   syncAutoHideKnownPeople,
   writePeoplePreferences,
 } from "@/lib/people/preferences";
+import { getGreeting } from "@/lib/dashboard/greeting";
 import { cn } from "@/lib/core/utils";
 
 export const Route = createFileRoute("/app/")({
@@ -332,98 +325,12 @@ function useDashboardLayout() {
   return { layout, toggle, move, reset };
 }
 
-function LayoutMenu({
-  layout,
-  onToggle,
-  onMove,
-  onReset,
-}: {
-  layout: LayoutPrefs;
-  onToggle: (id: string) => void;
-  onMove: (id: string, dir: -1 | 1) => void;
-  onReset: () => void;
-}) {
-  const byId = useMemo(() => new Map(WIDGETS.map((w) => [w.id, w])), []);
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium transition-colors hover:bg-surface"
-        >
-          <SlidersHorizontal className="size-3.5" /> Personnaliser
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-2">
-        <div className="flex items-center justify-between px-2 pb-2 pt-1">
-          <p className="text-xs font-semibold">Cartes du dashboard</p>
-          <button
-            type="button"
-            onClick={onReset}
-            className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <RotateCcw className="size-3" /> Réinitialiser
-          </button>
-        </div>
-        <ul className="max-h-[360px] space-y-0.5 overflow-y-auto">
-          {layout.order.map((id, i) => {
-            const w = byId.get(id);
-            if (!w) return null;
-            const hidden = layout.hidden.includes(id);
-            return (
-              <li
-                key={id}
-                className="flex items-center gap-1 rounded-lg px-1.5 py-1 hover:bg-surface/60"
-              >
-                <button
-                  type="button"
-                  onClick={() => onToggle(id)}
-                  className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
-                  aria-label={hidden ? `Afficher ${w.label}` : `Masquer ${w.label}`}
-                >
-                  {hidden ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-                </button>
-                <span
-                  className={cn(
-                    "min-w-0 flex-1 truncate text-xs",
-                    hidden && "text-muted-foreground line-through",
-                  )}
-                >
-                  {w.label}
-                </span>
-                <button
-                  type="button"
-                  disabled={i === 0}
-                  onClick={() => onMove(id, -1)}
-                  className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-surface hover:text-foreground disabled:opacity-25"
-                  aria-label="Monter"
-                >
-                  <ChevronUp className="size-3.5" />
-                </button>
-                <button
-                  type="button"
-                  disabled={i === layout.order.length - 1}
-                  onClick={() => onMove(id, 1)}
-                  className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-surface hover:text-foreground disabled:opacity-25"
-                  aria-label="Descendre"
-                >
-                  <ChevronDown className="size-3.5" />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
 function DashboardPage() {
   const store = useAppStore();
   const { toggleTask } = store;
   const user = useCurrentUser();
   const [range, setRange] = useState<Range>("7j");
-  const { layout, toggle, move, reset } = useDashboardLayout();
+  const { layout } = useDashboardLayout();
 
   const src = useMemo(
     () =>
@@ -523,28 +430,28 @@ function DashboardPage() {
     <div className="mx-auto w-full min-w-0 max-w-[1400px] space-y-6 pb-10">
       <PageHeader
         eyebrow={todayLabel}
-        title={`Bonjour, ${user.firstName}.`}
+        title={`${getGreeting(new Date())}, ${user.firstName}.`}
         description={description}
         actions={
-          <>
-            <LayoutMenu layout={layout} onToggle={toggle} onMove={move} onReset={reset} />
-            <Link
-              to="/app/workflows"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium transition-colors hover:bg-surface"
-            >
-              <WorkflowIcon className="size-3.5" /> Workflows
-            </Link>
-            <Link
-              to="/app/people/new"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground btn-tactile"
-            >
-              <Sparkles className="size-3.5" /> Prospecter
-            </Link>
-          </>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label="Personnaliser"
+                title="Personnaliser"
+                className="grid size-10 shrink-0 place-items-center rounded-full border border-border bg-background text-foreground shadow-float transition-colors hover:bg-surface data-[state=open]:border-primary/50 data-[state=open]:text-primary"
+              >
+                <Settings className="size-4" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="max-h-[70dvh] w-80 overflow-y-auto p-3">
+              <SectionsCustomizer />
+            </PopoverContent>
+          </Popover>
         }
       />
 
-      <KpiStrip items={kpis} />
+      <DashboardHero items={kpis} />
 
       <div className="@container min-w-0">
         <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-12 @4xl:gap-5">
