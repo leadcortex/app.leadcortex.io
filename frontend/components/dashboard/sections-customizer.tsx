@@ -108,7 +108,7 @@ export function SectionsCustomizer() {
   const { prefs, toggle, move, reset } = useSectionsPrefs();
 
   return (
-    <div className="min-w-0 space-y-2">
+    <div className="mx-auto w-full min-w-0 max-w-sm space-y-2">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">Sections de la page</p>
         <button

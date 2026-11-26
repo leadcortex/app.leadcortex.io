@@ -60,12 +60,12 @@ export function DashboardHero({ items }: { items: DashboardKpi[] }) {
 
         <section
           aria-label="Résumé de l'activité"
-          className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 @3xl:col-span-7"
+          className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 @md:p-6 @3xl:col-span-7"
         >
           <CardLines />
           <CornerFrame />
           <h2 className="relative text-base font-semibold">En bref</h2>
-          <ul className="relative mt-2 grid grid-cols-1 gap-x-8 @md:grid-cols-2">
+          <ul className="relative mt-2 grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-4 @md:gap-x-8">
             {items.map((item) => (
               <li
                 key={item.id}

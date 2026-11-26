@@ -408,7 +408,7 @@ function DashboardPage() {
                 type="button"
                 aria-label="Personnaliser"
                 title="Personnaliser"
-                className="grid size-10 shrink-0 place-items-center rounded-full border border-border bg-background text-foreground shadow-float transition-colors hover:bg-surface data-[state=open]:border-primary/50 data-[state=open]:text-primary"
+                className="ml-auto grid size-10 shrink-0 place-items-center rounded-full border border-border bg-background text-foreground shadow-float transition-colors hover:bg-surface data-[state=open]:border-primary/50 data-[state=open]:text-primary"
               >
                 <Settings className="size-4" />
               </button>
