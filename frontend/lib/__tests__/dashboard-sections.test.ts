@@ -6,6 +6,7 @@ import {
   DEFAULT_SECTIONS_PREFS,
   moveSection,
   sanitizeSectionsPrefs,
+  showAllSections,
   toggleSection,
 } from "@/lib/dashboard/sections";
 
@@ -44,5 +45,11 @@ describe("préférences des sections", () => {
     expect(moveSection(p, "engagement", -1).order[0]).toBe("engagement");
     expect(moveSection(p, "prospects", -1)).toEqual(p);
     expect(moveSection(p, "agenda", 1)).toEqual(p);
+  });
+
+  it("réaffiche tout sans perdre l'ordre choisi", () => {
+    const moved = moveSection(DEFAULT_SECTIONS_PREFS, "engagement", -1);
+    const p = toggleSection(toggleSection(moved, "deals"), "agenda");
+    expect(showAllSections(p)).toEqual({ order: moved.order, hidden: [] });
   });
 });

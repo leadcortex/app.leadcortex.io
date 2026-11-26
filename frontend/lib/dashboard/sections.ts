@@ -46,6 +46,10 @@ export function toggleSection(prefs: SectionsPrefs, id: DashSectionId): Sections
   return { ...prefs, hidden };
 }
 
+export function showAllSections(prefs: SectionsPrefs): SectionsPrefs {
+  return { ...prefs, hidden: [] };
+}
+
 export function moveSection(prefs: SectionsPrefs, id: DashSectionId, dir: -1 | 1): SectionsPrefs {
   const from = prefs.order.indexOf(id);
   const to = from + dir;
@@ -106,6 +110,7 @@ export function useSectionsPrefs() {
     [apply],
   );
   const reset = useCallback(() => apply(DEFAULT_SECTIONS_PREFS), [apply]);
+  const showAll = useCallback(() => apply(showAllSections(readSectionsPrefs())), [apply]);
 
-  return { prefs, toggle, move, reset };
+  return { prefs, toggle, move, reset, showAll };
 }

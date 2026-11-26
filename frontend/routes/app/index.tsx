@@ -301,7 +301,7 @@ function DashboardPage() {
   const { toggleTask } = store;
   const user = useCurrentUser();
   const [range, setRange] = useState<Range>("7j");
-  const { prefs, reset } = useSectionsPrefs();
+  const { prefs, showAll } = useSectionsPrefs();
 
   const src = useMemo(
     () =>
@@ -432,7 +432,7 @@ function DashboardPage() {
           {prefs.hidden.length > 0 && (
             <button
               type="button"
-              onClick={reset}
+              onClick={showAll}
               className="rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium transition-colors hover:bg-surface"
             >
               Tout réafficher
