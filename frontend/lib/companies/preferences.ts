@@ -23,6 +23,7 @@ export type CompanyPreferences = {
 
 export const COMPANY_PREFERENCES_KEY = "leadcortex-companies-preferences-v2";
 const LEGACY_PREFERENCES_KEY = "leadcortex-companies-preferences-v1";
+export const COMPANY_PREFERENCES_EVENT = "lc:companies-preferences";
 
 export const industries = [
   "Tous",
@@ -177,6 +178,23 @@ export function writeCompanyPreferences(prefs: CompanyPreferences): void {
     window.localStorage.setItem(COMPANY_PREFERENCES_KEY, JSON.stringify(prefs));
   } catch {
   }
+  queueMicrotask(() => {
+    try {
+      window.dispatchEvent(new Event(COMPANY_PREFERENCES_EVENT));
+    } catch {
+    }
+  });
+}
+
+export function summarizeCompanies(prefs: CompanyPreferences): string {
+  const density = prefs.density === "compact" ? "Compact" : "Confort";
+  const intent: Record<string, string> = {
+    Tous: "Toutes",
+    hot: "Chaudes",
+    warm: "Tièdes",
+    cold: "Froides",
+  };
+  return `${density} · ${prefs.pageSize}/page · ${intent[prefs.intent] ?? "Toutes"}`;
 }
 
 export type SyncAutoHideCompaniesResult = {

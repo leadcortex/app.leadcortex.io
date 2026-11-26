@@ -49,6 +49,7 @@ import {
   intents,
   intentLabels,
   readCompanyPreferences,
+  COMPANY_PREFERENCES_EVENT,
   writeCompanyPreferences,
   syncAutoHideKnownCompanies,
   type CompanyPreferences,
@@ -119,6 +120,12 @@ function CompaniesListContent() {
       writeCompanyPreferences(next);
       return next;
     });
+  }, []);
+
+  useEffect(() => {
+    const sync = () => setPrefs(readCompanyPreferences());
+    window.addEventListener(COMPANY_PREFERENCES_EVENT, sync);
+    return () => window.removeEventListener(COMPANY_PREFERENCES_EVENT, sync);
   }, []);
 
   const [searchQuery, setSearchQuery] = useState("");

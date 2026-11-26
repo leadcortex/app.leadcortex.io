@@ -24,10 +24,11 @@ import {
   type PeoplePreferences,
 } from "@/lib/people/preferences";
 import {
-  readCompaniesPrefs,
-  writeCompaniesPrefs,
-  type CompaniesSectionPrefs,
-} from "@/lib/section-display/preferences";
+  readCompanyPreferences,
+  writeCompanyPreferences,
+  PAGE_SIZE_OPTIONS as COMPANY_PAGE_SIZE_OPTIONS,
+  type CompanyPreferences,
+} from "@/lib/companies/preferences";
 import { PanelGroup, SettingsCard, RowsCard, Row } from "./primitives";
 
 function SegmentedControl<T extends string>({
@@ -209,13 +210,11 @@ export function PeopleSectionConfig() {
 }
 
 export function CompaniesSectionConfig() {
-  const [prefs, setPrefs] = useState<CompaniesSectionPrefs>(() => readCompaniesPrefs());
-  const update = (patch: Partial<CompaniesSectionPrefs>) => {
-    setPrefs((prev) => {
-      const next = { ...prev, ...patch };
-      writeCompaniesPrefs(next);
-      return next;
-    });
+  const [prefs, setPrefs] = useState<CompanyPreferences>(() => readCompanyPreferences());
+  const update = (patch: Partial<CompanyPreferences>) => {
+    const next = { ...readCompanyPreferences(), ...patch };
+    writeCompanyPreferences(next);
+    setPrefs(next);
   };
 
   return (
@@ -246,7 +245,7 @@ export function CompaniesSectionConfig() {
               <SegmentedControl
                 value={String(prefs.pageSize)}
                 onChange={(v) => update({ pageSize: Number(v) })}
-                options={PAGE_SIZE_OPTIONS.map((n) => ({
+                options={COMPANY_PAGE_SIZE_OPTIONS.map((n) => ({
                   value: String(n),
                   label: String(n),
                 }))}
@@ -271,15 +270,67 @@ export function CompaniesSectionConfig() {
         </SettingsCard>
       </PanelGroup>
 
+      <PanelGroup label="Colonnes visibles">
+        <RowsCard>
+          <Row title="Intention">
+            <Switch
+              checked={prefs.showIntent}
+              onCheckedChange={(v) => update({ showIntent: v })}
+              aria-label="Intention"
+            />
+          </Row>
+          <Row title="Effectif">
+            <Switch
+              checked={prefs.showEmployees}
+              onCheckedChange={(v) => update({ showEmployees: v })}
+              aria-label="Effectif"
+            />
+          </Row>
+          <Row title="Chiffre d'affaires">
+            <Switch
+              checked={prefs.showRevenue}
+              onCheckedChange={(v) => update({ showRevenue: v })}
+              aria-label="Chiffre d'affaires"
+            />
+          </Row>
+          <Row title="Contacts liés">
+            <Switch
+              checked={prefs.showContacts}
+              onCheckedChange={(v) => update({ showContacts: v })}
+              aria-label="Contacts liés"
+            />
+          </Row>
+        </RowsCard>
+      </PanelGroup>
+
+      <PanelGroup label="Affichage avancé">
+        <RowsCard>
+          <Row title="Masquer les suggestions d'entreprises">
+            <Switch
+              checked={prefs.hideKnownCompanies}
+              onCheckedChange={(v) => update({ hideKnownCompanies: v })}
+              aria-label="Masquer les suggestions d'entreprises"
+            />
+          </Row>
+          <Row title="Encadrer chaque tableau">
+            <Switch
+              checked={prefs.tablesInOwnContainer}
+              onCheckedChange={(v) => update({ tablesInOwnContainer: v })}
+              aria-label="Encadrer chaque tableau"
+            />
+          </Row>
+        </RowsCard>
+      </PanelGroup>
+
       <PanelGroup label="Filtres">
         <SettingsCard
           title="Intention par défaut"
         >
           <SegmentedControl
-            value={prefs.defaultIntent}
-            onChange={(v) => update({ defaultIntent: v })}
+            value={prefs.intent}
+            onChange={(v) => update({ intent: v })}
             options={[
-              { value: "all", label: "Toutes" },
+              { value: "Tous", label: "Toutes" },
               { value: "hot", label: "Chaudes", icon: Flame },
               { value: "warm", label: "Tièdes", icon: Sun },
               { value: "cold", label: "Froides", icon: Snowflake },
