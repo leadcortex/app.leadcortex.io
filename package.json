@@ -15,7 +15,8 @@
     "env:setup": "node scripts/setup-env.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:db": "vitest run -c vitest.db.config.ts"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^1.0.1",

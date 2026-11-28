@@ -5,31 +5,43 @@ import { drizzle } from "drizzle-orm/postgres-js";
 
 import * as schema from "./auth-schema";
 
-type Database = ReturnType<typeof drizzle<typeof schema>>;
+export type Database = ReturnType<typeof drizzle<typeof schema>>;
 
-let client: ReturnType<typeof postgres> | undefined;
-let database: Database | undefined;
+type DatabaseVariable = "DATABASE_URL" | "AUTH_DATABASE_URL";
+
+const databases = new Map<DatabaseVariable, Database>();
+
+function connect(variable: DatabaseVariable): Database {
+  const existing = databases.get(variable);
+  if (existing) {
+    return existing;
+  }
+
+  const url = process.env[variable];
+  if (!url) {
+    throw new Error(`${variable} is required to use the database.`);
+  }
+
+  const { hostname } = new URL(url);
+  const client = postgres(url, {
+    ssl:
+      hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]"
+        ? false
+        : "require",
+    max: 5,
+    idle_timeout: 20,
+    connect_timeout: 10,
+    prepare: false,
+  });
+  const database = drizzle(client, { schema });
+  databases.set(variable, database);
+  return database;
+}
 
 export function getDatabase(): Database {
-  const url = process.env.DATABASE_URL;
-  if (!url) {
-    throw new Error("DATABASE_URL is required to use the database.");
-  }
+  return connect("DATABASE_URL");
+}
 
-  if (!client || !database) {
-    const { hostname } = new URL(url);
-    client = postgres(url, {
-      ssl:
-        hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]"
-          ? false
-          : "require",
-      max: 5,
-      idle_timeout: 20,
-      connect_timeout: 10,
-      prepare: false,
-    });
-    database = drizzle(client, { schema });
-  }
-
-  return database;
+export function getAuthDatabase(): Database {
+  return connect("AUTH_DATABASE_URL");
 }
