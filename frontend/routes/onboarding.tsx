@@ -367,7 +367,7 @@ const providerGuides: ProviderGuide[] = [
       "Dans le menu de gauche, cliquez sur « API Keys ».",
       "Cliquez sur « Create Key », donnez-lui un nom (ex. « LeadCortex »).",
       "Copiez la clé générée (elle commence par « sk-ant- »).",
-      "Collez-la dans le champ ci-contre. Elle est chiffrée côté client.",
+      "Collez-la dans le champ ci-contre. Elle est chiffrée sur nos serveurs.",
     ],
     link: "https://console.anthropic.com/settings/keys",
     linkLabel: "Ouvrir la console Anthropic",
@@ -381,7 +381,7 @@ const providerGuides: ProviderGuide[] = [
       "Cliquez sur votre avatar en haut à droite, puis « API Keys ».",
       "Cliquez sur « Create new secret key ».",
       "Donnez-lui un nom, puis copiez la clé (elle commence par « sk- »).",
-      "Collez-la dans le champ ci-contre. Elle est chiffrée côté client.",
+      "Collez-la dans le champ ci-contre. Elle est chiffrée sur nos serveurs.",
     ],
     link: "https://platform.openai.com/api-keys",
     linkLabel: "Ouvrir la plateforme OpenAI",
@@ -395,7 +395,7 @@ const providerGuides: ProviderGuide[] = [
       "Dans le menu de gauche, cliquez sur « Get API key ».",
       "Cliquez sur « Create API key » dans un projet existant ou nouveau.",
       "Copiez la clé générée (elle commence par « AIza »).",
-      "Collez-la dans le champ ci-contre. Elle est chiffrée côté client.",
+      "Collez-la dans le champ ci-contre. Elle est chiffrée sur nos serveurs.",
     ],
     link: "https://aistudio.google.com/app/apikey",
     linkLabel: "Ouvrir Google AI Studio",
@@ -1380,7 +1380,7 @@ function OnboardingPage() {
                       />
                     </button>
                     <p className="text-xs text-muted-foreground">
-                      Clés chiffrées côté client, jamais stockées en clair.
+                      Clés chiffrées sur nos serveurs ; seuls les 4 derniers caractères restent affichés.
                     </p>
                   </div>
                 </div>
