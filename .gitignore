@@ -34,5 +34,8 @@ dist-ssr
 # Environment
 .env
 
+# Sauvegardes de la base locale
+sauvegardes-db/
+
 # Notes personnelles (coffre Obsidian)
 safe-opsidian/

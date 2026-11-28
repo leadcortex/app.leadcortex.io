@@ -3,9 +3,15 @@
 import "dotenv/config";
 import { defineConfig } from "drizzle-kit";
 
-const databaseUrl = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
+const databaseUrl = process.env.MIGRATION_DATABASE_URL;
 if (!databaseUrl) {
-  throw new Error("Set DIRECT_URL or DATABASE_URL before running Drizzle Kit.");
+  throw new Error("Set MIGRATION_DATABASE_URL before running Drizzle Kit.");
+}
+if (
+  !URL.canParse(databaseUrl) ||
+  !["localhost", "127.0.0.1"].includes(new URL(databaseUrl).hostname)
+) {
+  throw new Error("MIGRATION_DATABASE_URL must target localhost or 127.0.0.1.");
 }
 
 export default defineConfig({
