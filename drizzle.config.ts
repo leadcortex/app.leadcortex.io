@@ -7,9 +7,13 @@ const databaseUrl = process.env.MIGRATION_DATABASE_URL;
 if (!databaseUrl) {
   throw new Error("Set MIGRATION_DATABASE_URL before running Drizzle Kit.");
 }
+const parsedUrl = URL.canParse(databaseUrl) ? new URL(databaseUrl) : undefined;
 if (
-  !URL.canParse(databaseUrl) ||
-  !["localhost", "127.0.0.1"].includes(new URL(databaseUrl).hostname)
+  !parsedUrl ||
+  !["localhost", "127.0.0.1"].includes(parsedUrl.hostname) ||
+  [...parsedUrl.searchParams.keys()].some((key) =>
+    ["host", "hostaddr"].includes(key.toLowerCase()),
+  )
 ) {
   throw new Error("MIGRATION_DATABASE_URL must target localhost or 127.0.0.1.");
 }

@@ -1,7 +1,15 @@
 // scripts/setup-env.mjs
 
 import { randomBytes } from "node:crypto";
-import { constants, copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  constants,
+  copyFileSync,
+  existsSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -76,6 +84,20 @@ export function buildEnvFiles({ env, dockerEnv, random }) {
   return { env: format(envLines, source.eol), dockerEnv: format(dockerLines, docker.eol) };
 }
 
+function writeAllOrNothing(files) {
+  const written = [];
+  try {
+    for (const [path, content] of files) {
+      writeFileSync(`${path}.tmp`, content, { mode: 0o600 });
+      written.push(path);
+    }
+  } catch (error) {
+    for (const path of written) rmSync(`${path}.tmp`, { force: true });
+    throw error;
+  }
+  for (const [path] of files) renameSync(`${path}.tmp`, path);
+}
+
 export function setupEnvFiles(directory, { random = randomSecret, log = console.log } = {}) {
   const envPath = join(directory, ".env");
   const dockerPath = join(directory, ".env.docker.local");
@@ -88,8 +110,10 @@ export function setupEnvFiles(directory, { random = randomSecret, log = console.
   if (existsSync(envPath) && !existsSync(backupPath)) {
     copyFileSync(envPath, backupPath, constants.COPYFILE_EXCL);
   }
-  writeFileSync(dockerPath, after.dockerEnv);
-  writeFileSync(envPath, after.env);
+  writeAllOrNothing([
+    [dockerPath, after.dockerEnv],
+    [envPath, after.env],
+  ]);
 
   for (const [key, file] of [
     ["env", ".env"],

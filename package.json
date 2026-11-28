@@ -10,6 +10,8 @@
     "preview": "vite preview",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:up": "docker compose --env-file .env.docker.local up -d --wait",
+    "db:down": "docker compose --env-file .env.docker.local down",
     "env:setup": "node scripts/setup-env.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",

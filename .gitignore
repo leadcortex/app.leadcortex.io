@@ -33,6 +33,7 @@ dist-ssr
 
 # Environment
 .env
+.env*.tmp
 
 # Sauvegardes de la base locale
 sauvegardes-db/

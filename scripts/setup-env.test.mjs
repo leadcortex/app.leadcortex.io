@@ -1,6 +1,6 @@
 // scripts/setup-env.test.mjs
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
@@ -100,6 +100,19 @@ describe("setupEnvFiles", () => {
     setupEnvFiles(directory, { random: counter(), log: () => {} });
     expect(read(".env.sauvegarde.local")).toBe(before);
     expect(read(".env")).toBe(written);
+  });
+
+  test("ne laisse aucun fichier temporaire", () => {
+    setupEnvFiles(directory, { random: counter(), log: () => {} });
+    expect(readdirSync(directory).filter((name) => name.endsWith(".tmp"))).toEqual([]);
+  });
+
+  test("n'écrit aucun des deux fichiers si l'un échoue", () => {
+    mkdirSync(file(".env.tmp"));
+    expect(() => setupEnvFiles(directory, { random: counter(), log: () => {} })).toThrow();
+    expect(read(".env")).toBe(before);
+    expect(read(".env.docker.local")).toBe(dockerBefore);
+    expect(readdirSync(directory)).not.toContain(".env.docker.local.tmp");
   });
 
   test("n'affiche que des noms de variables", () => {
