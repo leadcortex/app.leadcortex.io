@@ -211,7 +211,7 @@ async function asWrongCredentials(response: Response): Promise<Response> {
   if (code !== "EMAIL_NOT_VERIFIED") return response;
   const headers = new Headers(response.headers);
   headers.delete("content-length");
-  return new Response(WRONG_CREDENTIALS_BODY, { status: 401, statusText: "Unauthorized", headers });
+  return new Response(WRONG_CREDENTIALS_BODY, { status: 401, statusText: "UNAUTHORIZED", headers });
 }
 
 async function withoutSessionTokens(response: Response): Promise<Response> {

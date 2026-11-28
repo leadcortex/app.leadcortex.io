@@ -182,7 +182,8 @@ afterAll(async () => {
 
 async function snapshot(response: Response) {
   const headers = [...response.headers].filter(([name]) => name !== "date");
-  return { status: response.status, headers, body: await response.text() };
+  const { status, statusText } = response;
+  return { status, statusText, headers, body: await response.text() };
 }
 
 test("inscription puis connexion refusée tant que l'adresse n'est pas confirmée", async () => {
