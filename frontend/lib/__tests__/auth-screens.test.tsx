@@ -1,7 +1,7 @@
 // frontend/lib/__tests__/auth-screens.test.tsx
 // @vitest-environment jsdom
 
-import type { ComponentType, ReactNode } from "react";
+import { StrictMode, type ComponentType, type ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Route as ForgotRoute } from "@/routes/forgot-password";
@@ -39,12 +39,22 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
 
 const ok = { data: {}, error: null };
 const GOOD = "Correct-Cheval-Pile-42";
+const WRONG =
+  "E-mail ou mot de passe incorrect. Si vous venez de vous inscrire, confirmez votre adresse avec l'e-mail reçu.";
 const NEUTRAL = "Si un compte existe, un e-mail vient d'être envoyé.";
 
-function show(route: { options: { component?: unknown } }, url = "/") {
+function show(route: { options: { component?: unknown } }, url = "/", strict = false) {
   window.history.replaceState(null, "", url);
   const Page = route.options.component as ComponentType;
-  return render(<Page />);
+  return render(
+    strict ? (
+      <StrictMode>
+        <Page />
+      </StrictMode>
+    ) : (
+      <Page />
+    ),
+  );
 }
 
 const field = (label: string) => screen.getByLabelText(label, { selector: "input" });
@@ -119,11 +129,18 @@ describe("/login et /signup", () => {
     fill("E-mail", "ana@x.fr");
     fill("Mot de passe", GOOD);
     click("Se connecter");
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "E-mail ou mot de passe incorrect.",
-    );
+    expect((await screen.findByRole("alert")).textContent).toBe(WRONG);
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
+
+  it.each(["state_not_found", "state_mismatch", "invalid_callback_request"])(
+    "/login?error=%s s'explique en français",
+    (code) => {
+      show(LoginRoute, `/login?error=${code}&error_description=State%20not%20found`);
+      const text = screen.getByRole("alert").textContent ?? "";
+      expect(text).toBe("Connexion Google annulée ou échouée. Réessayez.");
+    },
+  );
 
   it("mène au mot de passe oublié", () => {
     show(LoginRoute, "/login");
@@ -192,6 +209,31 @@ describe("/login et /signup", () => {
     });
   });
 
+  it("efface l'ancienne erreur avant de vérifier à nouveau", () => {
+    show(SignupRoute, "/signup");
+    click("Créer mon workspace");
+    expect(screen.getByRole("alert").textContent).toBe("Indiquez votre nom et votre e-mail.");
+    fillSignup("court");
+    click("Créer mon workspace");
+    expect(screen.queryByText("Indiquez votre nom et votre e-mail.")).toBeNull();
+    expect(screen.getByText("12 caractères minimum.")).toBeTruthy();
+  });
+
+  it("ouvre /verify-email même si le stockage de session est refusé", async () => {
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("refusé", "SecurityError");
+    });
+    try {
+      show(SignupRoute, "/signup");
+      fillSignup();
+      click("Créer mon workspace");
+      await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/verify-email" }));
+      expect(screen.queryByRole("alert")).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("n'exige que 12 caractères", async () => {
     const { container } = show(SignupRoute, "/signup");
     expect(screen.getByText("12 caractères minimum")).toBeTruthy();
@@ -216,6 +258,18 @@ describe("écrans par e-mail", () => {
       email: "ana@x.fr",
       callbackURL: "/login?verified=1",
     });
+  });
+
+  it("/verify-email s'affiche même si le stockage de session est refusé", () => {
+    const spy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("refusé", "SecurityError");
+    });
+    try {
+      show(VerifyRoute, "/verify-email");
+      expect((field("E-mail") as HTMLInputElement).value).toBe("");
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it.each([ok, { data: null, error: { status: 500 } }])(
@@ -248,6 +302,27 @@ describe("écrans par e-mail", () => {
       newPassword: GOOD,
       token: "jeton-essai",
     });
+  });
+
+  it("/reset-password retire le jeton de l'adresse et l'utilise quand même (StrictMode)", async () => {
+    show(ResetRoute, "/reset-password?token=jeton-strict", true);
+    await waitFor(() => expect(window.location.search).toBe(""));
+    expect(window.location.pathname).toBe("/reset-password");
+    expect(screen.queryByRole("alert")).toBeNull();
+    fill("Nouveau mot de passe", GOOD);
+    fill("Confirmer le mot de passe", GOOD);
+    click("Enregistrer");
+    await waitFor(() =>
+      expect(mocks.client.resetPassword).toHaveBeenCalledWith({
+        newPassword: GOOD,
+        token: "jeton-strict",
+      }),
+    );
+  });
+
+  it("/reset-password n'envoie pas l'adresse avec le jeton aux autres sites", () => {
+    const head = ResetRoute.options.head as () => { meta: Record<string, string>[] };
+    expect(head().meta).toContainEqual({ name: "referrer", content: "no-referrer" });
   });
 
   it("/reset-password refuse un lien périmé et propose d'en demander un autre", async () => {

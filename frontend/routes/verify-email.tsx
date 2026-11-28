@@ -36,7 +36,11 @@ function VerifyEmailPage() {
   const { busy, run } = useSubmitLock();
 
   useEffect(() => {
-    setEmail(window.sessionStorage.getItem(PENDING_EMAIL_KEY) ?? "");
+    try {
+      setEmail(window.sessionStorage.getItem(PENDING_EMAIL_KEY) ?? "");
+    } catch {
+      setEmail("");
+    }
   }, []);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {

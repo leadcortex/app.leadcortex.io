@@ -48,6 +48,9 @@ function SignupPage() {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     e.stopPropagation();
+    setPasswordError(null);
+    setConfirmError(null);
+    setGlobalError(null);
     const formData = new FormData(e.currentTarget);
     const name = String(formData.get("fullName") ?? "").trim();
     const email = String(formData.get("email") ?? "").trim();
@@ -64,7 +67,6 @@ function SignupPage() {
       return;
     }
 
-    setGlobalError(null);
     run(async () => {
       try {
         const { error } = await betterAuthClient.signUp.email({
@@ -77,7 +79,10 @@ function SignupPage() {
           setGlobalError(authErrorMessage(error));
           return;
         }
-        window.sessionStorage.setItem(PENDING_EMAIL_KEY, email);
+        try {
+          window.sessionStorage.setItem(PENDING_EMAIL_KEY, email);
+          // eslint-disable-next-line no-empty
+        } catch {}
         await navigate({ to: "/verify-email" });
         return "leaving";
       } catch {

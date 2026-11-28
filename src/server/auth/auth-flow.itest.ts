@@ -180,15 +180,70 @@ afterAll(async () => {
   }
 });
 
+async function snapshot(response: Response) {
+  const headers = [...response.headers].filter(([name]) => name !== "date");
+  return { status: response.status, headers, body: await response.text() };
+}
+
 test("inscription puis connexion refusée tant que l'adresse n'est pas confirmée", async () => {
   const email = newAddress("attente");
   const created = await signUp(email);
   expect(created.status).toBe(200);
   expect(created.headers.getSetCookie()).toEqual([]);
+  await waitForMail(email, verifySubject);
 
   const response = await signIn(email);
-  expect(response.status).toBe(403);
+  expect(response.status).toBe(401);
   expect(response.headers.getSetCookie()).toEqual([]);
+  await waitForMail(email, verifySubject, 2);
+});
+
+test("énumération en deux temps : adresse neuve et adresse prise répondent pareil à la connexion", async () => {
+  const taken = await verifiedAccount("victime");
+  const fresh = newAddress("neuve");
+  const chosen = "Choisi-Par-Attaquant-99";
+
+  const takenSignUp = await signUp(taken, chosen);
+  const freshSignUp = await signUp(fresh, chosen);
+  expect(takenSignUp.status).toBe(freshSignUp.status);
+  expect(takenSignUp.headers.getSetCookie()).toEqual(freshSignUp.headers.getSetCookie());
+
+  const takenSignIn = await snapshot(await signIn(taken, chosen));
+  const freshSignIn = await snapshot(await signIn(fresh, chosen));
+  expect(takenSignIn.status).toBe(401);
+  expect(freshSignIn).toEqual(takenSignIn);
+  expect(JSON.parse(freshSignIn.body)).toEqual({
+    code: "INVALID_EMAIL_OR_PASSWORD",
+    message: "Invalid email or password",
+  });
+
+  const takenResend = await snapshot(
+    await call("/api/auth/send-verification-email", { body: { email: taken } }),
+  );
+  const freshResend = await snapshot(
+    await call("/api/auth/send-verification-email", { body: { email: fresh } }),
+  );
+  expect(freshResend).toEqual(takenResend);
+
+  const takenReset = await snapshot(
+    await call("/api/auth/request-password-reset", { body: { email: taken } }),
+  );
+  const freshReset = await snapshot(
+    await call("/api/auth/request-password-reset", { body: { email: fresh } }),
+  );
+  expect(freshReset).toEqual(takenReset);
+
+  await waitForMail(fresh, verifySubject, 3);
+});
+
+test("erreurs Better Auth renvoyées vers /login, jamais vers la page anglaise", async () => {
+  const replayed = await call("/api/auth/callback/google", { origin: null });
+  expect(replayed.status).toBe(302);
+  expect(replayed.headers.get("location")).toBe(`${appOrigin()}/login?error=state_not_found`);
+
+  const page = await call("/api/auth/error?error=state_mismatch", { origin: null });
+  expect(page.status).toBe(302);
+  expect(page.headers.get("location")).toBe(`${appOrigin()}/login?error=state_mismatch`);
 });
 
 test("le lien de confirmation ouvre la voie, la connexion réussit ensuite", async () => {
@@ -557,6 +612,8 @@ test("change-password : 6e essai en une minute refusé", async () => {
 
 test("durée minimale identique : inscription et connexion, toutes branches", async () => {
   const existing = await verifiedAccount("duree");
+  const pending = newAddress("duree-attente");
+  await signUp(pending);
   const timed = async (request: () => Promise<Response>) => {
     const start = performance.now();
     await request();
@@ -567,6 +624,7 @@ test("durée minimale identique : inscription et connexion, toutes branches", as
     existingSignUp: await timed(() => signUp(existing, "Autre-Mot-De-Passe-77")),
     unknownSignIn: await timed(() => signIn(newAddress("duree-inconnu"))),
     wrongPassword: await timed(() => signIn(existing, "Mauvais-Mot-De-Passe-1")),
+    notVerified: await timed(() => signIn(pending)),
   };
   expect(AUTH_MIN_RESPONSE_MS).toBeGreaterThanOrEqual(400);
   for (const [branch, duration] of Object.entries(durations)) {

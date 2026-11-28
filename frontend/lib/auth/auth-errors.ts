@@ -2,7 +2,8 @@
 
 const GENERAL = "Une erreur est survenue. Réessayez.";
 const TOO_MANY = "Trop de tentatives. Patientez un moment avant de réessayer.";
-const WRONG_CREDENTIALS = "E-mail ou mot de passe incorrect.";
+const WRONG_CREDENTIALS =
+  "E-mail ou mot de passe incorrect. Si vous venez de vous inscrire, confirmez votre adresse avec l'e-mail reçu.";
 const DEAD_LINK = "Ce lien n'est plus valide.";
 
 const MESSAGES = new Map<string, string>([

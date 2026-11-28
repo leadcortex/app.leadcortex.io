@@ -78,6 +78,9 @@ function createAuth() {
     baseURL,
     secret,
     trustedOrigins: [origin],
+    onAPIError: {
+      errorURL: new URL("/login", origin).href,
+    },
     database: drizzleAdapter(getAuthDatabase(), {
       provider: "pg",
       schema: {
@@ -190,7 +193,26 @@ export function getBetterAuth() {
 
 export const AUTH_MIN_RESPONSE_MS = 400;
 
-const flooredPaths = new Set(["/api/auth/sign-in/email", "/api/auth/sign-up/email"]);
+const SIGN_IN_PATH = "/api/auth/sign-in/email";
+const flooredPaths = new Set([SIGN_IN_PATH, "/api/auth/sign-up/email"]);
+const WRONG_CREDENTIALS_BODY = JSON.stringify({
+  message: "Invalid email or password",
+  code: "INVALID_EMAIL_OR_PASSWORD",
+});
+
+async function asWrongCredentials(response: Response): Promise<Response> {
+  if (response.status !== 403) return response;
+  let code: unknown;
+  try {
+    code = ((await response.clone().json()) as { code?: unknown } | null)?.code;
+  } catch {
+    return response;
+  }
+  if (code !== "EMAIL_NOT_VERIFIED") return response;
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  return new Response(WRONG_CREDENTIALS_BODY, { status: 401, statusText: "Unauthorized", headers });
+}
 
 async function withoutSessionTokens(response: Response): Promise<Response> {
   if (!response.headers.get("content-type")?.includes("application/json")) return response;
@@ -224,10 +246,12 @@ export async function handleBetterAuthRequest(
   clientIp: string | undefined,
 ): Promise<Response> {
   const startedAt = performance.now();
-  const floored = flooredPaths.has(new URL(request.url).pathname);
+  const pathname = new URL(request.url).pathname;
+  const floored = flooredPaths.has(pathname);
   try {
+    const response = await getBetterAuth().handler(withClientIp(request, clientIp));
     return await withoutSessionTokens(
-      await getBetterAuth().handler(withClientIp(request, clientIp)),
+      pathname === SIGN_IN_PATH ? await asWrongCredentials(response) : response,
     );
   } finally {
     if (floored) {

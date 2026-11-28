@@ -8,7 +8,9 @@ const GENERAL = "Une erreur est survenue. Réessayez.";
 describe("authErrorMessage", () => {
   it("ne distingue pas un compte inconnu d'un mauvais mot de passe", () => {
     for (const code of ["INVALID_EMAIL_OR_PASSWORD", "USER_NOT_FOUND"]) {
-      expect(authErrorMessage({ code, status: 401 })).toBe("E-mail ou mot de passe incorrect.");
+      expect(authErrorMessage({ code, status: 401 })).toBe(
+        "E-mail ou mot de passe incorrect. Si vous venez de vous inscrire, confirmez votre adresse avec l'e-mail reçu.",
+      );
     }
   });
 

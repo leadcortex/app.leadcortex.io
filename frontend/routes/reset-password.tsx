@@ -1,7 +1,7 @@
 // frontend/routes/reset-password.tsx
 
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AuthSkeleton } from "@/components/skeletons";
 import {
   AUTH_LINK,
@@ -18,7 +18,11 @@ import { betterAuthClient } from "@/lib/auth/better-auth-client";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
-    meta: [{ title: "Nouveau mot de passe · LeadCortex" }, { name: "robots", content: "noindex" }],
+    meta: [
+      { title: "Nouveau mot de passe · LeadCortex" },
+      { name: "robots", content: "noindex" },
+      { name: "referrer", content: "no-referrer" },
+    ],
   }),
   pendingComponent: () => <AuthSkeleton />,
   component: ResetPasswordPage,
@@ -34,12 +38,16 @@ function ResetPasswordPage() {
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [globalError, setGlobalError] = useState<string | null>(null);
   const { busy, run } = useSubmitLock();
+  const linkRead = useRef(false);
 
   useEffect(() => {
+    if (linkRead.current) return;
+    linkRead.current = true;
     const params = new URLSearchParams(window.location.search);
     const value = params.get("token");
     if (!value || params.has("error")) setDeadLink(true);
     else setToken(value);
+    window.history.replaceState(window.history.state, "", "/reset-password");
   }, []);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
