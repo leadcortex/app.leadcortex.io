@@ -97,7 +97,7 @@ const authenticatedRequest = (path: string, init: RequestInit & { origin?: strin
 
 function legacyDevelopmentToken(): string {
   const payload = `${Date.now()}.${randomBytes(32).toString("base64url")}`;
-  const signature = createHmac("sha256", process.env.SESSION_SECRET ?? "x".repeat(32))
+  const signature = createHmac("sha256", randomBytes(32))
     .update(`dev.${payload}`)
     .digest("base64url");
   return `dev.${payload}.${signature}`;

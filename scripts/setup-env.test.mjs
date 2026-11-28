@@ -66,8 +66,7 @@ test("complète les deux fichiers et garde les identifiants Postgres existants",
       "REDIS_URL=redis://:secret4@127.0.0.1:6379",
       "SMTP_HOST=127.0.0.1",
       "SMTP_PORT=1025",
-      "SESSION_SECRET=secret5",
-      "BETTER_AUTH_SECRET=secret6",
+      "BETTER_AUTH_SECRET=secret5",
       "SMTP_FROM=LeadCortex <no-reply@leadcortex.localhost>",
       "",
     ].join("\r\n"),
@@ -84,25 +83,31 @@ test("retire les commentaires qui parlent de Supabase ou de DIRECT_URL", () => {
   expect(env).not.toMatch(/supabase|pooler|# DIRECT_URL/i);
 });
 
-test("ne change jamais un APP_URL ou un SESSION_SECRET déjà remplis", () => {
+test("ne change jamais un APP_URL déjà rempli", () => {
   const { env } = buildEnvFiles({
-    env: 'APP_URL=https://exemple.test\nSESSION_SECRET="court"\n',
+    env: "APP_URL=https://exemple.test\n",
     dockerEnv: dockerBefore,
     random: counter(),
   });
-  expect(env.startsWith('APP_URL=https://exemple.test\nSESSION_SECRET="court"\n')).toBe(true);
-  expect(env.match(/^(APP_URL|SESSION_SECRET)=/gm)).toHaveLength(2);
+  expect(env.startsWith("APP_URL=https://exemple.test\n")).toBe(true);
+  expect(env.match(/^APP_URL=/gm)).toHaveLength(1);
 });
 
-test("remplit un APP_URL ou un SESSION_SECRET vide", () => {
+test("remplit un APP_URL ou un BETTER_AUTH_SECRET vide", () => {
   const { env } = buildEnvFiles({
-    env: 'APP_URL=\nSESSION_SECRET=""\n',
+    env: 'APP_URL=\nBETTER_AUTH_SECRET=""\n',
     dockerEnv: dockerBefore,
     random: counter(),
   });
   expect(env).toMatch(/^APP_URL=http:\/\/localhost:3000$/m);
-  expect(env).toMatch(/^SESSION_SECRET=secret\d$/m);
-  expect(env.match(/^(APP_URL|SESSION_SECRET)=/gm)).toHaveLength(2);
+  expect(env).toMatch(/^BETTER_AUTH_SECRET=secret\d$/m);
+  expect(env.match(/^(APP_URL|BETTER_AUTH_SECRET)=/gm)).toHaveLength(2);
+});
+
+test("ne crée plus SESSION_SECRET et ne retire pas celui qui existe", () => {
+  const build = (env) => buildEnvFiles({ env, dockerEnv: dockerBefore, random: counter() }).env;
+  expect(build("APP_URL=a\n")).not.toContain("SESSION_SECRET");
+  expect(build("SESSION_SECRET=ancien\n")).toContain("SESSION_SECRET=ancien\n");
 });
 
 test("crée BETTER_AUTH_SECRET et SMTP_FROM s'ils manquent", () => {
@@ -136,7 +141,6 @@ describe("première installation sans .env", () => {
     "REDIS_URL=",
     "SMTP_HOST=",
     "SMTP_PORT=",
-    "SESSION_SECRET=",
     "BETTER_AUTH_SECRET=",
     "SMTP_FROM=",
     "GOOGLE_CLIENT_ID=",
@@ -148,12 +152,14 @@ describe("première installation sans .env", () => {
   });
   afterEach(() => rmSync(directory, { recursive: true, force: true }));
 
-  test("dossier vide : APP_URL et SESSION_SECRET présents, inchangés à la relance", () => {
+  test("dossier vide : APP_URL et BETTER_AUTH_SECRET présents, inchangés à la relance", () => {
     setupEnvFiles(directory, { log: () => {} });
     const first = read(".env");
     const firstDocker = read(".env.docker.local");
     expect(valueIn(first, "APP_URL")).toBe("http://localhost:3000");
-    expect(Buffer.byteLength(valueIn(first, "SESSION_SECRET") ?? "")).toBeGreaterThanOrEqual(32);
+    expect(Buffer.byteLength(valueIn(first, "BETTER_AUTH_SECRET") ?? "")).toBeGreaterThanOrEqual(
+      32,
+    );
     setupEnvFiles(directory, { log: () => {} });
     expect(read(".env")).toBe(first);
     expect(read(".env.docker.local")).toBe(firstDocker);
@@ -166,11 +172,11 @@ describe("première installation sans .env", () => {
     const env = read(".env");
     expect(env.startsWith("# Exemple\r\n")).toBe(true);
     expect(names(env)).toEqual(names(example));
-    expect(valueIn(env, "SESSION_SECRET")).toBe("secret6");
+    expect(valueIn(env, "BETTER_AUTH_SECRET")).toBe("secret6");
     expect(valueIn(env, "DATABASE_URL")).toMatch(/^postgres:\/\/lc_app:/);
     expect(read(".env.example")).toBe(example);
     expect(lines[0]).toContain("GOOGLE_CLIENT_ID");
-    expect(lines[0]).toContain("SESSION_SECRET");
+    expect(lines[0]).toContain("BETTER_AUTH_SECRET");
     expect(lines.join("\n")).not.toMatch(/secret\d|postgres:|redis:|localhost|127\.0\.0\.1/);
   });
 

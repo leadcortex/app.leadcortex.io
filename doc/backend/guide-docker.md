@@ -47,8 +47,8 @@ Votre PC (Windows)
 ```
 
 - **postgres** : la base de données.
-- **redis** : prévu pour les tâches de fond. Le code ne l'utilise pas encore.
-- **mailpit** : une fausse boîte e-mail pour les tests. Rien ne part sur Internet. Port 1025 pour envoyer, port 8025 pour lire. Le code ne lui envoie pas encore d'e-mails.
+- **redis** : compte les essais de connexion (partie 11). Les tâches de fond viendront plus tard.
+- **mailpit** : une fausse boîte e-mail pour les tests. Rien ne part sur Internet. Port 1025 pour envoyer, port 8025 pour lire. Les e-mails de connexion arrivent ici.
 
 L'application, elle, ne tourne pas dans Docker.
 
@@ -65,11 +65,11 @@ Compose a besoin de l'option `--env-file .env.docker.local`. Sans elle, `docker 
 
 Un rôle est un compte à l'intérieur de la base. Le projet en utilise trois, aux droits limités.
 
-| Rôle | Sert à | Variable dans `.env` |
-| --- | --- | --- |
-| `lc_owner` | Créer et modifier les tables (migrations) | `MIGRATION_DATABASE_URL` |
-| `lc_auth` | La connexion : utilisateurs et sessions | `AUTH_DATABASE_URL` |
-| `lc_app` | Les données métier : prospects, comptes e-mail | `DATABASE_URL` |
+| Rôle       | Sert à                                         | Variable dans `.env`     |
+| ---------- | ---------------------------------------------- | ------------------------ |
+| `lc_owner` | Créer et modifier les tables (migrations)      | `MIGRATION_DATABASE_URL` |
+| `lc_auth`  | La connexion : utilisateurs et sessions        | `AUTH_DATABASE_URL`      |
+| `lc_app`   | Les données métier : prospects, comptes e-mail | `DATABASE_URL`           |
 
 Il existe aussi un compte administrateur, défini par `POSTGRES_USER`. Il a tous les droits. L'application ne doit jamais l'utiliser. Il sert aux sauvegardes.
 
@@ -97,7 +97,7 @@ Créez ensuite les réglages :
 npm run env:setup
 ```
 
-La commande crée ou complète les réglages de la base dans `.env` et `.env.docker.local`. Les mots de passe déjà présents sont gardés. Si `.env` n'existe pas, elle part de `.env.example`. Elle crée aussi `APP_URL` et `SESSION_SECRET` s'ils manquent ou sont vides. Une valeur déjà remplie ne change pas.
+La commande crée ou complète les réglages de la base dans `.env` et `.env.docker.local`. Les mots de passe déjà présents sont gardés. Si `.env` n'existe pas, elle part de `.env.example`. Elle crée aussi `APP_URL`, `BETTER_AUTH_SECRET` et `SMTP_FROM` s'ils manquent ou sont vides. Une valeur déjà remplie ne change pas.
 
 Lancez ensuite « Démarrer », puis « Migrer ».
 
@@ -293,16 +293,91 @@ Le fichier `.env.sauvegarde.local` est une copie de votre ancien `.env`. Il cont
 
 ## 10. En cas de problème
 
-| Message ou symptôme | Que faire |
-| --- | --- |
-| `required variable ... is missing` | Ajoutez `--env-file .env.docker.local`, ou utilisez `npm run db:up` |
-| Docker ne répond pas | Ouvrez Docker Desktop et attendez qu'il soit prêt |
-| `port is already allocated` | Un autre programme utilise la porte. Fermez-le |
-| Un service n'est pas `healthy` | Lisez ses journaux |
-| PowerShell bloque `npm` (stratégie d'exécution) | Tapez `npm.cmd` à la place de `npm` |
+| Message ou symptôme                             | Que faire                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------- |
+| `required variable ... is missing`              | Ajoutez `--env-file .env.docker.local`, ou utilisez `npm run db:up` |
+| Docker ne répond pas                            | Ouvrez Docker Desktop et attendez qu'il soit prêt                   |
+| `port is already allocated`                     | Un autre programme utilise la porte. Fermez-le                      |
+| Un service n'est pas `healthy`                  | Lisez ses journaux                                                  |
+| PowerShell bloque `npm` (stratégie d'exécution) | Tapez `npm.cmd` à la place de `npm`                                 |
 
 Exemple :
 
 ```powershell
 npm.cmd install
 ```
+
+## 11. Se connecter en local
+
+Il n'y a pas de compte prêt à l'emploi. Vous créez le vôtre, comme un vrai utilisateur.
+
+### Démarrer l'application
+
+Docker Desktop doit être ouvert. Démarrez les services :
+
+```powershell
+npm run db:up
+```
+
+Appliquez les migrations :
+
+```powershell
+npm run db:migrate
+```
+
+Lancez l'application :
+
+```powershell
+npm run dev
+```
+
+Laissez cette fenêtre ouverte. Dans le navigateur, ouvrez `http://localhost:3000/signup`. Gardez bien `localhost` : avec `127.0.0.1`, la connexion ne marche pas.
+
+### Créer son compte
+
+1. Saisissez votre nom, votre e-mail et un mot de passe d'au moins 12 caractères, deux fois. Un mot de passe connu des fuites de données est refusé.
+2. Ouvrez Mailpit, la fausse boîte e-mail. L'e-mail n'arrive pas dans votre vraie boîte.
+
+```powershell
+Start-Process http://127.0.0.1:8025
+```
+
+3. Ouvrez l'e-mail « Confirmez votre adresse e-mail LeadCortex » et cliquez sur son lien. Il est valable une heure.
+4. Connectez-vous sur `http://localhost:3000/login`.
+
+Tant que l'adresse n'est pas confirmée, la connexion répond comme pour un mauvais mot de passe. C'est voulu : personne ne peut deviner quels comptes existent. Cherchez alors l'e-mail dans Mailpit.
+
+### Mot de passe oublié
+
+Cliquez sur « Mot de passe oublié ? » sur la page de connexion. Le lien arrive dans Mailpit. Il est valable 30 minutes et ne sert qu'une fois. Après le changement, les anciennes sessions sont fermées.
+
+### Les limites d'essais
+
+| Action                                                   | Limite              |
+| -------------------------------------------------------- | ------------------- |
+| Se connecter                                             | 5 essais par minute |
+| Créer un compte                                          | 5 essais par heure  |
+| Demander un e-mail (confirmation ou mot de passe oublié) | 3 essais par heure  |
+
+Si vous dépassez une limite, attendez.
+
+**Si Redis est arrêté, la connexion est refusée.** Redis compte les essais. Sans lui, l'application refuse par prudence. Relancez les services avec `npm run db:up`.
+
+### Activer la connexion Google (facultatif)
+
+Cette étape se fait par vous, dans la console Google Cloud (`https://console.cloud.google.com`).
+
+1. Ouvrez « API et services », puis « Identifiants ».
+2. Créez un « ID client OAuth » de type « Application Web », ou ouvrez celui que vous avez déjà.
+3. Dans « URI de redirection autorisés », ajoutez exactement :
+
+```text
+http://localhost:3000/api/auth/callback/google
+```
+
+4. Copiez l'identifiant du client dans `GOOGLE_CLIENT_ID` et son secret dans `GOOGLE_CLIENT_SECRET`, dans `.env`. Ne les montrez à personne.
+5. Arrêtez l'application (`Ctrl+C`) puis relancez `npm run dev`.
+
+La lecture de Gmail utilise une autre adresse : `http://localhost:3000/auth/gmail/callback`. Gardez-la si vous vous en servez.
+
+**Un compte créé avec un mot de passe ne peut pas se connecter ensuite avec Google avec la même adresse.** C'est une protection contre le vol de compte. Continuez avec votre mot de passe.

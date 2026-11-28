@@ -3,6 +3,12 @@
 import { createStart, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "../frontend/lib/core/error-page";
+import { secureResponse } from "./server/security/headers.server";
+
+const securityHeadersMiddleware = createMiddleware().server(async ({ next, pathname }) => {
+  const result = await next();
+  return { ...result, response: secureResponse(result.response, pathname) };
+});
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
@@ -20,5 +26,5 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
 });
 
 export const startInstance = createStart(() => ({
-  requestMiddleware: [errorMiddleware],
+  requestMiddleware: [securityHeadersMiddleware, errorMiddleware],
 }));

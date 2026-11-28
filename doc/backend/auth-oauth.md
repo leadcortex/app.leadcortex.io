@@ -3,7 +3,7 @@
 > Document destiné à l'IA qui m'aide à construire le backend.
 > Statut : **Login Google et lecture Gmail validés en développement.**
 > La connexion, la session persistante, la déconnexion et la lecture réelle de messages Gmail ont été testées. La lisibilité des URL de suivi vient d'être améliorée ; les tests de renouvellement et de révocation restent à faire.
-> Transition Better Auth : dépendances, schéma Drizzle, endpoint `/api/auth/*` et interface de connexion préparés. Le flux reste désactivé tant que `BETTER_AUTH_ENABLED` et `VITE_BETTER_AUTH_ENABLED` ne sont pas activés ; la migration `drizzle/0001_regular_may_parker.sql` et le secret Better Auth sont également requis. Le flux Google et Gmail existant reste disponible pendant la transition.
+> Better Auth est la seule porte de connexion (`/api/auth/*`), toujours active : il n'y a plus de drapeau à activer. Les migrations et `BETTER_AUTH_SECRET` sont requis. La suite de ce document décrit encore l'ancien flux de connexion ; pour la connexion actuelle, voir `doc/backend/guide-docker.md`, partie 11. La lecture Gmail reste séparée.
 
 ---
 
