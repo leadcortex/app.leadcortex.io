@@ -5,7 +5,8 @@ import { getRequest } from "@tanstack/react-start/server";
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { getCurrentUser, isSameOriginRequest } from "../auth/auth.server";
+import { getCurrentUser } from "../auth/session.server";
+import { isSameOriginRequest } from "../http/web.server";
 import { withUser } from "../db/with-user.server";
 import { prospects } from "../db/auth-schema";
 

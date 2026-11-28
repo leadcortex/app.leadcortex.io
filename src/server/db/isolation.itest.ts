@@ -7,12 +7,10 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import {
   authAccounts,
-  authIdentities,
   authSessions,
   authVerifications,
   mailAccounts,
   prospects,
-  sessions,
   users,
 } from "./auth-schema";
 import { getAuthDatabase, getDatabase } from "./database.server";
@@ -198,7 +196,7 @@ describe("cloisonnement par utilisateur", () => {
 describe("droits des rôles", () => {
   test("lc_app ne lit pas les secrets d'authentification", async () => {
     const database = getDatabase();
-    for (const table of [authAccounts, authSessions, authVerifications, sessions, authIdentities]) {
+    for (const table of [authAccounts, authSessions, authVerifications]) {
       const message = await failureMessage(database.select().from(table).limit(1));
       expect(message).toMatch(/permission denied/);
     }
@@ -241,7 +239,7 @@ describe("droits des rôles", () => {
   });
 
   test("toute table avec user_id est cloisonnée", async () => {
-    const authOnly = ["auth_accounts", "auth_sessions", "sessions", "auth_identities"];
+    const authOnly = ["auth_accounts", "auth_sessions"];
     const rows = await getDatabase().execute<{
       table_name: string;
       rls: boolean;

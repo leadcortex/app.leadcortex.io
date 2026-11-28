@@ -41,6 +41,7 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { useSettings } from "@/components/settings/settings-context";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useAppStore } from "@/lib/state/store";
+import { betterAuthClient } from "@/lib/auth/better-auth-client";
 
 const COLLAPSE_STORAGE_KEY = "leadcortex:app-sidebar-collapsed";
 
@@ -295,8 +296,8 @@ function UserMenu({
 
   const confirmLogout = async () => {
     try {
-      const response = await fetch("/auth/logout", { method: "POST" });
-      if (!response.ok) throw new Error(`Logout failed (${response.status}).`);
+      const { error } = await betterAuthClient.signOut();
+      if (error) throw new Error(`Logout failed (${error.status}).`);
       clearUser();
       queryClient.setQueryData(["current-user"], null);
       setLogoutOpen(false);

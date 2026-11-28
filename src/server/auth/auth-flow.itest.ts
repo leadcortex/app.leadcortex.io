@@ -574,6 +574,33 @@ test("durée minimale identique : inscription et connexion, toutes branches", as
   }
 });
 
+test("durée minimale tenue même quand le traitement échoue", async () => {
+  const spy = vi.spyOn(getBetterAuth(), "handler").mockRejectedValueOnce(new Error("panne"));
+  try {
+    const start = performance.now();
+    await expect(signIn(newAddress("panne"))).rejects.toThrow("panne");
+    expect(performance.now() - start).toBeGreaterThanOrEqual(AUTH_MIN_RESPONSE_MS - 5);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test("réponse JSON illisible : rendue telle quelle", async () => {
+  const spy = vi.spyOn(getBetterAuth(), "handler").mockResolvedValueOnce(
+    new Response("{pas du json", {
+      status: 500,
+      headers: { "content-type": "application/json" },
+    }),
+  );
+  try {
+    const response = await call("/api/auth/get-session");
+    expect(response.status).toBe(500);
+    expect(await response.text()).toBe("{pas du json");
+  } finally {
+    spy.mockRestore();
+  }
+});
+
 test("le journal ne reçoit aucun saut de ligne venu du visiteur", async () => {
   const lines: string[] = [];
   const capture = (...args: unknown[]) => {

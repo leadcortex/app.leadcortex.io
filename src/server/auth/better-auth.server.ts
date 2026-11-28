@@ -196,7 +196,12 @@ async function withoutSessionTokens(response: Response): Promise<Response> {
   if (!response.headers.get("content-type")?.includes("application/json")) return response;
   const text = await response.clone().text();
   if (!text) return response;
-  const body = JSON.parse(text) as unknown;
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return response;
+  }
   if (!body || typeof body !== "object") return response;
   const record = body as { token?: unknown; session?: unknown };
   const session = record.session as { token?: unknown } | null | undefined;
@@ -220,12 +225,14 @@ export async function handleBetterAuthRequest(
 ): Promise<Response> {
   const startedAt = performance.now();
   const floored = flooredPaths.has(new URL(request.url).pathname);
-  const response = await withoutSessionTokens(
-    await getBetterAuth().handler(withClientIp(request, clientIp)),
-  );
-  if (floored) {
-    const remaining = AUTH_MIN_RESPONSE_MS - (performance.now() - startedAt);
-    if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
+  try {
+    return await withoutSessionTokens(
+      await getBetterAuth().handler(withClientIp(request, clientIp)),
+    );
+  } finally {
+    if (floored) {
+      const remaining = AUTH_MIN_RESPONSE_MS - (performance.now() - startedAt);
+      if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
+    }
   }
-  return response;
 }

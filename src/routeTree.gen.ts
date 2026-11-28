@@ -36,10 +36,7 @@ import { Route as DocsProspectionRouteImport } from './../frontend/routes/docs.p
 import { Route as DocsIntegrationsIaRouteImport } from './../frontend/routes/docs.integrations-ia'
 import { Route as DocsEnrichissementRouteImport } from './../frontend/routes/docs.enrichissement'
 import { Route as DocsDemarrageRapideRouteImport } from './../frontend/routes/docs.demarrage-rapide'
-import { Route as AuthLogoutRouteImport } from './../frontend/routes/auth.logout'
-import { Route as AuthGoogleRouteImport } from './../frontend/routes/auth.google'
 import { Route as AuthGmailRouteImport } from './../frontend/routes/auth.gmail'
-import { Route as AuthDevLoginRouteImport } from './../frontend/routes/auth.dev-login'
 import { Route as ApiMeRouteImport } from './../frontend/routes/api/me'
 import { Route as AppSequencesRouteRouteImport } from './../frontend/routes/app/sequences/route'
 import { Route as AppPeopleRouteRouteImport } from './../frontend/routes/app/people/route'
@@ -63,7 +60,6 @@ import { Route as AppConversationsIndexRouteImport } from './../frontend/routes/
 import { Route as AppCallsIndexRouteImport } from './../frontend/routes/app/calls/index'
 import { Route as AppAnalyticsIndexRouteImport } from './../frontend/routes/app/analytics/index'
 import { Route as AppAcademyIndexRouteImport } from './../frontend/routes/app/academy/index'
-import { Route as AuthGoogleCallbackRouteImport } from './../frontend/routes/auth.google.callback'
 import { Route as AuthGmailCallbackRouteImport } from './../frontend/routes/auth.gmail.callback'
 import { Route as AppWorkflowsNewRouteImport } from './../frontend/routes/app/workflows/new'
 import { Route as AppWorkflowsWorkflowIdRouteImport } from './../frontend/routes/app/workflows/$workflowId'
@@ -208,24 +204,9 @@ const DocsDemarrageRapideRoute = DocsDemarrageRapideRouteImport.update({
   path: '/demarrage-rapide',
   getParentRoute: () => DocsRoute,
 } as any)
-const AuthLogoutRoute = AuthLogoutRouteImport.update({
-  id: '/auth/logout',
-  path: '/auth/logout',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthGoogleRoute = AuthGoogleRouteImport.update({
-  id: '/auth/google',
-  path: '/auth/google',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthGmailRoute = AuthGmailRouteImport.update({
   id: '/auth/gmail',
   path: '/auth/gmail',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthDevLoginRoute = AuthDevLoginRouteImport.update({
-  id: '/auth/dev-login',
-  path: '/auth/dev-login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMeRoute = ApiMeRouteImport.update({
@@ -343,11 +324,6 @@ const AppAcademyIndexRoute = AppAcademyIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppAcademyRouteRoute,
 } as any)
-const AuthGoogleCallbackRoute = AuthGoogleCallbackRouteImport.update({
-  id: '/callback',
-  path: '/callback',
-  getParentRoute: () => AuthGoogleRoute,
-} as any)
 const AuthGmailCallbackRoute = AuthGmailCallbackRouteImport.update({
   id: '/callback',
   path: '/callback',
@@ -457,10 +433,7 @@ export interface FileRoutesByFullPath {
   '/app/people': typeof AppPeopleRouteRouteWithChildren
   '/app/sequences': typeof AppSequencesRouteRouteWithChildren
   '/api/me': typeof ApiMeRoute
-  '/auth/dev-login': typeof AuthDevLoginRoute
   '/auth/gmail': typeof AuthGmailRouteWithChildren
-  '/auth/google': typeof AuthGoogleRouteWithChildren
-  '/auth/logout': typeof AuthLogoutRoute
   '/docs/demarrage-rapide': typeof DocsDemarrageRapideRoute
   '/docs/enrichissement': typeof DocsEnrichissementRoute
   '/docs/integrations-ia': typeof DocsIntegrationsIaRoute
@@ -493,7 +466,6 @@ export interface FileRoutesByFullPath {
   '/app/workflows/$workflowId': typeof AppWorkflowsWorkflowIdRoute
   '/app/workflows/new': typeof AppWorkflowsNewRoute
   '/auth/gmail/callback': typeof AuthGmailCallbackRoute
-  '/auth/google/callback': typeof AuthGoogleCallbackRoute
   '/app/academy/': typeof AppAcademyIndexRoute
   '/app/analytics/': typeof AppAnalyticsIndexRoute
   '/app/calls/': typeof AppCallsIndexRoute
@@ -527,10 +499,7 @@ export interface FileRoutesByTo {
   '/app/leadex-ia': typeof AppLeadexIaRouteRoute
   '/app/people': typeof AppPeopleRouteRouteWithChildren
   '/api/me': typeof ApiMeRoute
-  '/auth/dev-login': typeof AuthDevLoginRoute
   '/auth/gmail': typeof AuthGmailRouteWithChildren
-  '/auth/google': typeof AuthGoogleRouteWithChildren
-  '/auth/logout': typeof AuthLogoutRoute
   '/docs/demarrage-rapide': typeof DocsDemarrageRapideRoute
   '/docs/enrichissement': typeof DocsEnrichissementRoute
   '/docs/integrations-ia': typeof DocsIntegrationsIaRoute
@@ -563,7 +532,6 @@ export interface FileRoutesByTo {
   '/app/workflows/$workflowId': typeof AppWorkflowsWorkflowIdRoute
   '/app/workflows/new': typeof AppWorkflowsNewRoute
   '/auth/gmail/callback': typeof AuthGmailCallbackRoute
-  '/auth/google/callback': typeof AuthGoogleCallbackRoute
   '/app/academy': typeof AppAcademyIndexRoute
   '/app/analytics': typeof AppAnalyticsIndexRoute
   '/app/calls': typeof AppCallsIndexRoute
@@ -601,10 +569,7 @@ export interface FileRoutesById {
   '/app/people': typeof AppPeopleRouteRouteWithChildren
   '/app/sequences': typeof AppSequencesRouteRouteWithChildren
   '/api/me': typeof ApiMeRoute
-  '/auth/dev-login': typeof AuthDevLoginRoute
   '/auth/gmail': typeof AuthGmailRouteWithChildren
-  '/auth/google': typeof AuthGoogleRouteWithChildren
-  '/auth/logout': typeof AuthLogoutRoute
   '/docs/demarrage-rapide': typeof DocsDemarrageRapideRoute
   '/docs/enrichissement': typeof DocsEnrichissementRoute
   '/docs/integrations-ia': typeof DocsIntegrationsIaRoute
@@ -637,7 +602,6 @@ export interface FileRoutesById {
   '/app/workflows/$workflowId': typeof AppWorkflowsWorkflowIdRoute
   '/app/workflows/new': typeof AppWorkflowsNewRoute
   '/auth/gmail/callback': typeof AuthGmailCallbackRoute
-  '/auth/google/callback': typeof AuthGoogleCallbackRoute
   '/app/academy/': typeof AppAcademyIndexRoute
   '/app/analytics/': typeof AppAnalyticsIndexRoute
   '/app/calls/': typeof AppCallsIndexRoute
@@ -676,10 +640,7 @@ export interface FileRouteTypes {
     | '/app/people'
     | '/app/sequences'
     | '/api/me'
-    | '/auth/dev-login'
     | '/auth/gmail'
-    | '/auth/google'
-    | '/auth/logout'
     | '/docs/demarrage-rapide'
     | '/docs/enrichissement'
     | '/docs/integrations-ia'
@@ -712,7 +673,6 @@ export interface FileRouteTypes {
     | '/app/workflows/$workflowId'
     | '/app/workflows/new'
     | '/auth/gmail/callback'
-    | '/auth/google/callback'
     | '/app/academy/'
     | '/app/analytics/'
     | '/app/calls/'
@@ -746,10 +706,7 @@ export interface FileRouteTypes {
     | '/app/leadex-ia'
     | '/app/people'
     | '/api/me'
-    | '/auth/dev-login'
     | '/auth/gmail'
-    | '/auth/google'
-    | '/auth/logout'
     | '/docs/demarrage-rapide'
     | '/docs/enrichissement'
     | '/docs/integrations-ia'
@@ -782,7 +739,6 @@ export interface FileRouteTypes {
     | '/app/workflows/$workflowId'
     | '/app/workflows/new'
     | '/auth/gmail/callback'
-    | '/auth/google/callback'
     | '/app/academy'
     | '/app/analytics'
     | '/app/calls'
@@ -819,10 +775,7 @@ export interface FileRouteTypes {
     | '/app/people'
     | '/app/sequences'
     | '/api/me'
-    | '/auth/dev-login'
     | '/auth/gmail'
-    | '/auth/google'
-    | '/auth/logout'
     | '/docs/demarrage-rapide'
     | '/docs/enrichissement'
     | '/docs/integrations-ia'
@@ -855,7 +808,6 @@ export interface FileRouteTypes {
     | '/app/workflows/$workflowId'
     | '/app/workflows/new'
     | '/auth/gmail/callback'
-    | '/auth/google/callback'
     | '/app/academy/'
     | '/app/analytics/'
     | '/app/calls/'
@@ -888,10 +840,7 @@ export interface RootRouteChildren {
   SignupRoute: typeof SignupRoute
   SupportRoute: typeof SupportRoute
   ApiMeRoute: typeof ApiMeRoute
-  AuthDevLoginRoute: typeof AuthDevLoginRoute
   AuthGmailRoute: typeof AuthGmailRouteWithChildren
-  AuthGoogleRoute: typeof AuthGoogleRouteWithChildren
-  AuthLogoutRoute: typeof AuthLogoutRoute
   LegalCguRoute: typeof LegalCguRoute
   LegalCgvRoute: typeof LegalCgvRoute
   LegalConfidentialiteRoute: typeof LegalConfidentialiteRoute
@@ -1081,32 +1030,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsDemarrageRapideRouteImport
       parentRoute: typeof DocsRoute
     }
-    '/auth/logout': {
-      id: '/auth/logout'
-      path: '/auth/logout'
-      fullPath: '/auth/logout'
-      preLoaderRoute: typeof AuthLogoutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/google': {
-      id: '/auth/google'
-      path: '/auth/google'
-      fullPath: '/auth/google'
-      preLoaderRoute: typeof AuthGoogleRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/auth/gmail': {
       id: '/auth/gmail'
       path: '/auth/gmail'
       fullPath: '/auth/gmail'
       preLoaderRoute: typeof AuthGmailRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/dev-login': {
-      id: '/auth/dev-login'
-      path: '/auth/dev-login'
-      fullPath: '/auth/dev-login'
-      preLoaderRoute: typeof AuthDevLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/me': {
@@ -1269,13 +1197,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/academy/'
       preLoaderRoute: typeof AppAcademyIndexRouteImport
       parentRoute: typeof AppAcademyRouteRoute
-    }
-    '/auth/google/callback': {
-      id: '/auth/google/callback'
-      path: '/callback'
-      fullPath: '/auth/google/callback'
-      preLoaderRoute: typeof AuthGoogleCallbackRouteImport
-      parentRoute: typeof AuthGoogleRoute
     }
     '/auth/gmail/callback': {
       id: '/auth/gmail/callback'
@@ -1558,18 +1479,6 @@ const AuthGmailRouteWithChildren = AuthGmailRoute._addFileChildren(
   AuthGmailRouteChildren,
 )
 
-interface AuthGoogleRouteChildren {
-  AuthGoogleCallbackRoute: typeof AuthGoogleCallbackRoute
-}
-
-const AuthGoogleRouteChildren: AuthGoogleRouteChildren = {
-  AuthGoogleCallbackRoute: AuthGoogleCallbackRoute,
-}
-
-const AuthGoogleRouteWithChildren = AuthGoogleRoute._addFileChildren(
-  AuthGoogleRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
@@ -1583,10 +1492,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignupRoute: SignupRoute,
   SupportRoute: SupportRoute,
   ApiMeRoute: ApiMeRoute,
-  AuthDevLoginRoute: AuthDevLoginRoute,
   AuthGmailRoute: AuthGmailRouteWithChildren,
-  AuthGoogleRoute: AuthGoogleRouteWithChildren,
-  AuthLogoutRoute: AuthLogoutRoute,
   LegalCguRoute: LegalCguRoute,
   LegalCgvRoute: LegalCgvRoute,
   LegalConfidentialiteRoute: LegalConfidentialiteRoute,

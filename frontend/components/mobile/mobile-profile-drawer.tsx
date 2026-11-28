@@ -21,6 +21,7 @@ import {
 
 import { cn } from "@/lib/core/utils";
 import { useAppStore } from "@/lib/state/store";
+import { betterAuthClient } from "@/lib/auth/better-auth-client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useSettings } from "@/components/settings/settings-context";
 import { LetterAvatar } from "@/components/ui/letter-avatar";
@@ -71,8 +72,8 @@ export function MobileProfileDrawer({ open, onOpenChange }: MobileProfileDrawerP
 
   const confirmLogout = async () => {
     try {
-      const response = await fetch("/auth/logout", { method: "POST" });
-      if (!response.ok) throw new Error();
+      const { error } = await betterAuthClient.signOut();
+      if (error) throw new Error();
       clearUser();
       queryClient.setQueryData(["current-user"], null);
       setLogoutOpen(false);

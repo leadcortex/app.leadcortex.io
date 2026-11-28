@@ -35,43 +35,6 @@ export const users = pgTable(
   (table) => [uniqueIndex("users_email_unique").on(table.email)],
 );
 
-export const authIdentities = pgTable(
-  "auth_identities",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    provider: varchar("provider", { length: 32 }).notNull(),
-    providerUserId: text("provider_user_id").notNull(),
-    email: text("email").notNull(),
-    createdAt: createdAt(),
-  },
-  (table) => [
-    uniqueIndex("auth_identities_provider_user_unique").on(table.provider, table.providerUserId),
-    index("auth_identities_user_id_idx").on(table.userId),
-  ],
-);
-
-export const sessions = pgTable(
-  "sessions",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    tokenHash: text("token_hash").notNull(),
-    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
-    createdAt: createdAt(),
-    userAgent: text("user_agent"),
-  },
-  (table) => [
-    uniqueIndex("sessions_token_hash_unique").on(table.tokenHash),
-    index("sessions_user_id_idx").on(table.userId),
-    index("sessions_expires_at_idx").on(table.expiresAt),
-  ],
-);
-
 export const authSessions = pgTable(
   "auth_sessions",
   {

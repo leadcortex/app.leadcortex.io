@@ -9,6 +9,7 @@ import { cn } from "@/lib/core/utils";
 import { LoadingButton } from "../loading-button";
 import { SettingsCard, fakeRequest } from "./primitives";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { betterAuthClient } from "@/lib/auth/better-auth-client";
 
 type ConnectionStatus = "connected" | "disconnected";
 
@@ -117,7 +118,11 @@ export function ConnectionsContent() {
 
   const connect = async (id: ConnectionProvider["id"]) => {
     if (id === "google") {
-      window.location.assign("/auth/google");
+      const { error } = await betterAuthClient.signIn.social({
+        provider: "google",
+        callbackURL: "/app",
+      });
+      if (error) toast.error("La connexion Google a échoué. Veuillez réessayer.");
       return;
     }
     if (id === "gmail") {

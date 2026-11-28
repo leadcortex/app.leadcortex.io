@@ -4,7 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { redirect } from "@tanstack/react-router";
 import { getRequest } from "@tanstack/react-start/server";
 
-import { getCurrentUser } from "./auth.server";
+import { getCurrentUser } from "./session.server";
 
 export const requireWorkspaceUser = createServerFn({ method: "GET" }).handler(async () => {
   const user = await getCurrentUser(getRequest());

@@ -4,16 +4,16 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 
 import { mailAccounts } from "../db/auth-schema";
+import { googleOAuthConfiguration } from "../auth/google-config.server";
+import { getCurrentUser } from "../auth/session.server";
 import {
   appUrl,
   cookie,
   expiredCookie,
-  getCurrentUser,
-  googleOAuthConfiguration,
   isSameOriginRequest,
   readCookie,
   responseWithCookies,
-} from "../auth/auth.server";
+} from "../http/web.server";
 import { withUser } from "../db/with-user.server";
 import { assertTokenEncryptionKey, decryptToken, encryptToken } from "./token-crypto.server";
 import type { EmailRecord } from "@shared/types/email-types";
