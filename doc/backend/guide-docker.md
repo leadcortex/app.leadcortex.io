@@ -79,17 +79,25 @@ Il existe aussi un compte administrateur, défini par `POSTGRES_USER`. Il a tous
 
 **Ce qu'elle ne protège pas :** une injection SQL sur la connexion de l'application. Une injection SQL, c'est un texte piégé qui devient une commande. La personne pourrait alors se faire passer pour un autre utilisateur. Le code doit donc toujours utiliser des requêtes paramétrées.
 
-**Création des rôles.** Le script `infra/postgres/init/01-roles.sh` les crée. Il ne s'exécute que si le volume `pgdata` est vide. Le modifier ne change rien à une base existante. Changer un mot de passe dans `.env.docker.local` non plus.
+**Création des rôles.** Le script `infra/postgres/init/01-roles.sh` les crée. Il ne s'exécute que si le volume `pgdata` est vide. Le modifier ne change rien à une base existante. Changer un mot de passe de la base (`POSTGRES_PASSWORD` ou `LC_..._PASSWORD`) dans `.env.docker.local` non plus. `REDIS_PASSWORD`, lui, est pris en compte au prochain `npm run db:up`. Lancez alors aussi `npm run env:setup`, pour mettre `REDIS_URL` à jour.
 
 ## 5. Les commandes de tous les jours
 
 ### Première installation
 
-Crée ou complète les réglages de la base dans `.env` et `.env.docker.local`. Les mots de passe déjà présents sont gardés.
+Installez d'abord les paquets du projet :
+
+```powershell
+npm install
+```
+
+Créez ensuite les réglages :
 
 ```powershell
 npm run env:setup
 ```
+
+La commande crée ou complète les réglages de la base dans `.env` et `.env.docker.local`. Les mots de passe déjà présents sont gardés. Si `.env` n'existe pas, elle part de `.env.example`. Elle crée aussi `APP_URL` et `SESSION_SECRET` s'ils manquent ou sont vides. Une valeur déjà remplie ne change pas.
 
 Lancez ensuite « Démarrer », puis « Migrer ».
 
@@ -291,3 +299,10 @@ Le fichier `.env.sauvegarde.local` est une copie de votre ancien `.env`. Il cont
 | Docker ne répond pas | Ouvrez Docker Desktop et attendez qu'il soit prêt |
 | `port is already allocated` | Un autre programme utilise la porte. Fermez-le |
 | Un service n'est pas `healthy` | Lisez ses journaux |
+| PowerShell bloque `npm` (stratégie d'exécution) | Tapez `npm.cmd` à la place de `npm` |
+
+Exemple :
+
+```powershell
+npm.cmd install
+```

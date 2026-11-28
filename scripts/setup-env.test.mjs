@@ -66,6 +66,7 @@ test("complète les deux fichiers et garde les identifiants Postgres existants",
       "REDIS_URL=redis://:secret4@127.0.0.1:6379",
       "SMTP_HOST=127.0.0.1",
       "SMTP_PORT=1025",
+      "SESSION_SECRET=secret5",
       "",
     ].join("\r\n"),
   );
@@ -79,6 +80,85 @@ test("retire les commentaires qui parlent de Supabase ou de DIRECT_URL", () => {
   });
   expect(env.startsWith("# Notes\nAPP_URL=a\n")).toBe(true);
   expect(env).not.toMatch(/supabase|pooler|# DIRECT_URL/i);
+});
+
+test("ne change jamais un APP_URL ou un SESSION_SECRET déjà remplis", () => {
+  const { env } = buildEnvFiles({
+    env: 'APP_URL=https://exemple.test\nSESSION_SECRET="court"\n',
+    dockerEnv: dockerBefore,
+    random: counter(),
+  });
+  expect(env.startsWith('APP_URL=https://exemple.test\nSESSION_SECRET="court"\n')).toBe(true);
+  expect(env.match(/^(APP_URL|SESSION_SECRET)=/gm)).toHaveLength(2);
+});
+
+test("remplit un APP_URL ou un SESSION_SECRET vide", () => {
+  const { env } = buildEnvFiles({
+    env: 'APP_URL=\nSESSION_SECRET=""\n',
+    dockerEnv: dockerBefore,
+    random: counter(),
+  });
+  expect(env).toMatch(/^APP_URL=http:\/\/localhost:3000$/m);
+  expect(env).toMatch(/^SESSION_SECRET=secret\d$/m);
+  expect(env.match(/^(APP_URL|SESSION_SECRET)=/gm)).toHaveLength(2);
+});
+
+describe("première installation sans .env", () => {
+  let directory;
+  const read = (name) => readFileSync(join(directory, name), "utf8");
+  const valueIn = (text, name) => new RegExp(`^${name}=(.*?)\\r?$`, "m").exec(text)?.[1];
+  const names = (text) => [...text.matchAll(/^([A-Z0-9_]+)=/gm)].map((match) => match[1]);
+  const example = [
+    "# Exemple",
+    "APP_URL=http://localhost:3000",
+    "DATABASE_URL=",
+    "AUTH_DATABASE_URL=",
+    "MIGRATION_DATABASE_URL=",
+    "REDIS_URL=",
+    "SMTP_HOST=",
+    "SMTP_PORT=",
+    "SESSION_SECRET=",
+    "GOOGLE_CLIENT_ID=",
+    "",
+  ].join("\r\n");
+
+  beforeEach(() => {
+    directory = mkdtempSync(join(tmpdir(), "lc-env-"));
+  });
+  afterEach(() => rmSync(directory, { recursive: true, force: true }));
+
+  test("dossier vide : APP_URL et SESSION_SECRET présents, inchangés à la relance", () => {
+    setupEnvFiles(directory, { log: () => {} });
+    const first = read(".env");
+    const firstDocker = read(".env.docker.local");
+    expect(valueIn(first, "APP_URL")).toBe("http://localhost:3000");
+    expect(Buffer.byteLength(valueIn(first, "SESSION_SECRET") ?? "")).toBeGreaterThanOrEqual(32);
+    setupEnvFiles(directory, { log: () => {} });
+    expect(read(".env")).toBe(first);
+    expect(read(".env.docker.local")).toBe(firstDocker);
+  });
+
+  test("part de .env.example, sans doublon, et n'affiche que des noms", () => {
+    writeFileSync(join(directory, ".env.example"), example);
+    const lines = [];
+    setupEnvFiles(directory, { random: counter(), log: (line) => lines.push(line) });
+    const env = read(".env");
+    expect(env.startsWith("# Exemple\r\n")).toBe(true);
+    expect(names(env)).toEqual(names(example));
+    expect(valueIn(env, "SESSION_SECRET")).toBe("secret6");
+    expect(valueIn(env, "DATABASE_URL")).toMatch(/^postgres:\/\/lc_app:/);
+    expect(read(".env.example")).toBe(example);
+    expect(lines[0]).toContain("GOOGLE_CLIENT_ID");
+    expect(lines[0]).toContain("SESSION_SECRET");
+    expect(lines.join("\n")).not.toMatch(/secret\d|postgres:|redis:|localhost|127\.0\.0\.1/);
+  });
+
+  test("ignore .env.example quand .env existe", () => {
+    writeFileSync(join(directory, ".env.example"), example);
+    writeFileSync(join(directory, ".env"), "APP_URL=a\n");
+    setupEnvFiles(directory, { random: counter(), log: () => {} });
+    expect(read(".env")).not.toContain("GOOGLE_CLIENT_ID");
+  });
 });
 
 describe("setupEnvFiles", () => {

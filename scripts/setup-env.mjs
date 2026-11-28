@@ -72,7 +72,7 @@ export function buildEnvFiles({ env, dockerEnv, random }) {
   const kept = source.lines.filter(
     (line) => !REMOVED_NAME.test(nameOf(line) ?? "") && !REMOVED_COMMENT.test(line),
   );
-  const envLines = Object.entries({
+  const connected = Object.entries({
     DATABASE_URL: url("lc_app", app),
     AUTH_DATABASE_URL: url("lc_auth", auth),
     MIGRATION_DATABASE_URL: url("lc_owner", owner),
@@ -80,6 +80,13 @@ export function buildEnvFiles({ env, dockerEnv, random }) {
     SMTP_HOST: "127.0.0.1",
     SMTP_PORT: "1025",
   }).reduce((lines, [name, value]) => upsert(lines, name, value), kept);
+  const envLines = Object.entries({
+    APP_URL: () => "http://localhost:3000",
+    SESSION_SECRET: random,
+  }).reduce(
+    (lines, [name, create]) => (valueOf(lines, name) ? lines : upsert(lines, name, create())),
+    connected,
+  );
 
   return { env: format(envLines, source.eol), dockerEnv: format(dockerLines, docker.eol) };
 }
@@ -105,7 +112,8 @@ export function setupEnvFiles(directory, { random = randomSecret, log = console.
   const read = (path) => (existsSync(path) ? readFileSync(path, "utf8") : "");
 
   const before = { env: read(envPath), dockerEnv: read(dockerPath) };
-  const after = buildEnvFiles({ ...before, random });
+  const seed = existsSync(envPath) ? before.env : read(join(directory, ".env.example"));
+  const after = buildEnvFiles({ env: seed, dockerEnv: before.dockerEnv, random });
 
   if (existsSync(envPath) && !existsSync(backupPath)) {
     copyFileSync(envPath, backupPath, constants.COPYFILE_EXCL);
