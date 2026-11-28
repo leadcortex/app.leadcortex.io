@@ -18,6 +18,24 @@ describe("schémas Prospect", () => {
     expect(leadInputSchema.safeParse({ name: "A", score: -1 }).success).toBe(false);
   });
 
+  test("accepte un e-mail entouré d'espaces et le nettoie", () => {
+    expect(leadInputSchema.parse({ name: "A", email: "  ana@exemple.fr  " }).email).toBe(
+      "ana@exemple.fr",
+    );
+    expect(leadPatchSchema.parse({ email: " ana@exemple.fr " }).email).toBe("ana@exemple.fr");
+  });
+
+  test("avatar et logo : https seulement", () => {
+    for (const key of ["avatarUrl", "companyLogoUrl"]) {
+      const value = "http://exemple.fr/a.png";
+      expect(leadInputSchema.safeParse({ name: "A", [key]: value }).success).toBe(false);
+      expect(leadPatchSchema.safeParse({ [key]: value }).success).toBe(false);
+      expect(
+        leadInputSchema.safeParse({ name: "A", [key]: "https://exemple.fr/a.png" }).success,
+      ).toBe(true);
+    }
+  });
+
   test("refuse id et userId à la création", () => {
     expect(leadInputSchema.safeParse({ name: "A", id: crypto.randomUUID() }).success).toBe(false);
     expect(leadInputSchema.safeParse({ name: "A", userId: crypto.randomUUID() }).success).toBe(

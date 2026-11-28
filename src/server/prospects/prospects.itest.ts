@@ -24,6 +24,7 @@ import {
 
 const userA = randomUUID();
 const userB = randomUUID();
+const userC = randomUUID();
 const hostile = "https://attaquant.example";
 
 function appOrigin(): string {
@@ -49,13 +50,14 @@ beforeAll(async () => {
     .values([
       { id: userA, email: `a-${userA}@prospects.test` },
       { id: userB, email: `b-${userB}@prospects.test` },
+      { id: userC, email: `c-${userC}@prospects.test` },
     ]);
 });
 
 afterAll(async () => {
   await getAuthDatabase()
     .delete(users)
-    .where(inArray(users.id, [userA, userB]));
+    .where(inArray(users.id, [userA, userB, userC]));
 });
 
 describe("API Prospects", () => {
@@ -153,6 +155,18 @@ describe("API Prospects", () => {
     expect(second.nextOffset).toBeNull();
     const ids = new Set([...first.leads, ...second.leads].map((lead) => lead.id));
     expect(ids.size).toBe(4);
+  });
+
+  test("la 61e création de la minute est refusée", async () => {
+    const input = parseCreateLead({ name: "Rafale" });
+    for (let index = 0; index < 60; index += 1) {
+      await createLeadForRequest(requestAs(userC), input);
+    }
+    await expect(createLeadForRequest(requestAs(userC), input)).rejects.toThrow(
+      "Trop de créations.",
+    );
+    const rows = await withUser(userC, (tx) => tx.select().from(prospects));
+    expect(rows).toHaveLength(60);
   });
 
   test("A supprime son prospect", async () => {

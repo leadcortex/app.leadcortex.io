@@ -17,6 +17,7 @@ import { getCurrentUser } from "../auth/session.server";
 import { prospects } from "../db/auth-schema";
 import { withUser } from "../db/with-user.server";
 import { isSameOriginRequest } from "../http/web.server";
+import { assertCreateQuota } from "../security/create-quota.server";
 import { inputToInsert, patchToUpdate, rowToLead } from "./prospects.mapper.server";
 
 export type LeadId = z.output<typeof leadIdSchema>;
@@ -113,6 +114,7 @@ export async function getLeadForRequest(request: Request, data: LeadId): Promise
 
 export async function createLeadForRequest(request: Request, data: ParsedLeadInput): Promise<Lead> {
   const user = await requireUser(request, true);
+  await assertCreateQuota("prospects", user.id);
   return guarded(async () => {
     const [row] = await withUser(user.id, (tx) =>
       tx.insert(prospects).values(inputToInsert(data, user.id)).returning(),

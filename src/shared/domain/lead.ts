@@ -32,12 +32,13 @@ export type Lead = {
   notes?: string;
 };
 
-const shortText = z.string().trim().max(200);
-const webLink = z
+export const shortText = z.string().trim().max(200);
+export const webLink = z
   .string()
   .trim()
   .max(2048)
   .refine((value) => /^https?:\/\//i.test(value) && URL.canParse(value), "Lien invalide.");
+export const secureLink = webLink.refine((value) => /^https:/i.test(value), "Lien https requis.");
 
 const leadFields = {
   name: z.string().trim().min(1).max(200),
@@ -47,13 +48,13 @@ const leadFields = {
   location: shortText,
   status: z.enum(LEAD_STATUSES),
   score: z.number().min(0).max(10).nullable(),
-  email: z.email().trim().max(320),
+  email: z.string().trim().max(320).pipe(z.email()),
   phone: z.string().trim().max(50),
   signal: z.string().trim().max(500),
   stage: z.enum(LEAD_STAGES),
   saved: z.boolean(),
-  avatarUrl: webLink,
-  companyLogoUrl: webLink,
+  avatarUrl: secureLink,
+  companyLogoUrl: secureLink,
   linkedin: webLink,
   website: webLink,
   tags: z.array(z.string().trim().min(1).max(60)).max(50),
