@@ -644,6 +644,15 @@ test("durée minimale tenue même quand le traitement échoue", async () => {
   }
 });
 
+test("durée minimale identique : demande de réinitialisation, adresse connue ou non", async () => {
+  const existing = await verifiedAccount("duree-oubli");
+  for (const email of [existing, newAddress("duree-oubli-inconnu")]) {
+    const start = performance.now();
+    await call("/api/auth/request-password-reset", { body: { email } });
+    expect(performance.now() - start, email).toBeGreaterThanOrEqual(AUTH_MIN_RESPONSE_MS - 5);
+  }
+});
+
 test("réponse JSON illisible : rendue telle quelle", async () => {
   const spy = vi.spyOn(getBetterAuth(), "handler").mockResolvedValueOnce(
     new Response("{pas du json", {

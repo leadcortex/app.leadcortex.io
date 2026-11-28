@@ -336,6 +336,8 @@ Laissez cette fenêtre ouverte. Dans le navigateur, ouvrez `http://localhost:300
 ### Créer son compte
 
 1. Saisissez votre nom, votre e-mail et un mot de passe d'au moins 12 caractères, deux fois. Un mot de passe connu des fuites de données est refusé.
+
+   L'inscription et la réinitialisation du mot de passe ont besoin d'Internet (vérification des mots de passe fuités) : sans connexion, elles échouent.
 2. Ouvrez Mailpit, la fausse boîte e-mail. L'e-mail n'arrive pas dans votre vraie boîte.
 
 ```powershell

@@ -194,7 +194,11 @@ export function getBetterAuth() {
 export const AUTH_MIN_RESPONSE_MS = 400;
 
 const SIGN_IN_PATH = "/api/auth/sign-in/email";
-const flooredPaths = new Set([SIGN_IN_PATH, "/api/auth/sign-up/email"]);
+const flooredPaths = new Set([
+  SIGN_IN_PATH,
+  "/api/auth/sign-up/email",
+  "/api/auth/request-password-reset",
+]);
 const WRONG_CREDENTIALS_BODY = JSON.stringify({
   message: "Invalid email or password",
   code: "INVALID_EMAIL_OR_PASSWORD",
