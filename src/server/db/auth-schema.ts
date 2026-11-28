@@ -1,5 +1,6 @@
 // src/server/db/auth-schema.ts
 
+import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -7,6 +8,7 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  real,
   text,
   timestamp,
   uniqueIndex,
@@ -138,9 +140,24 @@ export const prospects = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    email: text("email").notNull(),
+    email: text("email"),
     companyName: text("company_name"),
-    status: text("status").notNull().default("raw"),
+    status: text("status").notNull().default("queued"),
+    name: text("name").notNull().default(""),
+    title: text("title").notNull().default(""),
+    industry: text("industry").notNull().default(""),
+    location: text("location").notNull().default(""),
+    score: real("score"),
+    stage: text("stage"),
+    saved: boolean("saved").notNull().default(false),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    notes: text("notes"),
+    signal: text("signal"),
+    phone: text("phone"),
+    avatarUrl: text("avatar_url"),
+    companyLogoUrl: text("company_logo_url"),
+    linkedinUrl: text("linkedin_url"),
+    websiteUrl: text("website_url"),
     enrichmentData: jsonb("enrichment_data").$type<{
       linkedinUrl?: string;
       phone?: string;
@@ -154,6 +171,7 @@ export const prospects = pgTable(
   (table) => [
     index("prospects_user_id_idx").on(table.userId),
     index("prospects_email_idx").on(table.email),
+    index("prospects_user_created_idx").on(table.userId, table.createdAt),
   ],
 );
 
