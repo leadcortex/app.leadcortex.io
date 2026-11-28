@@ -15,6 +15,9 @@ export async function sendMail(message: {
   subject: string;
   text: string;
 }): Promise<void> {
+  if (/[\s,;<>]/.test(message.to)) {
+    throw new Error("Invalid e-mail recipient.");
+  }
   const port = Number(required("SMTP_PORT"));
   const transport = createTransport({
     host: required("SMTP_HOST"),
@@ -26,7 +29,7 @@ export async function sendMail(message: {
   });
   await transport.sendMail({
     from: required("SMTP_FROM"),
-    to: message.to,
+    to: { name: "", address: message.to },
     subject: message.subject,
     text: message.text,
   });
