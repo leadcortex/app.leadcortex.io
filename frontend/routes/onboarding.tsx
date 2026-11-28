@@ -52,6 +52,7 @@ import {
   Laugh,
   Target,
 } from "@/components/icons";
+import { requireWorkspaceUser } from "@server/auth/auth.functions";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { OnboardingSkeleton } from "@/components/skeletons";
 
@@ -1377,6 +1378,7 @@ function OnboardingPage() {
 }
 
 export const Route = createFileRoute("/onboarding")({
+  beforeLoad: () => requireWorkspaceUser(),
   head: () => ({
     meta: [{ title: "Bienvenue · LeadCortex" }, { name: "robots", content: "noindex" }],
   }),

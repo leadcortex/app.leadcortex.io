@@ -1,18 +1,25 @@
 // frontend/routes/login.tsx
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AuthSkeleton } from "@/components/skeletons";
 import {
+  AUTH_LINK,
   AuthDivider,
   AuthError,
   AuthField,
+  AuthNotice,
+  AuthSecondaryButton,
   AuthShell,
   AuthSubmit,
+  googleSignIn,
   PasswordField,
   SocialSignIn,
+  useSubmitLock,
+  VERIFIED_CALLBACK,
 } from "@/components/auth/auth-form";
-import { betterAuthClient, betterAuthEnabled } from "@/lib/auth/better-auth-client";
+import { authErrorMessage } from "@/lib/auth/auth-errors";
+import { betterAuthClient } from "@/lib/auth/better-auth-client";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -23,84 +30,99 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [globalError, setGlobalError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [deadLink, setDeadLink] = useState(false);
+  const { busy, run } = useSubmitLock();
+
   useEffect(() => {
-    const error = new URLSearchParams(window.location.search).get("error");
-    if (error === "account_exists") {
-      setGlobalError("Cette adresse a déjà un compte. Connectez-vous avec le même fournisseur.");
-    } else if (error === "google_not_configured") {
-      setGlobalError("La connexion Google n’est pas encore configurée.");
-    } else if (error === "database_unavailable") {
-      setGlobalError(
-        "Base de données indisponible. Démarrez PostgreSQL et appliquez les migrations, puis réessayez.",
-      );
+    const params = new URLSearchParams(window.location.search);
+    const error = params.get("error");
+    if (error && params.has("verified")) {
+      setDeadLink(true);
+      setGlobalError("Ce lien de confirmation n'est plus valide. Demandez-en un nouveau.");
+    } else if (error === "account_not_linked") {
+      setGlobalError(authErrorMessage({ code: error }));
     } else if (error) {
       setGlobalError("Connexion Google annulée ou échouée. Réessayez.");
+    } else if (params.has("verified")) {
+      setNotice("Adresse confirmée. Connectez-vous.");
+    } else if (params.has("reset")) {
+      setNotice("Mot de passe modifié. Connectez-vous.");
     }
   }, []);
 
-  const handleGoogleSignIn = async (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (!betterAuthEnabled) return;
-    e.preventDefault();
+  const clearMessages = () => {
+    setEmailError(null);
     setGlobalError(null);
-    setIsSubmitting(true);
-    try {
-      const { error } = await betterAuthClient.signIn.social({
-        provider: "google",
-        callbackURL: "/app",
-        newUserCallbackURL: "/onboarding",
-      });
-      if (error) setGlobalError(error.message ?? "La connexion Google a échoué.");
-    } catch {
-      setGlobalError("La connexion Google a échoué. Réessayez.");
-    } finally {
-      setIsSubmitting(false);
-    }
+    setNotice(null);
   };
 
-  const handleEmailSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleGoogleSignIn = () => run(googleSignIn(setGlobalError));
+
+  const handleResend = () => {
+    clearMessages();
+    const address = email.trim();
+    if (!address) {
+      setEmailError("Saisissez votre e-mail pour recevoir un nouveau lien.");
+      return;
+    }
+    run(async () => {
+      try {
+        const { error } = await betterAuthClient.sendVerificationEmail({
+          email: address,
+          callbackURL: VERIFIED_CALLBACK,
+        });
+        if (error) setGlobalError(authErrorMessage(error));
+        else setNotice("Si cette adresse attend une confirmation, un e-mail vient d'être envoyé.");
+      } catch {
+        setGlobalError("L'envoi a échoué. Réessayez.");
+      }
+    });
+  };
+
+  const handleEmailSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    if (betterAuthEnabled) {
-      const formData = new FormData(e.currentTarget);
-      const email = String(formData.get("email") ?? "").trim();
-      const submittedPassword = String(formData.get("password") ?? "");
-      setGlobalError(null);
-      setIsSubmitting(true);
+    clearMessages();
+    const address = email.trim();
+    if (!address || !password) {
+      setGlobalError("Indiquez votre e-mail et votre mot de passe.");
+      return;
+    }
+    run(async () => {
       try {
-        const { error } = await betterAuthClient.signIn.email({
-          email,
-          password: submittedPassword,
-          callbackURL: "/app",
-        });
-        if (error) setGlobalError(error.message ?? "E-mail ou mot de passe incorrect.");
+        const { error } = await betterAuthClient.signIn.email({ email: address, password });
+        if (error) {
+          setGlobalError(authErrorMessage(error));
+          return;
+        }
+        await navigate({ href: "/app", reloadDocument: true });
+        return "leaving";
       } catch {
         setGlobalError("La connexion a échoué. Réessayez.");
-      } finally {
-        setIsSubmitting(false);
       }
-      return;
-    }
-    if (import.meta.env.DEV) {
-      window.location.assign("/auth/dev-login");
-      return;
-    }
-    setGlobalError("La connexion par e-mail arrive bientôt. Utilisez Google.");
+    });
   };
 
   return (
     <AuthShell title="Bon retour.">
-      <SocialSignIn onGoogle={handleGoogleSignIn} busy={isSubmitting} />
+      <SocialSignIn onGoogle={handleGoogleSignIn} busy={busy} />
       <AuthDivider />
-      <form onSubmit={handleEmailSubmit} className="space-y-4" noValidate>
+      <form method="post" onSubmit={handleEmailSubmit} className="space-y-4" noValidate>
         <AuthField
           label="E-mail"
           type="email"
           name="email"
           placeholder="vous@entreprise.fr"
           autoComplete="email"
+          value={email}
+          onChange={setEmail}
+          error={emailError}
         />
         <PasswordField
           label="Mot de passe"
@@ -108,20 +130,27 @@ function LoginPage() {
           value={password}
           onChange={setPassword}
           autoComplete="current-password"
-        />
+        >
+          <p className="mt-2 text-right text-[13px]">
+            <Link to="/forgot-password" className={AUTH_LINK}>
+              Mot de passe oublié ?
+            </Link>
+          </p>
+        </PasswordField>
+        <AuthNotice message={notice} />
         <AuthError message={globalError} />
+        {deadLink && (
+          <AuthSecondaryButton onClick={handleResend} disabled={busy}>
+            Renvoyer l'e-mail de confirmation
+          </AuthSecondaryButton>
+        )}
         <div className="pt-2">
-          <AuthSubmit disabled={isSubmitting}>
-            {isSubmitting ? "Connexion…" : "Se connecter"}
-          </AuthSubmit>
+          <AuthSubmit disabled={busy}>{busy ? "Connexion…" : "Se connecter"}</AuthSubmit>
         </div>
       </form>
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Pas encore de compte ?{" "}
-        <Link
-          to="/signup"
-          className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
-        >
+        <Link to="/signup" className={AUTH_LINK}>
           Créer un workspace
         </Link>
       </p>

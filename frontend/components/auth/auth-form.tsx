@@ -1,9 +1,11 @@
 // frontend/components/auth/auth-form.tsx
 
-import { useId, useState, type ReactNode } from "react";
-import { AlertCircle, Eye, EyeOff } from "@/components/icons";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { AlertCircle, Check, Eye, EyeOff } from "@/components/icons";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { WavyImageFrame } from "@/components/marketing/wavy-image-frame";
+import { authErrorMessage } from "@/lib/auth/auth-errors";
+import { betterAuthClient } from "@/lib/auth/better-auth-client";
 import { cn } from "@/lib/core/utils";
 
 const GoogleIcon = () => (
@@ -32,33 +34,6 @@ const GoogleIcon = () => (
   </svg>
 );
 
-const LinkedInIcon = () => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    className="size-4 shrink-0"
-    aria-hidden="true"
-  >
-    <rect width="24" height="24" rx="4" fill="#0A66C2" />
-    <path
-      fill="#FFFFFF"
-      d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"
-    />
-  </svg>
-);
-
-const AppleIcon = () => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    className="size-4 shrink-0"
-    fill="currentColor"
-    aria-hidden="true"
-  >
-    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
-  </svg>
-);
-
 const HIDE_NATIVE_PW_UI =
   "[&::-ms-reveal]:hidden [&::-ms-clear]:hidden [&::-webkit-credentials-auto-fill-button]:hidden [&::-webkit-contacts-auto-fill-button]:hidden";
 
@@ -67,6 +42,66 @@ const CONTROL =
 
 const SECONDARY_BUTTON =
   "flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors duration-150 ease-out hover:bg-surface/70 active:bg-surface disabled:cursor-not-allowed disabled:opacity-50 md:h-10";
+
+export const PASSWORD_MIN_LENGTH = 12;
+export const VERIFIED_CALLBACK = "/login?verified=1";
+export const PENDING_EMAIL_KEY = "lc-verify-email";
+
+export const AUTH_LINK =
+  "font-medium text-foreground underline underline-offset-4 hover:text-primary";
+
+export function useSubmitLock() {
+  const locked = useRef(false);
+  const [busy, setBusy] = useState(false);
+
+  const release = useCallback(() => {
+    locked.current = false;
+    setBusy(false);
+  }, []);
+
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) release();
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [release]);
+
+  const run = useCallback(
+    async (task: () => Promise<"leaving" | void>) => {
+      if (locked.current) return;
+      locked.current = true;
+      setBusy(true);
+      let leaving = false;
+      try {
+        leaving = (await task()) === "leaving";
+      } finally {
+        if (!leaving) release();
+      }
+    },
+    [release],
+  );
+
+  return { busy, run };
+}
+
+export function googleSignIn(setError: (message: string | null) => void) {
+  return async () => {
+    setError(null);
+    try {
+      const { error } = await betterAuthClient.signIn.social({
+        provider: "google",
+        callbackURL: "/app",
+        newUserCallbackURL: "/onboarding",
+        errorCallbackURL: "/login",
+      });
+      if (!error) return "leaving" as const;
+      setError(authErrorMessage(error));
+    } catch {
+      setError("La connexion Google a échoué. Réessayez.");
+    }
+  };
+}
 
 export function AuthShell({
   title,
@@ -98,49 +133,12 @@ export function AuthShell({
   );
 }
 
-export function SocialSignIn({
-  onGoogle,
-  busy,
-}: {
-  onGoogle: (e: React.MouseEvent<HTMLAnchorElement>) => void;
-  busy: boolean;
-}) {
-  const devOnly = !import.meta.env.DEV;
-  const devTitle = import.meta.env.DEV ? "Ouvrir une session de test" : "Bientôt disponible";
-  const openDevSession = () => window.location.assign("/auth/dev-login");
-
+export function SocialSignIn({ onGoogle, busy }: { onGoogle: () => void; busy: boolean }) {
   return (
-    <div className="space-y-2">
-      <a href="/auth/google" onClick={onGoogle} aria-disabled={busy} className={SECONDARY_BUTTON}>
-        <GoogleIcon />
-        {busy ? "Connexion…" : "Continuer avec Google"}
-      </a>
-      <button
-        type="button"
-        disabled={devOnly}
-        onClick={openDevSession}
-        title={devTitle}
-        className={SECONDARY_BUTTON}
-      >
-        <LinkedInIcon />
-        Continuer avec LinkedIn
-      </button>
-      <button
-        type="button"
-        disabled={devOnly}
-        onClick={openDevSession}
-        title={devTitle}
-        className={SECONDARY_BUTTON}
-      >
-        <AppleIcon />
-        Continuer avec Apple
-      </button>
-      {import.meta.env.DEV && (
-        <p className="pt-2 text-xs text-muted-foreground">
-          Mode développement : ces boutons et le formulaire ouvrent une session de test.
-        </p>
-      )}
-    </div>
+    <button type="button" onClick={onGoogle} disabled={busy} className={SECONDARY_BUTTON}>
+      <GoogleIcon />
+      {busy ? "Connexion…" : "Continuer avec Google"}
+    </button>
   );
 }
 
@@ -187,6 +185,8 @@ export function AuthField({
   placeholder,
   autoComplete,
   error,
+  value,
+  onChange,
 }: {
   label: string;
   type: string;
@@ -194,6 +194,8 @@ export function AuthField({
   placeholder?: string;
   autoComplete?: string;
   error?: string | null;
+  value?: string;
+  onChange?: (value: string) => void;
 }) {
   const id = useId();
   return (
@@ -202,6 +204,8 @@ export function AuthField({
         id={id}
         type={type}
         name={name}
+        value={value}
+        onChange={onChange ? (e) => onChange(e.target.value) : undefined}
         placeholder={placeholder}
         autoComplete={autoComplete}
         aria-invalid={error ? true : undefined}
@@ -291,5 +295,53 @@ export function AuthSubmit({ children, disabled }: { children: ReactNode; disabl
     >
       {children}
     </button>
+  );
+}
+
+export function AuthNotice({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <p
+      role="status"
+      className="flex items-start gap-2 rounded-lg bg-surface px-3 py-2 text-[13px] text-foreground"
+    >
+      <Check className="mt-0.5 size-4 shrink-0" />
+      <span>{message}</span>
+    </p>
+  );
+}
+
+export function AuthSecondaryButton({
+  children,
+  onClick,
+  disabled,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className={SECONDARY_BUTTON}>
+      {children}
+    </button>
+  );
+}
+
+export function PasswordLength({ password }: { password: string }) {
+  const reached = password.length >= PASSWORD_MIN_LENGTH;
+  const progress = Math.min(password.length / PASSWORD_MIN_LENGTH, 1);
+  return (
+    <div className="mt-2 space-y-1">
+      <div className="h-1 overflow-hidden rounded-full bg-border">
+        <div
+          className={cn(
+            "h-full rounded-full transition-[width] duration-200 ease-out",
+            reached ? "bg-emerald-500" : "bg-amber-500",
+          )}
+          style={{ width: `${progress * 100}%` }}
+        />
+      </div>
+      <p className="text-xs text-muted-foreground">{`${PASSWORD_MIN_LENGTH} caractères minimum`}</p>
+    </div>
   );
 }

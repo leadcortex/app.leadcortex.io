@@ -11,14 +11,17 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './../frontend/routes/__root'
+import { Route as VerifyEmailRouteImport } from './../frontend/routes/verify-email'
 import { Route as SupportRouteImport } from './../frontend/routes/support'
 import { Route as SignupRouteImport } from './../frontend/routes/signup'
 import { Route as SecurityRouteImport } from './../frontend/routes/security'
+import { Route as ResetPasswordRouteImport } from './../frontend/routes/reset-password'
 import { Route as ProductRouteImport } from './../frontend/routes/product'
 import { Route as PricingRouteImport } from './../frontend/routes/pricing'
 import { Route as OnboardingRouteImport } from './../frontend/routes/onboarding'
 import { Route as ManifestRouteImport } from './../frontend/routes/manifest'
 import { Route as LoginRouteImport } from './../frontend/routes/login'
+import { Route as ForgotPasswordRouteImport } from './../frontend/routes/forgot-password'
 import { Route as DocsRouteImport } from './../frontend/routes/docs'
 import { Route as AppRouteImport } from './../frontend/routes/app'
 import { Route as IndexRouteImport } from './../frontend/routes/index'
@@ -79,6 +82,11 @@ import { Route as ApiMailMessagesRouteImport } from './../frontend/routes/api/ma
 import { Route as ApiMailAccountsRouteImport } from './../frontend/routes/api/mail/accounts'
 import { Route as ApiAuthSplatRouteImport } from './../frontend/routes/api/auth/$'
 
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SupportRoute = SupportRouteImport.update({
   id: '/support',
   path: '/support',
@@ -92,6 +100,11 @@ const SignupRoute = SignupRouteImport.update({
 const SecurityRoute = SecurityRouteImport.update({
   id: '/security',
   path: '/security',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProductRoute = ProductRouteImport.update({
@@ -117,6 +130,11 @@ const ManifestRoute = ManifestRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocsRoute = DocsRouteImport.update({
@@ -419,14 +437,17 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/docs': typeof DocsRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/manifest': typeof ManifestRoute
   '/onboarding': typeof OnboardingRoute
   '/pricing': typeof PricingRoute
   '/product': typeof ProductRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/security': typeof SecurityRoute
   '/signup': typeof SignupRoute
   '/support': typeof SupportRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/app/academy': typeof AppAcademyRouteRouteWithChildren
   '/app/companies': typeof AppCompaniesRouteRouteWithChildren
   '/app/leadex-ia': typeof AppLeadexIaRouteRoute
@@ -487,14 +508,17 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/docs': typeof DocsRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/manifest': typeof ManifestRoute
   '/onboarding': typeof OnboardingRoute
   '/pricing': typeof PricingRoute
   '/product': typeof ProductRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/security': typeof SecurityRoute
   '/signup': typeof SignupRoute
   '/support': typeof SupportRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/app/companies': typeof AppCompaniesRouteRouteWithChildren
   '/app/leadex-ia': typeof AppLeadexIaRouteRoute
   '/app/people': typeof AppPeopleRouteRouteWithChildren
@@ -555,14 +579,17 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/docs': typeof DocsRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/manifest': typeof ManifestRoute
   '/onboarding': typeof OnboardingRoute
   '/pricing': typeof PricingRoute
   '/product': typeof ProductRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/security': typeof SecurityRoute
   '/signup': typeof SignupRoute
   '/support': typeof SupportRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/app/academy': typeof AppAcademyRouteRouteWithChildren
   '/app/companies': typeof AppCompaniesRouteRouteWithChildren
   '/app/leadex-ia': typeof AppLeadexIaRouteRoute
@@ -626,14 +653,17 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/docs'
+    | '/forgot-password'
     | '/login'
     | '/manifest'
     | '/onboarding'
     | '/pricing'
     | '/product'
+    | '/reset-password'
     | '/security'
     | '/signup'
     | '/support'
+    | '/verify-email'
     | '/app/academy'
     | '/app/companies'
     | '/app/leadex-ia'
@@ -694,14 +724,17 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/docs'
+    | '/forgot-password'
     | '/login'
     | '/manifest'
     | '/onboarding'
     | '/pricing'
     | '/product'
+    | '/reset-password'
     | '/security'
     | '/signup'
     | '/support'
+    | '/verify-email'
     | '/app/companies'
     | '/app/leadex-ia'
     | '/app/people'
@@ -761,14 +794,17 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/docs'
+    | '/forgot-password'
     | '/login'
     | '/manifest'
     | '/onboarding'
     | '/pricing'
     | '/product'
+    | '/reset-password'
     | '/security'
     | '/signup'
     | '/support'
+    | '/verify-email'
     | '/app/academy'
     | '/app/companies'
     | '/app/leadex-ia'
@@ -831,14 +867,17 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   DocsRoute: typeof DocsRouteWithChildren
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   ManifestRoute: typeof ManifestRoute
   OnboardingRoute: typeof OnboardingRoute
   PricingRoute: typeof PricingRoute
   ProductRoute: typeof ProductRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SecurityRoute: typeof SecurityRoute
   SignupRoute: typeof SignupRoute
   SupportRoute: typeof SupportRoute
+  VerifyEmailRoute: typeof VerifyEmailRoute
   ApiMeRoute: typeof ApiMeRoute
   AuthGmailRoute: typeof AuthGmailRouteWithChildren
   LegalCguRoute: typeof LegalCguRoute
@@ -855,6 +894,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/support': {
       id: '/support'
       path: '/support'
@@ -874,6 +920,13 @@ declare module '@tanstack/react-router' {
       path: '/security'
       fullPath: '/security'
       preLoaderRoute: typeof SecurityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/product': {
@@ -909,6 +962,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs': {
@@ -1483,14 +1543,17 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   DocsRoute: DocsRouteWithChildren,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   ManifestRoute: ManifestRoute,
   OnboardingRoute: OnboardingRoute,
   PricingRoute: PricingRoute,
   ProductRoute: ProductRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SecurityRoute: SecurityRoute,
   SignupRoute: SignupRoute,
   SupportRoute: SupportRoute,
+  VerifyEmailRoute: VerifyEmailRoute,
   ApiMeRoute: ApiMeRoute,
   AuthGmailRoute: AuthGmailRouteWithChildren,
   LegalCguRoute: LegalCguRoute,
