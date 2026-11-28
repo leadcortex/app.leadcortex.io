@@ -1,7 +1,7 @@
 // src/server/security/client-ip.test.ts
 
 import { serve } from "srvx/node";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { CLIENT_IP_HEADER, withClientIp } from "./client-ip.server";
 
@@ -16,6 +16,14 @@ function forgedRequest() {
     body: JSON.stringify({ email: "a@test.localhost" }),
   });
 }
+
+function forwarded(value: string) {
+  return new Request("http://localhost:3000/api/auth/ok", {
+    headers: { "x-forwarded-for": value, [CLIENT_IP_HEADER]: "5.6.7.8" },
+  });
+}
+
+afterEach(() => vi.unstubAllEnvs());
 
 test("un en-tête forgé est remplacé par l'adresse fournie", async () => {
   const request = withClientIp(forgedRequest(), "203.0.113.9");
@@ -75,3 +83,28 @@ test("fonctionne avec une requête du serveur Node réel (srvx)", async () => {
     await server.close(true);
   }
 });
+
+test("derrière un proxy de confiance, seul le dernier saut de X-Forwarded-For compte", () => {
+  vi.stubEnv("TRUSTED_PROXY", "true");
+  const request = withClientIp(forwarded("1.2.3.4, 198.51.100.7"), "10.0.0.2");
+
+  expect(request.headers.get(CLIENT_IP_HEADER)).toBe("198.51.100.7");
+  expect(request.headers.get("x-forwarded-for")).toBeNull();
+});
+
+test.each(["", "false", "1"])("TRUSTED_PROXY=%j : X-Forwarded-For est ignoré", (value) => {
+  vi.stubEnv("TRUSTED_PROXY", value);
+  const request = withClientIp(forwarded("198.51.100.7"), "203.0.113.9");
+
+  expect(request.headers.get(CLIENT_IP_HEADER)).toBe("203.0.113.9");
+});
+
+test.each(["", "inconnu", "198.51.100.7, "])(
+  "proxy de confiance sans dernier saut valide (%j) : adresse du socket",
+  (value) => {
+    vi.stubEnv("TRUSTED_PROXY", "true");
+    const request = withClientIp(forwarded(value), "10.0.0.2");
+
+    expect(request.headers.get(CLIENT_IP_HEADER)).toBe("10.0.0.2");
+  },
+);

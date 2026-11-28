@@ -411,11 +411,12 @@ Arrêtez `npm run dev` avant : les deux utilisent le port 3000.
 
 **Les deux réglages propres au conteneur local.**
 
-- `DATABASE_SSL=disable` : pas de chiffrement vers la base. Accepté seulement pour un nom d'hôte Docker interne, comme `postgres`. Avec une vraie adresse, l'application refuse de démarrer.
+- `DATABASE_SSL=disable` : pas de chiffrement vers la base. Accepté seulement pour le nom d'hôte `postgres` (le service Docker). Avec une autre adresse, l'application refuse de se connecter à la base.
 - `APP_LOCAL_HTTP=true` : autorise `http://` en mode production. Accepté seulement pour `localhost`. En vraie production, n'utilisez jamais ces deux réglages.
 
 **Limites connues.**
 
-- Docker Desktop masque l'adresse réelle du visiteur : toutes les requêtes semblent venir de la même adresse. La limite d'essais de connexion compte donc tout le monde ensemble. Pour un seul utilisateur local, ce n'est pas gênant. Derrière un vrai serveur, il faudra transmettre l'adresse réelle.
+- Docker Desktop masque l'adresse réelle du visiteur : toutes les requêtes semblent venir de la même adresse. La limite d'essais de connexion compte donc tout le monde ensemble. Pour un seul utilisateur local, ce n'est pas gênant. Derrière un vrai serveur avec un proxy inverse, réglez `TRUSTED_PROXY` (ci-dessous).
+- `TRUSTED_PROXY` (désactivé par défaut) : à `false` ou vide, l'application prend l'adresse de la connexion et ignore `X-Forwarded-For`. À `true`, elle prend uniquement la dernière adresse de `X-Forwarded-For`, celle ajoutée par le proxy. Ne l'activez que si un seul proxy de confiance est devant l'application et qu'on ne peut pas la joindre sans passer par lui, sinon un visiteur peut inventer son adresse et contourner la limite d'essais.
 - L'en-tête HSTS est envoyé, mais les navigateurs l'ignorent en `http://`. Il ne bloque pas `localhost`.
 - Les mots de passe de `.env.docker.local` sont placés dans des adresses de connexion. Ceux créés par `npm run env:setup` conviennent. Un mot de passe choisi à la main avec `@`, `/` ou `:` casserait l'adresse.

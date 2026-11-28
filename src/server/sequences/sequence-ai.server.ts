@@ -67,6 +67,8 @@ export function fallbackSequence(prompt: string, audience?: string): GeneratedSe
   };
 }
 
+const AI_UNAVAILABLE = "IA indisponible — trame générée localement.";
+
 export async function generateSequenceWithAi(input: {
   prompt: string;
   audience?: string;
@@ -78,7 +80,7 @@ export async function generateSequenceWithAi(input: {
     return {
       sequence: fallbackSequence(input.prompt, input.audience),
       source: "fallback",
-      message: "IA indisponible — trame générée localement.",
+      message: AI_UNAVAILABLE,
     };
   }
 
@@ -107,11 +109,15 @@ export async function generateSequenceWithAi(input: {
     const output = result.experimental_output;
     return { sequence: GeneratedSequenceSchema.parse(output), source: "ai" };
   } catch (error) {
-    console.error("generateSequenceWithAi", error);
+    const name = error instanceof Error ? error.name : typeof error;
+    const status = (error as { statusCode?: unknown } | null)?.statusCode;
+    console.error(
+      `[sequence-ai] échec IA : ${name}${typeof status === "number" ? ` ${status}` : ""}`,
+    );
     return {
       sequence: fallbackSequence(input.prompt, input.audience),
       source: "fallback",
-      message: error instanceof Error ? error.message : "Erreur IA inconnue",
+      message: AI_UNAVAILABLE,
     };
   }
 }

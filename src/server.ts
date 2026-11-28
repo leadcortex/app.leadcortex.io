@@ -7,6 +7,7 @@ import { consumeLastCapturedError } from "../frontend/lib/core/error-capture";
 import { renderErrorPage } from "../frontend/lib/core/error-page";
 import { secureResponse } from "./server/security/headers.server";
 import { logServerError } from "./server/security/log-error.server";
+import { isEmptyServerFnPath, unknownServerFnResponse } from "./server/security/server-fn.server";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -59,6 +60,8 @@ export { secureResponse };
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const pathname = pathnameOf(request);
+    if (isEmptyServerFnPath(pathname)) return secureResponse(unknownServerFnResponse(), pathname);
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

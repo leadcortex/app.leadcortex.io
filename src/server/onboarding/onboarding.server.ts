@@ -8,6 +8,7 @@ import { sealSecret } from "../crypto/secret-box.server";
 import { userApiKeys, userProfiles } from "../db/auth-schema";
 import { withUser, type UserTransaction } from "../db/with-user.server";
 import { isSameOriginRequest } from "../http/web.server";
+import { keyHint } from "./key-hint.server";
 
 export const ONBOARDING_PROVIDERS = [
   "Anthropic",
@@ -184,7 +185,7 @@ export async function saveOnboardingForRequest(
               userId: user.id,
               provider,
               encryptedKey: sealSecret(key, `${user.id}:${provider}`),
-              last4: key.slice(-4),
+              last4: keyHint(key),
               updatedAt: now,
             },
           ]

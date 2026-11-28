@@ -104,6 +104,23 @@ describe("questionnaire enregistré", () => {
     expect(keyField("OpenAI").placeholder).toBe("sk-...");
   });
 
+  it("une clé courte enregistrée s'affiche sans aucun chiffre", () => {
+    show({ profile, done: true, keys: [{ provider: "Mistral AI", last4: "" }] });
+    next(8);
+    expect(keyField("Mistral AI").placeholder).toBe("•••• (enregistrée)");
+  });
+
+  it("« passer » enregistre les clés valides déjà saisies, pas les autres", async () => {
+    show({ profile, done: false, keys: [] });
+    next(8);
+    type(keyField("OpenAI"), "  sk-test-12345678  ");
+    type(keyField("Anthropic"), "sk 1234 clé");
+    skipAll();
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/app" }));
+    expect(sent().apiKeys).toEqual({ OpenAI: "sk-test-12345678" });
+    expect(sent().outcome).toBe("skipped");
+  });
+
   it("enregistre « completed » avant d'ouvrir /app, sans les champs de clé vides", async () => {
     show({ profile, done: false, keys: [] });
     next(8);

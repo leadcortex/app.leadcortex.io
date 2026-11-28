@@ -817,9 +817,9 @@ function ProviderCard({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={
-          savedLast4
-            ? `•••• ${savedLast4} (enregistrée)`
-            : (providerPlaceholders[provider.name] ?? "Clé API")
+          savedLast4 === undefined
+            ? (providerPlaceholders[provider.name] ?? "Clé API")
+            : `${["••••", savedLast4].filter(Boolean).join(" ")} (enregistrée)`
         }
         autoComplete="off"
         aria-label={`Clé API ${provider.name}`}
@@ -1138,7 +1138,7 @@ function OnboardingPage() {
     const answers = Object.entries({ role, icp, channel, sector, goal, tone, value, objections })
       .map(([name, answer]): [string, string | null] => [name, answer?.trim() || null])
       .filter(([, answer]) => outcome === "completed" || answer !== null);
-    const newKeys = outcome === "completed" ? filledApiKeys(apiKeys) : [];
+    const newKeys = filledApiKeys(apiKeys).filter(([, key]) => API_KEY_FORMAT.test(key));
     try {
       await saveOnboarding({
         data: {

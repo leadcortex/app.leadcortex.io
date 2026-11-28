@@ -12,13 +12,13 @@ type DatabaseVariable = "DATABASE_URL" | "AUTH_DATABASE_URL";
 const databases = new Map<DatabaseVariable, Database>();
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
-const INTERNAL_HOST = /^[a-z][a-z0-9-]{0,62}$/;
+const INTERNAL_HOST = "postgres";
 
 export function sslMode(hostname: string): false | "require" {
   if (LOOPBACK_HOSTS.has(hostname)) return false;
   if (process.env.DATABASE_SSL !== "disable") return "require";
-  if (!INTERNAL_HOST.test(hostname)) {
-    throw new Error("DATABASE_SSL=disable is only allowed for an internal Docker host.");
+  if (hostname !== INTERNAL_HOST) {
+    throw new Error("DATABASE_SSL=disable is only allowed for the internal \"postgres\" host.");
   }
   return false;
 }

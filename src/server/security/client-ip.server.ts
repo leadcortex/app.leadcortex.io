@@ -1,8 +1,17 @@
 // src/server/security/client-ip.server.ts
 
+import { isIP } from "node:net";
+
 export const CLIENT_IP_HEADER = "x-lc-client-ip";
 
-export function withClientIp(request: Request, ip: string | undefined): Request {
+function proxiedIp(request: Request): string | undefined {
+  if (process.env.TRUSTED_PROXY !== "true") return undefined;
+  const last = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
+  return last && isIP(last) ? last : undefined;
+}
+
+export function withClientIp(request: Request, socketIp: string | undefined): Request {
+  const ip = proxiedIp(request) ?? socketIp;
   const headers = new Headers(request.headers);
   headers.delete("x-forwarded-for");
   headers.delete(CLIENT_IP_HEADER);

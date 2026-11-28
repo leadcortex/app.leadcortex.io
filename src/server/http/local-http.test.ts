@@ -34,4 +34,6 @@ test("SSL de la base désactivable seulement pour un hôte Docker interne", () =
   expect(sslMode("postgres")).toBe(false);
   expect(() => sslMode("db.example.com")).toThrow("internal");
   expect(() => sslMode("10.0.0.5")).toThrow("internal");
+  expect(() => sslMode("redis")).toThrow("internal");
+  expect(() => sslMode("db")).toThrow("internal");
 });
