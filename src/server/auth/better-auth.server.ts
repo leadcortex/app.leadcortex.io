@@ -3,13 +3,13 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
 import { haveIBeenPwned } from "better-auth/plugins";
-import { Redis } from "ioredis";
 
 import { authAccounts, authSessions, authVerifications, users } from "../db/auth-schema";
 import { getAuthDatabase } from "../db/database.server";
 import { sendMail } from "../mail/mailer.server";
 import { CLIENT_IP_HEADER, withClientIp } from "../security/client-ip.server";
 import { createRedisRateLimitStorage } from "../security/rate-limit.server";
+import { getRedis } from "../security/redis.server";
 import { existingAccountEmail, resetPasswordEmail, verificationEmail } from "./auth-emails";
 
 function requiredEnv(name: string): string {
@@ -40,16 +40,6 @@ function deliver(to: string, email: { subject: string; text: string }): void {
   });
 }
 
-function createRedis(url: string): Redis {
-  const redis = new Redis(url, {
-    connectTimeout: 2_000,
-    commandTimeout: 1_000,
-    maxRetriesPerRequest: 1,
-  });
-  redis.on("error", () => undefined);
-  return redis;
-}
-
 function googleProvider() {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -60,7 +50,8 @@ function createAuth() {
   const baseURL = requiredEnv("APP_URL");
   const secret = requiredEnv("BETTER_AUTH_SECRET");
   const origin = new URL(baseURL).origin;
-  const redis = createRedis(requiredEnv("REDIS_URL"));
+  requiredEnv("REDIS_URL");
+  const redis = getRedis();
 
   const verificationLink = (token: string) => {
     const url = new URL("/api/auth/verify-email", origin);

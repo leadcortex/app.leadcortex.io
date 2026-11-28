@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { getCurrentUser } from "../auth/session.server";
 import { isSameOriginRequest } from "../http/web.server";
+import { consumeAiQuota } from "../security/ai-quota.server";
 import { generateSequenceWithAi } from "./sequence-ai.server";
 
 export const GenerateSequenceInput = z.object({
@@ -20,6 +21,15 @@ export async function generateSequenceForRequest(request: Request, data: Generat
 
   const user = await getCurrentUser(request);
   if (!user) throw new Error("Authentification requise.");
+
+  const retryAfter = await consumeAiQuota(user.id);
+  if (retryAfter !== null) {
+    throw new Error(
+      retryAfter <= 120
+        ? `Trop de générations. Réessayez dans ${retryAfter} s.`
+        : "Limite de générations atteinte. Réessayez plus tard.",
+    );
+  }
 
   return generateSequenceWithAi(data);
 }
