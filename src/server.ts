@@ -5,6 +5,8 @@ import "../frontend/lib/core/error-capture";
 
 import { consumeLastCapturedError } from "../frontend/lib/core/error-capture";
 import { renderErrorPage } from "../frontend/lib/core/error-page";
+import { secureResponse } from "./server/security/headers.server";
+import { logServerError } from "./server/security/log-error.server";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -29,7 +31,7 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   const body = await response.clone().text();
   if (!isH3SwallowedErrorBody(body)) return response;
 
-  console.error(consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`));
+  logServerError("serveur", consumeLastCapturedError() ?? new Error("h3 swallowed SSR error"));
   return new Response(renderErrorPage(), {
     status: 500,
     headers: { "content-type": "text/html; charset=utf-8" },
@@ -45,18 +47,29 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+function pathnameOf(request: Request): string | undefined {
+  try {
+    return new URL(request.url).pathname;
+  } catch {
+    return undefined;
+  }
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      return secureResponse(await normalizeCatastrophicSsrResponse(response), pathnameOf(request));
     } catch (error) {
-      console.error(error);
-      return new Response(renderErrorPage(), {
-        status: 500,
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
+      logServerError("serveur", error);
+      return secureResponse(
+        new Response(renderErrorPage(), {
+          status: 500,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        }),
+        pathnameOf(request),
+      );
     }
   },
 };

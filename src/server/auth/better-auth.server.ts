@@ -10,6 +10,7 @@ import { sendMail } from "../mail/mailer.server";
 import { CLIENT_IP_HEADER, withClientIp } from "../security/client-ip.server";
 import { createRedisRateLimitStorage } from "../security/rate-limit.server";
 import { getRedis } from "../security/redis.server";
+import { assertHttpsAvatar } from "./avatar-url.server";
 import { existingAccountEmail, resetPasswordEmail, verificationEmail } from "./auth-emails";
 
 function requiredEnv(name: string): string {
@@ -70,6 +71,7 @@ function createAuth() {
     secret,
     trustedOrigins: [origin],
     onAPIError: {
+      throw: true,
       errorURL: new URL("/login", origin).href,
     },
     database: drizzleAdapter(getAuthDatabase(), {
@@ -128,6 +130,20 @@ function createAuth() {
       fields: {
         name: "fullName",
         image: "avatarUrl",
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => {
+            assertHttpsAvatar(user);
+          },
+        },
+        update: {
+          before: async (user) => {
+            assertHttpsAvatar(user);
+          },
+        },
       },
     },
     rateLimit: {
