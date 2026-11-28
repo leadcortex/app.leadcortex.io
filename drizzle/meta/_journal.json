@@ -57,6 +57,20 @@
       "when": 1795899479725,
       "tag": "0007_prospects_lead_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795900405475,
+      "tag": "0008_add_companies",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795900409131,
+      "tag": "0009_companies_droits_rls",
+      "breakpoints": true
     }
   ]
 }

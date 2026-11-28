@@ -175,6 +175,34 @@ export const prospects = pgTable(
   ],
 );
 
+export const companies = pgTable(
+  "companies",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    domain: text("domain").notNull().default(""),
+    industry: text("industry").notNull().default(""),
+    location: text("location").notNull().default(""),
+    size: text("size").notNull().default(""),
+    revenue: text("revenue").notNull().default(""),
+    employees: integer("employees").notNull().default(0),
+    intent: text("intent").notNull().default("warm"),
+    saved: boolean("saved").notNull().default(false),
+    companyLogoUrl: text("company_logo_url"),
+    linkedinUrl: text("linkedin_url"),
+    websiteUrl: text("website_url"),
+    description: text("description"),
+    notes: text("notes"),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    createdAt: createdAt(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [index("companies_user_created_idx").on(table.userId, table.createdAt)],
+);
+
 export const userProfiles = pgTable("user_profiles", {
   userId: uuid("user_id")
     .primaryKey()
