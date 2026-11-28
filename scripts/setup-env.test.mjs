@@ -10,6 +10,10 @@ const counter = () => {
   let n = 0;
   return () => `secret${++n}`;
 };
+const hexCounter = () => {
+  let n = 0;
+  return () => String(++n).repeat(64);
+};
 const random = counter();
 const before = [
   "APP_URL=http://localhost:3000",
@@ -43,6 +47,7 @@ test("complète les deux fichiers et garde les identifiants Postgres existants",
     env: before,
     dockerEnv: dockerBefore,
     random: counter(),
+    hexKey: hexCounter(),
   });
   expect(dockerEnv).toBe(
     [
@@ -68,9 +73,34 @@ test("complète les deux fichiers et garde les identifiants Postgres existants",
       "SMTP_PORT=1025",
       "BETTER_AUTH_SECRET=secret5",
       "SMTP_FROM=LeadCortex <no-reply@leadcortex.localhost>",
+      `TOKEN_ENCRYPTION_KEY=${"1".repeat(64)}`,
+      `API_KEY_ENCRYPTION_KEY=${"2".repeat(64)}`,
       "",
     ].join("\r\n"),
   );
+});
+
+test("crée les clés de chiffrement en 64 caractères hexadécimaux par défaut", () => {
+  const { env } = buildEnvFiles({ env: "APP_URL=a\n", dockerEnv: dockerBefore, random: counter() });
+  const token = /^TOKEN_ENCRYPTION_KEY=(.*)$/m.exec(env)?.[1];
+  const apiKey = /^API_KEY_ENCRYPTION_KEY=(.*)$/m.exec(env)?.[1];
+  expect(token).toMatch(/^[0-9a-f]{64}$/);
+  expect(apiKey).toMatch(/^[0-9a-f]{64}$/);
+  expect(apiKey).not.toBe(token);
+});
+
+test("ne change jamais une clé de chiffrement déjà remplie, remplit une clé vide", () => {
+  const filled = "TOKEN_ENCRYPTION_KEY=existante\nAPI_KEY_ENCRYPTION_KEY=\n";
+  const { env } = buildEnvFiles({
+    env: filled,
+    dockerEnv: dockerBefore,
+    random: counter(),
+    hexKey: hexCounter(),
+  });
+  expect(
+    env.startsWith(`TOKEN_ENCRYPTION_KEY=existante\nAPI_KEY_ENCRYPTION_KEY=${"1".repeat(64)}\n`),
+  ).toBe(true);
+  expect(env.match(/^(TOKEN_ENCRYPTION_KEY|API_KEY_ENCRYPTION_KEY)=/gm)).toHaveLength(2);
 });
 
 test("retire les commentaires qui parlent de Supabase ou de DIRECT_URL", () => {
@@ -143,6 +173,8 @@ describe("première installation sans .env", () => {
     "SMTP_PORT=",
     "BETTER_AUTH_SECRET=",
     "SMTP_FROM=",
+    "TOKEN_ENCRYPTION_KEY=",
+    "API_KEY_ENCRYPTION_KEY=",
     "GOOGLE_CLIENT_ID=",
     "",
   ].join("\r\n");

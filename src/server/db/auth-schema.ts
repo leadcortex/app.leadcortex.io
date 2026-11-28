@@ -6,6 +6,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -154,4 +155,35 @@ export const prospects = pgTable(
     index("prospects_user_id_idx").on(table.userId),
     index("prospects_email_idx").on(table.email),
   ],
+);
+
+export const userProfiles = pgTable("user_profiles", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  role: varchar("role", { length: 120 }),
+  icp: varchar("icp", { length: 2000 }),
+  channel: varchar("channel", { length: 120 }),
+  sector: varchar("sector", { length: 120 }),
+  goal: varchar("goal", { length: 120 }),
+  tone: varchar("tone", { length: 120 }),
+  valueProposition: varchar("value_proposition", { length: 2000 }),
+  objections: varchar("objections", { length: 2000 }),
+  completedAt: timestamp("completed_at", { withTimezone: true, mode: "date" }),
+  skippedAt: timestamp("skipped_at", { withTimezone: true, mode: "date" }),
+  updatedAt: createdAt("updated_at"),
+});
+
+export const userApiKeys = pgTable(
+  "user_api_keys",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: varchar("provider", { length: 32 }).notNull(),
+    encryptedKey: text("encrypted_key").notNull(),
+    last4: varchar("last4", { length: 4 }).notNull(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.provider] })],
 );

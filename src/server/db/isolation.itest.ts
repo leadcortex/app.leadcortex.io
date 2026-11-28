@@ -11,6 +11,8 @@ import {
   authVerifications,
   mailAccounts,
   prospects,
+  userApiKeys,
+  userProfiles,
   users,
 } from "./auth-schema";
 import { getAuthDatabase, getDatabase } from "./database.server";
@@ -65,7 +67,9 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await getAuthDatabase().delete(users).where(inArray(users.id, [userA, userB]));
+  await getAuthDatabase()
+    .delete(users)
+    .where(inArray(users.id, [userA, userB]));
 });
 
 describe("cloisonnement par utilisateur", () => {
@@ -102,7 +106,10 @@ describe("cloisonnement par utilisateur", () => {
     expect(deleted).toHaveLength(0);
 
     const mailDeleted = await withUser(userA, (tx) =>
-      tx.delete(mailAccounts).where(eq(mailAccounts.id, mailOfB)).returning({ id: mailAccounts.id }),
+      tx
+        .delete(mailAccounts)
+        .where(eq(mailAccounts.id, mailOfB))
+        .returning({ id: mailAccounts.id }),
     );
     expect(mailDeleted).toHaveLength(0);
 
@@ -181,7 +188,9 @@ describe("cloisonnement par utilisateur", () => {
     const draftId = randomUUID();
     await expect(
       withUser(userA, async (tx) => {
-        await tx.insert(prospects).values({ id: draftId, userId: userA, email: "brouillon@prospect.test" });
+        await tx
+          .insert(prospects)
+          .values({ id: draftId, userId: userA, email: "brouillon@prospect.test" });
         throw new Error("échec volontaire");
       }),
     ).rejects.toThrow("échec volontaire");
@@ -270,7 +279,16 @@ describe("droits des rôles", () => {
     `);
     const tables = [...rows];
     const names = tables.map((row) => row.table_name);
-    expect(names).toEqual(expect.arrayContaining(["users", "prospects", "mail_accounts", ...authOnly]));
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "users",
+        "prospects",
+        "mail_accounts",
+        "user_profiles",
+        "user_api_keys",
+        ...authOnly,
+      ]),
+    );
 
     for (const row of tables) {
       if (authOnly.includes(row.table_name)) {
@@ -285,6 +303,172 @@ describe("droits des rôles", () => {
           forced: true,
         });
       }
+    }
+  });
+
+  test("liste exacte des droits par rôle sur toutes les tables", async () => {
+    const crud = ["DELETE", "INSERT", "SELECT", "UPDATE"];
+    const expected: Record<string, Record<string, string[]>> = {
+      auth_accounts: { lc_auth: crud },
+      auth_sessions: { lc_auth: crud },
+      auth_verifications: { lc_auth: crud },
+      mail_accounts: { lc_app: crud },
+      prospects: { lc_app: crud },
+      user_api_keys: { lc_app: crud },
+      user_profiles: { lc_app: ["INSERT", "SELECT", "UPDATE"] },
+      users: {
+        lc_app: [
+          "SELECT",
+          "UPDATE(avatar_url)",
+          "UPDATE(first_name)",
+          "UPDATE(full_name)",
+          "UPDATE(last_login_at)",
+          "UPDATE(last_name)",
+          "UPDATE(locale)",
+          "UPDATE(updated_at)",
+        ],
+        lc_auth: crud,
+      },
+    };
+
+    const rows = await getDatabase().execute<{
+      table_name: string;
+      grantee: string;
+      privilege: string;
+    }>(sql`
+      with relations as (
+        select c.oid, c.relname, c.relowner, c.relacl
+        from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm', 'S', 'f')
+      ),
+      table_grants as (
+        select r.relname as table_name, a.grantee, a.privilege_type as privilege
+        from relations r
+        cross join lateral aclexplode(coalesce(r.relacl, acldefault('r', r.relowner))) a
+      ),
+      column_grants as (
+        select r.relname as table_name, a.grantee,
+               a.privilege_type || '(' || att.attname || ')' as privilege
+        from relations r
+        join pg_attribute att on att.attrelid = r.oid and att.attnum > 0 and not att.attisdropped
+        cross join lateral aclexplode(att.attacl) a
+        where att.attacl is not null
+      )
+      select g.table_name, case when g.grantee = 0 then 'PUBLIC' else ro.rolname end as grantee,
+             g.privilege
+      from (select * from table_grants union all select * from column_grants) g
+      left join pg_roles ro on ro.oid = g.grantee
+      where g.grantee = 0 or ro.rolname in ('lc_app', 'lc_auth')
+    `);
+
+    const tables = await getDatabase().execute<{ table_name: string }>(sql`
+      select c.relname as table_name
+      from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm', 'S', 'f')
+    `);
+    expect([...tables].map((row) => row.table_name).sort()).toEqual(Object.keys(expected).sort());
+
+    const actual: Record<string, Record<string, string[]>> = {};
+    for (const row of rows) {
+      const table = (actual[row.table_name] ??= {});
+      (table[row.grantee] ??= []).push(row.privilege);
+    }
+    for (const table of Object.values(actual)) {
+      for (const grantee of Object.keys(table)) table[grantee]!.sort();
+    }
+    expect(actual).toEqual(expected);
+  });
+});
+
+describe("profil et clés API cloisonnés", () => {
+  const sealedOfB = "v1.chiffre-de-b";
+
+  beforeAll(async () => {
+    for (const owner of [userA, userB]) {
+      await withUser(owner, async (tx) => {
+        await tx.insert(userProfiles).values({ userId: owner, role: `role-${owner}` });
+        await tx.insert(userApiKeys).values({
+          userId: owner,
+          provider: "OpenAI",
+          encryptedKey: `v1.chiffre-${owner}`,
+          last4: "1234",
+        });
+      });
+    }
+    await withUser(userB, (tx) =>
+      tx.update(userApiKeys).set({ encryptedKey: sealedOfB }).where(eq(userApiKeys.userId, userB)),
+    );
+  });
+
+  test("A ne lit que son profil et ses clés", async () => {
+    const profiles = await withUser(userA, (tx) =>
+      tx.select({ userId: userProfiles.userId }).from(userProfiles),
+    );
+    expect(profiles).toEqual([{ userId: userA }]);
+    const keys = await withUser(userA, (tx) =>
+      tx.select({ userId: userApiKeys.userId }).from(userApiKeys),
+    );
+    expect(keys).toEqual([{ userId: userA }]);
+  });
+
+  test("A ne modifie ni ne supprime ceux de B", async () => {
+    const updatedProfile = await withUser(userA, (tx) =>
+      tx
+        .update(userProfiles)
+        .set({ role: "piraté" })
+        .where(eq(userProfiles.userId, userB))
+        .returning({ userId: userProfiles.userId }),
+    );
+    expect(updatedProfile).toHaveLength(0);
+    const updatedKey = await withUser(userA, (tx) =>
+      tx
+        .update(userApiKeys)
+        .set({ encryptedKey: "v1.remplace" })
+        .where(eq(userApiKeys.userId, userB))
+        .returning({ userId: userApiKeys.userId }),
+    );
+    expect(updatedKey).toHaveLength(0);
+    const deletedKey = await withUser(userA, (tx) =>
+      tx
+        .delete(userApiKeys)
+        .where(eq(userApiKeys.userId, userB))
+        .returning({ userId: userApiKeys.userId }),
+    );
+    expect(deletedKey).toHaveLength(0);
+
+    const [profileOfB] = await withUser(userB, (tx) => tx.select().from(userProfiles));
+    expect(profileOfB?.role).toBe(`role-${userB}`);
+    const [keyOfB] = await withUser(userB, (tx) => tx.select().from(userApiKeys));
+    expect(keyOfB?.encryptedKey).toBe(sealedOfB);
+  });
+
+  test("A ne crée rien au nom de B et ne supprime pas de profil", async () => {
+    for (const work of [
+      () =>
+        withUser(userA, (tx) =>
+          tx
+            .insert(userApiKeys)
+            .values({ userId: userB, provider: "Groq", encryptedKey: "v1.x", last4: "abcd" }),
+        ),
+      () =>
+        withUser(userA, (tx) =>
+          tx.update(userProfiles).set({ userId: userB }).where(eq(userProfiles.userId, userA)),
+        ),
+    ]) {
+      expect(await failureMessage(work())).toMatch(/row-level security|duplicate key/);
+    }
+    const message = await failureMessage(
+      withUser(userA, (tx) => tx.delete(userProfiles).where(eq(userProfiles.userId, userA))),
+    );
+    expect(message).toMatch(/permission denied/);
+  });
+
+  test("lc_auth ne lit ni profils ni clés", async () => {
+    for (const table of [userProfiles, userApiKeys]) {
+      const message = await failureMessage(getAuthDatabase().select().from(table).limit(1));
+      expect(message).toMatch(/permission denied/);
     }
   });
 });

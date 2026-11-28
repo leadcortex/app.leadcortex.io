@@ -18,6 +18,7 @@ const REMOVED_NAME = /^(DIRECT_URL$|SUPABASE_)/;
 const REMOVED_COMMENT = /^\s*#.*(supabase|pooler|DIRECT_URL)/i;
 
 const randomSecret = () => randomBytes(32).toString("base64url");
+const randomHexKey = () => randomBytes(32).toString("hex");
 
 function parse(text) {
   const lines = text.split(/\r?\n/);
@@ -46,7 +47,7 @@ function upsert(lines, name, value) {
     .filter((line, i) => i === index || nameOf(line) !== name);
 }
 
-export function buildEnvFiles({ env, dockerEnv, random }) {
+export function buildEnvFiles({ env, dockerEnv, random, hexKey = randomHexKey }) {
   const docker = parse(dockerEnv);
   let dockerLines = docker.lines;
   const keep = (name, create) => {
@@ -84,6 +85,8 @@ export function buildEnvFiles({ env, dockerEnv, random }) {
     APP_URL: () => "http://localhost:3000",
     BETTER_AUTH_SECRET: random,
     SMTP_FROM: () => "LeadCortex <no-reply@leadcortex.localhost>",
+    TOKEN_ENCRYPTION_KEY: hexKey,
+    API_KEY_ENCRYPTION_KEY: hexKey,
   }).reduce(
     (lines, [name, create]) => (valueOf(lines, name) ? lines : upsert(lines, name, create())),
     connected,
@@ -106,7 +109,10 @@ function writeAllOrNothing(files) {
   for (const [path] of files) renameSync(`${path}.tmp`, path);
 }
 
-export function setupEnvFiles(directory, { random = randomSecret, log = console.log } = {}) {
+export function setupEnvFiles(
+  directory,
+  { random = randomSecret, hexKey = randomHexKey, log = console.log } = {},
+) {
   const envPath = join(directory, ".env");
   const dockerPath = join(directory, ".env.docker.local");
   const backupPath = join(directory, ".env.sauvegarde.local");
@@ -114,7 +120,7 @@ export function setupEnvFiles(directory, { random = randomSecret, log = console.
 
   const before = { env: read(envPath), dockerEnv: read(dockerPath) };
   const seed = existsSync(envPath) ? before.env : read(join(directory, ".env.example"));
-  const after = buildEnvFiles({ env: seed, dockerEnv: before.dockerEnv, random });
+  const after = buildEnvFiles({ env: seed, dockerEnv: before.dockerEnv, random, hexKey });
 
   if (existsSync(envPath) && !existsSync(backupPath)) {
     copyFileSync(envPath, backupPath, constants.COPYFILE_EXCL);

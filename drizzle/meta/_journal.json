@@ -36,6 +36,20 @@
       "when": 1795881475049,
       "tag": "0004_odd_darkhawk",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795895062470,
+      "tag": "0005_amusing_dagger",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795895069490,
+      "tag": "0006_arrivee_droits_rls",
+      "breakpoints": true
     }
   ]
 }
