@@ -83,6 +83,8 @@ export function buildEnvFiles({ env, dockerEnv, random }) {
   const envLines = Object.entries({
     APP_URL: () => "http://localhost:3000",
     SESSION_SECRET: random,
+    BETTER_AUTH_SECRET: random,
+    SMTP_FROM: () => "LeadCortex <no-reply@leadcortex.localhost>",
   }).reduce(
     (lines, [name, create]) => (valueOf(lines, name) ? lines : upsert(lines, name, create())),
     connected,

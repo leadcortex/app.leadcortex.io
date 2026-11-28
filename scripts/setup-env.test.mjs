@@ -67,6 +67,8 @@ test("complète les deux fichiers et garde les identifiants Postgres existants",
       "SMTP_HOST=127.0.0.1",
       "SMTP_PORT=1025",
       "SESSION_SECRET=secret5",
+      "BETTER_AUTH_SECRET=secret6",
+      "SMTP_FROM=LeadCortex <no-reply@leadcortex.localhost>",
       "",
     ].join("\r\n"),
   );
@@ -103,6 +105,23 @@ test("remplit un APP_URL ou un SESSION_SECRET vide", () => {
   expect(env.match(/^(APP_URL|SESSION_SECRET)=/gm)).toHaveLength(2);
 });
 
+test("crée BETTER_AUTH_SECRET et SMTP_FROM s'ils manquent", () => {
+  const { env } = buildEnvFiles({
+    env: "APP_URL=a\n",
+    dockerEnv: dockerBefore,
+    random: counter(),
+  });
+  expect(env).toMatch(/^BETTER_AUTH_SECRET=secret\d$/m);
+  expect(env).toMatch(/^SMTP_FROM=LeadCortex <no-reply@leadcortex\.localhost>$/m);
+});
+
+test("ne change jamais un BETTER_AUTH_SECRET ou un SMTP_FROM déjà remplis", () => {
+  const filled = "BETTER_AUTH_SECRET=existant\nSMTP_FROM=Autre <a@exemple.test>\n";
+  const { env } = buildEnvFiles({ env: filled, dockerEnv: dockerBefore, random: counter() });
+  expect(env.startsWith(filled)).toBe(true);
+  expect(env.match(/^(BETTER_AUTH_SECRET|SMTP_FROM)=/gm)).toHaveLength(2);
+});
+
 describe("première installation sans .env", () => {
   let directory;
   const read = (name) => readFileSync(join(directory, name), "utf8");
@@ -118,6 +137,8 @@ describe("première installation sans .env", () => {
     "SMTP_HOST=",
     "SMTP_PORT=",
     "SESSION_SECRET=",
+    "BETTER_AUTH_SECRET=",
+    "SMTP_FROM=",
     "GOOGLE_CLIENT_ID=",
     "",
   ].join("\r\n");
