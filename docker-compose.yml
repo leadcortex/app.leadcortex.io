@@ -30,14 +30,16 @@ services:
       REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
     ports:
       - "127.0.0.1:6379:6379"
+    entrypoint: ["/bin/sh", "-c"]
     command:
-      [
-        "redis-server",
-        "--appendonly",
-        "yes",
-        "--requirepass",
-        "${REDIS_PASSWORD:?REDIS_PASSWORD is required}",
-      ]
+      - |
+        set -e
+        umask 077
+        password=$$(printf '%s' "$$REDISCLI_AUTH" | sed 's/[\\"]/\\&/g')
+        printf 'appendonly yes\ndir /data\nrequirepass "%s"\n' "$$password" > /tmp/redis.conf
+        unset password
+        chown redis:redis /tmp/redis.conf
+        exec docker-entrypoint.sh /tmp/redis.conf
     volumes:
       - redisdata:/data
     healthcheck:
