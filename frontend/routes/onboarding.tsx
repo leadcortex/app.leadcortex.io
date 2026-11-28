@@ -53,6 +53,8 @@ import {
   Target,
 } from "@/components/icons";
 import { requireWorkspaceUser } from "@server/auth/auth.functions";
+import { getOnboarding, saveOnboarding } from "@server/onboarding/onboarding.functions";
+import type { SaveOnboardingInput } from "@server/onboarding/onboarding.server";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { OnboardingSkeleton } from "@/components/skeletons";
 
@@ -533,6 +535,15 @@ const otherToneOptions = [
   "Minimaliste",
 ];
 
+const API_KEY_FORMAT = /^[\x21-\x7E]{8,512}$/;
+const SAVE_FAILED = "L’enregistrement a échoué. Vos réponses sont conservées, réessayez.";
+
+function filledApiKeys(apiKeys: Record<string, string>): [string, string][] {
+  return Object.entries(apiKeys)
+    .map(([name, key]): [string, string] => [name, key.trim()])
+    .filter(([, key]) => key !== "");
+}
+
 function AutoResizeTextarea({
   value,
   onChange,
@@ -561,6 +572,7 @@ function AutoResizeTextarea({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
+      maxLength={2000}
       className="w-full resize-none overflow-hidden rounded-xl border border-input bg-background px-4 py-3 text-base placeholder:text-muted-foreground transition-[border-color,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
       style={{ minHeight }}
     />
@@ -766,11 +778,13 @@ const providerPlaceholders: Record<string, string> = {
 function ProviderCard({
   provider,
   value,
+  savedLast4,
   onChange,
   onOpenGuide,
 }: {
   provider: ProviderGuide;
   value: string;
+  savedLast4: string | undefined;
   onChange: (v: string) => void;
   onOpenGuide: (guide: ProviderGuide) => void;
 }) {
@@ -802,7 +816,12 @@ function ProviderCard({
         type="password"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={providerPlaceholders[provider.name] ?? "Clé API"}
+        placeholder={
+          savedLast4
+            ? `•••• ${savedLast4} (enregistrée)`
+            : (providerPlaceholders[provider.name] ?? "Clé API")
+        }
+        autoComplete="off"
         aria-label={`Clé API ${provider.name}`}
         className="h-11 w-full rounded-lg border border-input bg-background px-3 text-base placeholder:text-muted-foreground transition-[border-color,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 md:h-10 md:text-sm [&::-ms-reveal]:hidden [&::-ms-clear]:hidden [&::-webkit-credentials-auto-fill-button]:hidden [&::-webkit-contacts-auto-fill-button]:hidden"
       />
@@ -992,6 +1011,7 @@ function OtherOption({
                 if (e.key === "Enter" && custom.trim()) choose(custom.trim());
               }}
               placeholder={placeholder}
+              maxLength={120}
               className="h-10 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-base placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 md:h-9 md:text-sm"
             />
             <button
@@ -1011,19 +1031,26 @@ function OtherOption({
 
 function OnboardingPage() {
   const navigate = useNavigate();
+  const { profile, keys } = Route.useLoaderData();
+  const savedKeys = new Map(keys.map((key) => [key.provider, key.last4]));
   const [step, setStep] = useState(0);
 
-  const [role, setRole] = useState<string | null>(null);
-  const [icp, setIcp] = useState("");
-  const [channel, setChannel] = useState<string | null>(null);
-  const [sector, setSector] = useState<string | null>(null);
-  const [goal, setGoal] = useState<string | null>(null);
-  const [tone, setTone] = useState<string | null>(null);
-  const [value, setValue] = useState("");
-  const [objections, setObjections] = useState("");
+  const [role, setRole] = useState<string | null>(profile?.role ?? null);
+  const [icp, setIcp] = useState(profile?.icp ?? "");
+  const [channel, setChannel] = useState<string | null>(profile?.channel ?? null);
+  const [sector, setSector] = useState<string | null>(profile?.sector ?? null);
+  const [goal, setGoal] = useState<string | null>(profile?.goal ?? null);
+  const [tone, setTone] = useState<string | null>(profile?.tone ?? null);
+  const [value, setValue] = useState(profile?.value ?? "");
+  const [objections, setObjections] = useState(profile?.objections ?? "");
 
   const [apiKeys, setApiKeys] = useState<Record<string, string>>({});
-  const [showOtherProviders, setShowOtherProviders] = useState(false);
+  const [showOtherProviders, setShowOtherProviders] = useState(() =>
+    providerGuides.slice(3).some((provider) => savedKeys.has(provider.name)),
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [guideModal, setGuideModal] = useState<ProviderGuide | null>(null);
 
   const [showSkipConfirm, setShowSkipConfirm] = useState(false);
@@ -1098,9 +1125,48 @@ function OnboardingPage() {
     }
   };
 
+  const goToStep = (index: number) => {
+    setError(null);
+    setStep(index);
+  };
+
+  const save = async (outcome: SaveOnboardingInput["outcome"]) => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    setError(null);
+    const answers = Object.entries({ role, icp, channel, sector, goal, tone, value, objections })
+      .map(([name, answer]): [string, string | null] => [name, answer?.trim() || null])
+      .filter(([, answer]) => outcome === "completed" || answer !== null);
+    const newKeys = outcome === "completed" ? filledApiKeys(apiKeys) : [];
+    try {
+      await saveOnboarding({
+        data: {
+          answers: Object.fromEntries(answers),
+          ...(newKeys.length > 0 && { apiKeys: Object.fromEntries(newKeys) }),
+          outcome,
+        },
+      });
+      await navigate({ to: "/app" });
+    } catch {
+      savingRef.current = false;
+      setSaving(false);
+      setError(SAVE_FAILED);
+    }
+  };
+
   const handleContinue = () => {
-    if (isLast) navigate({ to: "/app" });
-    else setStep(step + 1);
+    if (current.key === "byok") {
+      const invalid = filledApiKeys(apiKeys).find(([, key]) => !API_KEY_FORMAT.test(key));
+      if (invalid) {
+        setError(
+          `La clé ${invalid[0]} n’est pas valide : 8 à 512 caractères, sans espace ni accent.`,
+        );
+        return;
+      }
+    }
+    if (isLast) void save("completed");
+    else goToStep(step + 1);
   };
 
   const canSkip = !["ready", "byok"].includes(current.key);
@@ -1133,11 +1199,14 @@ function OnboardingPage() {
       default:
         break;
     }
-    if (!isLast) setStep(step + 1);
+    if (!isLast) goToStep(step + 1);
   };
 
   const openGuide = (guide: ProviderGuide) => setGuideModal(guide);
-  const setApiKey = (name: string, v: string) => setApiKeys((prev) => ({ ...prev, [name]: v }));
+  const setApiKey = (name: string, v: string) => {
+    setError(null);
+    setApiKeys((prev) => ({ ...prev, [name]: v }));
+  };
 
   const handleSkipQuestionnaire = () => setShowSkipConfirm(true);
 
@@ -1148,12 +1217,12 @@ function OnboardingPage() {
 
   const goToByokStep = () => {
     setShowSkipByok(false);
-    if (byokIndex >= 0) setStep(byokIndex);
+    if (byokIndex >= 0) goToStep(byokIndex);
   };
 
   const skipAnyway = () => {
     setShowSkipByok(false);
-    navigate({ to: "/app" });
+    void save("skipped");
   };
 
   return (
@@ -1276,6 +1345,7 @@ function OnboardingPage() {
                         key={provider.name}
                         provider={provider}
                         value={apiKeys[provider.name] || ""}
+                        savedLast4={savedKeys.get(provider.name)}
                         onChange={(v) => setApiKey(provider.name, v)}
                         onOpenGuide={openGuide}
                       />
@@ -1289,6 +1359,7 @@ function OnboardingPage() {
                           key={provider.name}
                           provider={provider}
                           value={apiKeys[provider.name] || ""}
+                          savedLast4={savedKeys.get(provider.name)}
                           onChange={(v) => setApiKey(provider.name, v)}
                           onOpenGuide={openGuide}
                         />
@@ -1343,10 +1414,19 @@ function OnboardingPage() {
               )}
             </div>
 
+            {error && (
+              <p
+                role="alert"
+                className="mt-4 rounded-lg bg-destructive/5 px-3 py-2 text-[13px] text-destructive"
+              >
+                {error}
+              </p>
+            )}
+
             <div className="mt-8 flex items-center justify-between gap-2 md:mt-12">
               <button
                 type="button"
-                onClick={() => setStep(Math.max(0, step - 1))}
+                onClick={() => goToStep(Math.max(0, step - 1))}
                 disabled={step === 0}
                 className={ghostButton}
               >
@@ -1363,7 +1443,7 @@ function OnboardingPage() {
                 <button
                   type="button"
                   onClick={handleContinue}
-                  disabled={!isStepValid()}
+                  disabled={!isStepValid() || saving}
                   className={primaryButton}
                 >
                   {isLast ? "Ouvrir le workspace" : "Continuer"}
@@ -1379,6 +1459,8 @@ function OnboardingPage() {
 
 export const Route = createFileRoute("/onboarding")({
   beforeLoad: () => requireWorkspaceUser(),
+  loader: () => getOnboarding(),
+  gcTime: 0,
   head: () => ({
     meta: [{ title: "Bienvenue · LeadCortex" }, { name: "robots", content: "noindex" }],
   }),

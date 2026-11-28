@@ -27,6 +27,10 @@ vi.mock("@/lib/auth/better-auth-client", () => ({ betterAuthClient: mocks.client
 vi.mock("@server/auth/auth.functions", () => ({
   requireWorkspaceUser: mocks.requireWorkspaceUser,
 }));
+vi.mock("@server/onboarding/onboarding.functions", () => ({
+  getOnboarding: vi.fn(),
+  saveOnboarding: vi.fn(),
+}));
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-router")>()),
   Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => (

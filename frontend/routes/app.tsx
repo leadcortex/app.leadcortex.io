@@ -1,7 +1,7 @@
 // frontend/routes/app.tsx
 
 import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
-import { requireWorkspaceUser } from "@server/auth/auth.functions";
+import { requireOnboardedUser } from "@server/auth/auth.functions";
 import { AppShell } from "@/components/layout/app-shell";
 import { HydrationGate } from "@/components/skeletons/hydration-gate";
 import {
@@ -29,20 +29,20 @@ import {
 } from "@/components/skeletons";
 
 const AUTH_CACHE_MS = 60_000;
-let authCache: { at: number; value: Awaited<ReturnType<typeof requireWorkspaceUser>> } | null =
+let authCache: { at: number; value: Awaited<ReturnType<typeof requireOnboardedUser>> } | null =
   null;
 
-async function cachedRequireWorkspaceUser() {
-  if (typeof window === "undefined") return requireWorkspaceUser();
+async function cachedRequireOnboardedUser() {
+  if (typeof window === "undefined") return requireOnboardedUser();
   const now = Date.now();
   if (authCache && now - authCache.at < AUTH_CACHE_MS) return authCache.value;
-  const value = await requireWorkspaceUser();
+  const value = await requireOnboardedUser();
   authCache = { at: now, value };
   return value;
 }
 
 export const Route = createFileRoute("/app")({
-  beforeLoad: () => cachedRequireWorkspaceUser(),
+  beforeLoad: () => cachedRequireOnboardedUser(),
   head: () => ({
     meta: [{ title: "Espace de travail · LeadCortex" }, { name: "robots", content: "noindex" }],
   }),
