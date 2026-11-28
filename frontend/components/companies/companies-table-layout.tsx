@@ -37,7 +37,7 @@ import Eagle from "@academy/assets/classic/Eagle.svg";
 import Fox from "@academy/assets/classic/Fox.svg";
 import Panda from "@academy/assets/classic/panda.svg";
 import RedPanda from "@academy/assets/classic/Red-panda.svg";
-import Tiger from "@academy/assets/classic/tiger.svg";
+import Tiger from "@academy/assets/classic/Tiger.svg";
 import Wolf from "@academy/assets/classic/Wolf.svg";
 import AstralOwl from "@academy/assets/collector/Astral-owl.svg";
 import FoundingDolphin from "@academy/assets/collector/Founding-dolphin.svg";

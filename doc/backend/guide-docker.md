@@ -383,3 +383,39 @@ http://localhost:3000/api/auth/callback/google
 La lecture de Gmail utilise une autre adresse : `http://localhost:3000/auth/gmail/callback`. Gardez-la si vous vous en servez.
 
 **Un compte créé avec un mot de passe ne peut pas se connecter ensuite avec Google avec la même adresse.** C'est une protection contre le vol de compte. Continuez avec votre mot de passe.
+
+## 12. Lancer l'application dans Docker
+
+D'habitude, l'application tourne avec `npm run dev`. On peut aussi la lancer dans un conteneur, comme en production.
+
+```powershell
+npm run app:up
+```
+
+Cette commande fabrique l'image `leadcortex-app:local`, puis démarre la base, Redis, Mailpit et l'application. La première fois, comptez plusieurs minutes. Ouvrez ensuite http://localhost:3000 (pas `127.0.0.1`, sinon les formulaires sont refusés).
+
+Pour arrêter seulement l'application :
+
+```powershell
+npm run app:down
+```
+
+Arrêtez `npm run dev` avant : les deux utilisent le port 3000.
+
+**Ce qui se passe.**
+
+- L'image est fabriquée en plusieurs étapes. La dernière ne garde que le code compilé et les paquets utiles. Le programme tourne avec l'utilisateur `node`, pas `root`, et ne peut rien écrire.
+- Aucun fichier `.env*` n'entre dans l'image (voir `.dockerignore`). Les mots de passe sont lus au démarrage dans `.env.docker.local` et `.env`, puis donnés au conteneur.
+- Dans Docker, l'application parle à `postgres`, `redis` et `mailpit` par leur nom, sur le réseau interne.
+- Le port est lié à `127.0.0.1:3000` : seul votre PC peut entrer.
+
+**Les deux réglages propres au conteneur local.**
+
+- `DATABASE_SSL=disable` : pas de chiffrement vers la base. Accepté seulement pour un nom d'hôte Docker interne, comme `postgres`. Avec une vraie adresse, l'application refuse de démarrer.
+- `APP_LOCAL_HTTP=true` : autorise `http://` en mode production. Accepté seulement pour `localhost`. En vraie production, n'utilisez jamais ces deux réglages.
+
+**Limites connues.**
+
+- Docker Desktop masque l'adresse réelle du visiteur : toutes les requêtes semblent venir de la même adresse. La limite d'essais de connexion compte donc tout le monde ensemble. Pour un seul utilisateur local, ce n'est pas gênant. Derrière un vrai serveur, il faudra transmettre l'adresse réelle.
+- L'en-tête HSTS est envoyé, mais les navigateurs l'ignorent en `http://`. Il ne bloque pas `localhost`.
+- Les mots de passe de `.env.docker.local` sont placés dans des adresses de connexion. Ceux créés par `npm run env:setup` conviennent. Un mot de passe choisi à la main avec `@`, `/` ou `:` casserait l'adresse.

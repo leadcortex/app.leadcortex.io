@@ -55,6 +55,8 @@ function pathnameOf(request: Request): string | undefined {
   }
 }
 
+export { secureResponse };
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {

@@ -11,6 +11,18 @@ type DatabaseVariable = "DATABASE_URL" | "AUTH_DATABASE_URL";
 
 const databases = new Map<DatabaseVariable, Database>();
 
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const INTERNAL_HOST = /^[a-z][a-z0-9-]{0,62}$/;
+
+export function sslMode(hostname: string): false | "require" {
+  if (LOOPBACK_HOSTS.has(hostname)) return false;
+  if (process.env.DATABASE_SSL !== "disable") return "require";
+  if (!INTERNAL_HOST.test(hostname)) {
+    throw new Error("DATABASE_SSL=disable is only allowed for an internal Docker host.");
+  }
+  return false;
+}
+
 function connect(variable: DatabaseVariable): Database {
   const existing = databases.get(variable);
   if (existing) {
@@ -24,10 +36,7 @@ function connect(variable: DatabaseVariable): Database {
 
   const { hostname } = new URL(url);
   const client = postgres(url, {
-    ssl:
-      hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]"
-        ? false
-        : "require",
+    ssl: sslMode(hostname),
     max: 5,
     idle_timeout: 20,
     connect_timeout: 10,

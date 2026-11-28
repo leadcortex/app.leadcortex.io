@@ -7,10 +7,18 @@ export function appUrl(): URL {
   if (url.pathname !== "/" || url.search || url.hash) {
     throw new Error("APP_URL must contain only the application origin.");
   }
-  if (process.env.NODE_ENV === "production" && url.protocol !== "https:") {
+  if (process.env.NODE_ENV === "production" && url.protocol !== "https:" && !isLocalHttp(url)) {
     throw new Error("APP_URL must use HTTPS in production.");
   }
   return url;
+}
+
+function isLocalHttp(url: URL): boolean {
+  if (process.env.APP_LOCAL_HTTP !== "true") return false;
+  if (url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
+    throw new Error("APP_LOCAL_HTTP=true is only allowed for a localhost APP_URL.");
+  }
+  return true;
 }
 
 function isSecureCookie(): boolean {
