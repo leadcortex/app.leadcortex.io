@@ -7,6 +7,23 @@ import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
+const serverOnlyImport = {
+  name: "server-only",
+  message:
+    "TanStack Start does not use the Next.js `server-only` package. Rename the module to `*.server.ts` or mark it with `@tanstack/react-start/server-only`.",
+};
+
+const databaseAccessFiles = [
+  "src/server/db/database.server.ts",
+  "src/server/db/with-user.server.ts",
+  "src/server/auth/better-auth.server.ts",
+  "src/server/auth/session.server.ts",
+  "**/*.itest.ts",
+];
+
+const databaseAccessMessage =
+  "Accès direct à la base interdit ici : passer par withUser (données utilisateur) ou par les modules d'authentification.";
+
 export default tseslint.config(
   { ignores: ["dist", ".output", ".vinxi"] },
   {
@@ -25,17 +42,30 @@ export default tseslint.config(
       "no-restricted-imports": [
         "error",
         {
-          paths: [
+          paths: [serverOnlyImport],
+          patterns: [
             {
-              name: "server-only",
-              message:
-                "TanStack Start does not use the Next.js `server-only` package. Rename the module to `*.server.ts` or mark it with `@tanstack/react-start/server-only`.",
+              group: ["**/database.server", "**/database.server.ts"],
+              importNames: ["getDatabase", "getAuthDatabase"],
+              message: databaseAccessMessage,
             },
           ],
         },
       ],
+      "no-restricted-syntax": [
+        "error",
+        { selector: "Literal[value=/set_config/i]", message: databaseAccessMessage },
+        { selector: "TemplateElement[value.raw=/set_config/i]", message: databaseAccessMessage },
+      ],
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
+    },
+  },
+  {
+    files: databaseAccessFiles,
+    rules: {
+      "no-restricted-imports": ["error", { paths: [serverOnlyImport] }],
+      "no-restricted-syntax": "off",
     },
   },
   eslintPluginPrettier,
