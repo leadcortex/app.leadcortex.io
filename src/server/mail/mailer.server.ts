@@ -2,6 +2,11 @@
 
 import { createTransport } from "nodemailer";
 
+const LABEL = "[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?";
+const RECIPIENT = new RegExp(
+  `^[A-Za-z0-9!#$%&'*+/=?^_\`{|}~-]+(?:\\.[A-Za-z0-9!#$%&'*+/=?^_\`{|}~-]+)*@${LABEL}(?:\\.${LABEL})+$`,
+);
+
 function required(name: "SMTP_HOST" | "SMTP_PORT" | "SMTP_FROM"): string {
   const value = process.env[name];
   if (!value) {
@@ -15,7 +20,7 @@ export async function sendMail(message: {
   subject: string;
   text: string;
 }): Promise<void> {
-  if (/[\s,;<>]/.test(message.to)) {
+  if (message.to.length > 254 || !RECIPIENT.test(message.to)) {
     throw new Error("Invalid e-mail recipient.");
   }
   const port = Number(required("SMTP_PORT"));

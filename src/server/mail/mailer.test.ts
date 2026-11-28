@@ -39,6 +39,16 @@ describe.each([
   ["un retour à la ligne", "a@x.test\r\nBcc:evil@y.test"],
   ["des chevrons", "<evil@y.test>"],
   ["une espace", "a@x.test evil@y.test"],
+  ["des guillemets", '"a b"@x.test'],
+  ["un commentaire", "a@x.test(evil@y.test)"],
+  ["une barre oblique inverse", "a\\@x.test"],
+  ["un littéral IP", "a@[127.0.0.1]"],
+  ["un séparateur Unicode", "a@x .test"],
+  ["aucun arobase", "x.test"],
+  ["deux arobases", "a@b@x.test"],
+  ["un domaine sans point", "a@localhost"],
+  ["une adresse vide", ""],
+  ["une adresse trop longue", `${"a".repeat(64)}@${"b".repeat(190)}.test`],
 ])("destinataire avec %s", (_, to) => {
   test("est refusé sans envoi ni adresse dans l'erreur", async () => {
     const error = await sendMail({ to, ...message }).then(
