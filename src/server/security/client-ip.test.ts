@@ -1,5 +1,6 @@
 // src/server/security/client-ip.test.ts
 
+import { serve } from "srvx/node";
 import { expect, test } from "vitest";
 
 import { CLIENT_IP_HEADER, withClientIp } from "./client-ip.server";
@@ -36,4 +37,41 @@ test("sans adresse, aucun en-tête ne subsiste", () => {
 
 test("une adresse vide ne crée pas d'en-tête", () => {
   expect(withClientIp(forgedRequest(), "").headers.get(CLIENT_IP_HEADER)).toBeNull();
+});
+
+test("fonctionne avec une requête du serveur Node réel (srvx)", async () => {
+  const server = serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    silent: true,
+    fetch: async (incoming) => {
+      const request = withClientIp(incoming, "203.0.113.9");
+      return Response.json({
+        method: request.method,
+        ip: request.headers.get(CLIENT_IP_HEADER),
+        forwarded: request.headers.get("x-forwarded-for"),
+        body: request.method === "POST" ? await request.text() : null,
+      });
+    },
+  });
+  await server.ready();
+  try {
+    const url = new URL("/api/auth/sign-in/email", server.url);
+    const post = await fetch(url, {
+      method: "POST",
+      headers: { "x-forwarded-for": "1.2.3.4", [CLIENT_IP_HEADER]: "5.6.7.8" },
+      body: '{"email":"a@test.localhost"}',
+    });
+    expect(await post.json()).toEqual({
+      method: "POST",
+      ip: "203.0.113.9",
+      forwarded: null,
+      body: '{"email":"a@test.localhost"}',
+    });
+
+    const get = await fetch(new URL("/api/auth/ok", server.url));
+    expect(await get.json()).toMatchObject({ method: "GET", ip: "203.0.113.9", body: null });
+  } finally {
+    await server.close(true);
+  }
 });

@@ -8,7 +8,7 @@ import { Redis } from "ioredis";
 import { authAccounts, authSessions, authVerifications, users } from "../db/auth-schema";
 import { getAuthDatabase } from "../db/database.server";
 import { sendMail } from "../mail/mailer.server";
-import { CLIENT_IP_HEADER } from "../security/client-ip.server";
+import { CLIENT_IP_HEADER, withClientIp } from "../security/client-ip.server";
 import { createRedisRateLimitStorage } from "../security/rate-limit.server";
 import { existingAccountEmail, resetPasswordEmail, verificationEmail } from "./auth-emails";
 
@@ -18,12 +18,20 @@ function requiredEnv(name: string): string {
   return value;
 }
 
+function singleLine(value: string): string {
+  return Array.from(value, (char) => {
+    const code = char.codePointAt(0) ?? 0;
+    const control = code < 0x20 || (code >= 0x7f && code <= 0x9f);
+    return control || code === 0x2028 || code === 0x2029 ? " " : char;
+  }).join("");
+}
+
 function errorSummary(error: unknown): string {
   if (!(error instanceof Error)) return "unknown";
   const code = (error as { code?: unknown }).code;
-  return typeof code === "string" || typeof code === "number"
-    ? `${error.name} ${code}`
-    : error.name;
+  return singleLine(
+    typeof code === "string" || typeof code === "number" ? `${error.name} ${code}` : error.name,
+  );
 }
 
 function deliver(to: string, email: { subject: string; text: string }): void {
@@ -107,7 +115,20 @@ function createAuth() {
     },
     account: {
       encryptOAuthTokens: true,
+      accountLinking: {
+        disableImplicitLinking: true,
+      },
     },
+    disabledPaths: [
+      "/list-sessions",
+      "/revoke-session",
+      "/revoke-sessions",
+      "/revoke-other-sessions",
+      "/get-access-token",
+      "/refresh-token",
+      "/account-info",
+      "/verify-password",
+    ],
     socialProviders: googleProvider(),
     user: {
       fields: {
@@ -126,7 +147,10 @@ function createAuth() {
         "/request-password-reset": { window: 3600, max: 3 },
         "/send-verification-email": { window: 3600, max: 3 },
         "/reset-password": { window: 600, max: 5 },
+        "/change-password": { window: 60, max: 5 },
+        "/verify-password": { window: 60, max: 5 },
         "/get-session": false,
+        "/sign-out": false,
       },
     },
     plugins: [haveIBeenPwned()],
@@ -134,7 +158,7 @@ function createAuth() {
       level: "warn",
       log: (level, message, ...args) => {
         const details = args.map(errorSummary).filter((value) => value !== "unknown");
-        const line = ["[better-auth]", message, ...details].join(" ");
+        const line = singleLine(["[better-auth]", message, ...details].join(" "));
         if (level === "error") console.error(line);
         else console.warn(line);
       },
@@ -162,4 +186,46 @@ export function getBetterAuth() {
   if (auth) return auth;
   auth = createAuth();
   return auth;
+}
+
+export const AUTH_MIN_RESPONSE_MS = 400;
+
+const flooredPaths = new Set(["/api/auth/sign-in/email", "/api/auth/sign-up/email"]);
+
+async function withoutSessionTokens(response: Response): Promise<Response> {
+  if (!response.headers.get("content-type")?.includes("application/json")) return response;
+  const text = await response.clone().text();
+  if (!text) return response;
+  const body = JSON.parse(text) as unknown;
+  if (!body || typeof body !== "object") return response;
+  const record = body as { token?: unknown; session?: unknown };
+  const session = record.session as { token?: unknown } | null | undefined;
+  if (!("token" in record) && !(session && typeof session === "object" && "token" in session)) {
+    return response;
+  }
+  delete record.token;
+  if (session && typeof session === "object") delete session.token;
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  return new Response(JSON.stringify(body), {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+export async function handleBetterAuthRequest(
+  request: Request,
+  clientIp: string | undefined,
+): Promise<Response> {
+  const startedAt = performance.now();
+  const floored = flooredPaths.has(new URL(request.url).pathname);
+  const response = await withoutSessionTokens(
+    await getBetterAuth().handler(withClientIp(request, clientIp)),
+  );
+  if (floored) {
+    const remaining = AUTH_MIN_RESPONSE_MS - (performance.now() - startedAt);
+    if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
+  }
+  return response;
 }

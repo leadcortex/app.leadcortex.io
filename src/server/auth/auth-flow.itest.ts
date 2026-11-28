@@ -6,11 +6,13 @@ import { eq, inArray, like } from "drizzle-orm";
 import { Redis } from "ioredis";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 
-import { authSessions, authVerifications, users } from "../db/auth-schema";
+import { handleOAuthUserInfo } from "better-auth/oauth2";
+
+import { authAccounts, authSessions, authVerifications, users } from "../db/auth-schema";
 import { getAuthDatabase } from "../db/database.server";
-import { CLIENT_IP_HEADER, withClientIp } from "../security/client-ip.server";
+import { CLIENT_IP_HEADER } from "../security/client-ip.server";
 import { RATE_LIMIT_PREFIX } from "../security/rate-limit.server";
-import { getBetterAuth } from "./better-auth.server";
+import { AUTH_MIN_RESPONSE_MS, getBetterAuth, handleBetterAuthRequest } from "./better-auth.server";
 
 vi.setConfig({ testTimeout: 40_000 });
 
@@ -60,7 +62,6 @@ type CallOptions = {
   cookie?: string;
   origin?: string | null;
   headers?: Record<string, string>;
-  rawHeaders?: boolean;
 };
 
 function call(path: string, options: CallOptions = {}): Promise<Response> {
@@ -74,7 +75,7 @@ function call(path: string, options: CallOptions = {}): Promise<Response> {
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
-  return getBetterAuth().handler(options.rawHeaders ? request : withClientIp(request, clientIp));
+  return handleBetterAuthRequest(request, clientIp);
 }
 
 const signUp = (email: string, password = goodPassword, extra: Record<string, unknown> = {}) =>
@@ -240,11 +241,11 @@ test("inscription avec une adresse déjà prise : même statut et même forme de
 
   expect(duplicate.status).toBe(fresh.status);
   expect(duplicate.headers.getSetCookie()).toEqual(fresh.headers.getSetCookie());
-  const freshBody = (await fresh.json()) as { token: null; user: Record<string, unknown> };
-  const duplicateBody = (await duplicate.json()) as { token: null; user: Record<string, unknown> };
+  const freshBody = (await fresh.json()) as { user: Record<string, unknown> };
+  const duplicateBody = (await duplicate.json()) as { user: Record<string, unknown> };
   expect(Object.keys(duplicateBody).sort()).toEqual(Object.keys(freshBody).sort());
   expect(Object.keys(duplicateBody.user).sort()).toEqual(Object.keys(freshBody.user).sort());
-  expect(duplicateBody.token).toBeNull();
+  expect(duplicateBody).not.toHaveProperty("token");
   expect(duplicateBody.user.emailVerified).toBe(false);
   expect(duplicateBody.user.id).toMatch(uuidPattern);
   expect(freshBody.user.id).toMatch(uuidPattern);
@@ -346,9 +347,8 @@ test("6e connexion ratée en une minute : 429, même avec x-forwarded-for diffé
   for (let attempt = 1; attempt <= 6; attempt += 1) {
     const response = await call("/api/auth/sign-in/email", {
       body: { email, password: "Mauvais-Mot-De-Passe-1" },
-      rawHeaders: true,
       headers: {
-        [CLIENT_IP_HEADER]: clientIp,
+        [CLIENT_IP_HEADER]: `192.0.2.${attempt}`,
         "x-forwarded-for": `198.51.100.${attempt}`,
       },
     });
@@ -402,24 +402,26 @@ test("update-user ne peut pas changer plan, email ni emailVerified", async () =>
   expect(row).toEqual({ plan: "free", email, emailVerified: true });
 });
 
-test("Redis injoignable : sign-in refusé, get-session fonctionne", async () => {
+test("Redis injoignable : sign-in refusé, get-session et sign-out fonctionnent", async () => {
   const email = await verifiedAccount("redis");
+  const cookie = sessionCookie(await signIn(email));
   const saved = process.env.REDIS_URL;
   vi.resetModules();
   process.env.REDIS_URL = "redis://127.0.0.1:1";
   try {
     const isolated = await import("./better-auth.server");
-    const ip = await import("../security/client-ip.server");
-    const request = (path: string, body?: unknown) =>
-      isolated.getBetterAuth().handler(
-        ip.withClientIp(
-          new Request(new URL(path, appOrigin()), {
-            method: body === undefined ? "GET" : "POST",
-            headers: { origin: appOrigin(), "content-type": "application/json" },
-            body: body === undefined ? undefined : JSON.stringify(body),
-          }),
-          clientIp,
-        ),
+    const request = (path: string, body?: unknown, sessionCookieValue?: string) =>
+      isolated.handleBetterAuthRequest(
+        new Request(new URL(path, appOrigin()), {
+          method: body === undefined ? "GET" : "POST",
+          headers: {
+            origin: appOrigin(),
+            "content-type": "application/json",
+            ...(sessionCookieValue ? { cookie: sessionCookieValue } : {}),
+          },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        }),
+        clientIp,
       );
 
     const refused = await request("/api/auth/sign-in/email", { email, password: goodPassword });
@@ -428,6 +430,9 @@ test("Redis injoignable : sign-in refusé, get-session fonctionne", async () => 
 
     const session = await request("/api/auth/get-session");
     expect(session.status).toBe(200);
+
+    const signOut = await request("/api/auth/sign-out", {}, cookie);
+    expect(signOut.status).toBe(200);
   } finally {
     process.env.REDIS_URL = saved;
   }
@@ -446,7 +451,7 @@ test("SMTP injoignable : inscription répond comme d'habitude, aucun lien dans l
   try {
     const response = await signUp(newAddress("smtp"));
     expect(response.status).toBe(200);
-    expect(((await response.json()) as { token: null }).token).toBeNull();
+    expect((await response.json()) as Record<string, unknown>).not.toHaveProperty("token");
 
     const deadline = Date.now() + 15_000;
     const failureLogged = () => output.some((line) => line.includes("e-mail non envoyé"));
@@ -478,4 +483,113 @@ test("' Ana@Test.localhost ' et 'ana@test.localhost' sont le même compte", asyn
     .from(users)
     .where(like(users.email, `%na-${run}@${domain}`));
   expect(rows).toEqual([{ email: lower }]);
+});
+
+test("aucun jeton brut vers le navigateur ; routes de jetons fermées", async () => {
+  const email = await verifiedAccount("jetons");
+  const signedIn = await signIn(email);
+  expect(signedIn.status).toBe(200);
+  const signedInBody = (await signedIn.json()) as Record<string, unknown>;
+  expect(signedInBody).not.toHaveProperty("token");
+  expect(signedInBody.user).toBeTruthy();
+  const cookie = sessionCookie(signedIn);
+
+  const session = await call("/api/auth/get-session", { cookie });
+  const sessionBody = (await session.json()) as { session: Record<string, unknown> };
+  expect(sessionBody.session.id).toBeTruthy();
+  expect(sessionBody.session).not.toHaveProperty("token");
+
+  const signedUp = await signUp(newAddress("jeton-inscription"));
+  expect((await signedUp.json()) as Record<string, unknown>).not.toHaveProperty("token");
+
+  for (const [path, body] of [
+    ["/api/auth/list-sessions", undefined],
+    ["/api/auth/revoke-session", { token: "x" }],
+    ["/api/auth/revoke-sessions", {}],
+    ["/api/auth/revoke-other-sessions", {}],
+    ["/api/auth/get-access-token", { providerId: "google" }],
+    ["/api/auth/refresh-token", { providerId: "google" }],
+    ["/api/auth/account-info", undefined],
+    ["/api/auth/verify-password", { password: goodPassword }],
+  ] as const) {
+    const response = await call(path, { body, cookie });
+    expect(response.status, path).toBe(404);
+  }
+});
+
+test("Google ne se rattache jamais tout seul à un compte à mot de passe", async () => {
+  const email = await verifiedAccount("google");
+  const context = await getBetterAuth().$context;
+  const result = await handleOAuthUserInfo(
+    { context } as never,
+    {
+      userInfo: { id: `g-${run}`, email, emailVerified: true, name: "Victime" },
+      account: { providerId: "google", accountId: `g-${run}` },
+    } as never,
+  );
+  expect(result.error).toBe("account not linked");
+
+  const [user] = await getAuthDatabase()
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email));
+  const accounts = await getAuthDatabase()
+    .select({ providerId: authAccounts.providerId })
+    .from(authAccounts)
+    .where(eq(authAccounts.userId, user!.id));
+  expect(accounts).toEqual([{ providerId: "credential" }]);
+});
+
+test("change-password : 6e essai en une minute refusé", async () => {
+  const email = await verifiedAccount("changement");
+  const cookie = sessionCookie(await signIn(email));
+  const statuses: number[] = [];
+  for (let attempt = 1; attempt <= 6; attempt += 1) {
+    const response = await call("/api/auth/change-password", {
+      cookie,
+      body: { currentPassword: "Mauvais-Mot-De-Passe-1", newPassword: "Nouveau-Mot-2026-xx" },
+    });
+    statuses.push(response.status);
+  }
+  expect(statuses.slice(0, 5).every((status) => status !== 429)).toBe(true);
+  expect(statuses[5]).toBe(429);
+});
+
+test("durée minimale identique : inscription et connexion, toutes branches", async () => {
+  const existing = await verifiedAccount("duree");
+  const timed = async (request: () => Promise<Response>) => {
+    const start = performance.now();
+    await request();
+    return performance.now() - start;
+  };
+  const durations = {
+    newSignUp: await timed(() => signUp(newAddress("duree-neuf"))),
+    existingSignUp: await timed(() => signUp(existing, "Autre-Mot-De-Passe-77")),
+    unknownSignIn: await timed(() => signIn(newAddress("duree-inconnu"))),
+    wrongPassword: await timed(() => signIn(existing, "Mauvais-Mot-De-Passe-1")),
+  };
+  expect(AUTH_MIN_RESPONSE_MS).toBeGreaterThanOrEqual(400);
+  for (const [branch, duration] of Object.entries(durations)) {
+    expect(duration, branch).toBeGreaterThanOrEqual(AUTH_MIN_RESPONSE_MS - 5);
+  }
+});
+
+test("le journal ne reçoit aucun saut de ligne venu du visiteur", async () => {
+  const lines: string[] = [];
+  const capture = (...args: unknown[]) => {
+    lines.push(args.map((arg) => String(arg)).join(" "));
+  };
+  const spies = (["log", "info", "warn", "error", "debug"] as const).map((level) =>
+    vi.spyOn(console, level).mockImplementation(capture),
+  );
+  try {
+    const response = await signUp(newAddress("journal"), goodPassword, {
+      callbackURL: "https://attaquant.example/\r\nFAUX JOURNAL\u2028ligne",
+    });
+    expect(response.status).toBe(403);
+  } finally {
+    for (const spy of spies) spy.mockRestore();
+  }
+  expect(lines.some((line) => line.includes("FAUX JOURNAL"))).toBe(true);
+  for (const line of lines) expect(line).not.toMatch(/[\r\n\u2028\u2029]/);
 });
