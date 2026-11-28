@@ -5,7 +5,8 @@ import { and, eq, gt } from "drizzle-orm";
 
 import { getBetterAuth } from "./better-auth.server";
 import { authIdentities, sessions, users } from "../db/auth-schema";
-import { getDatabase } from "../db/database.server";
+import { getAuthDatabase } from "../db/database.server";
+import { withUser } from "../db/with-user.server";
 
 const SESSION_COOKIE = "lc_session";
 const OAUTH_COOKIE = "lc_google_oauth_tx";
@@ -266,7 +267,7 @@ export async function getCurrentUser(request: Request): Promise<PublicUser | nul
   if (token && isDevelopmentSessionToken(token)) return DEVELOPMENT_USER;
 
   if (token) {
-    const rows = await getDatabase()
+    const rows = await getAuthDatabase()
       .select({ user: publicUserColumns })
       .from(sessions)
       .innerJoin(users, eq(sessions.userId, users.id))
@@ -282,7 +283,7 @@ export async function getCurrentUser(request: Request): Promise<PublicUser | nul
   const session = await getBetterAuth().api.getSession({ headers: request.headers });
   if (!session) return null;
 
-  const rows = await getDatabase()
+  const rows = await getAuthDatabase()
     .select(publicUserColumns)
     .from(users)
     .where(eq(users.id, session.user.id))
@@ -413,7 +414,7 @@ async function completeGoogleOAuth(
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000);
   const userAgent = request.headers.get("user-agent")?.slice(0, 512) ?? null;
-  const db = getDatabase();
+  const db = getAuthDatabase();
 
   setStage("database_connection");
   const isNewUser = await db.transaction(async (tx) => {
@@ -528,11 +529,13 @@ async function handleMe(request: Request): Promise<Response> {
       process.env.BETTER_AUTH_ENABLED === "true"
         ? { firstName, lastName, fullName, updatedAt: new Date() }
         : { firstName, lastName, fullName };
-    const updated = await getDatabase()
-      .update(users)
-      .set(profileUpdate)
-      .where(eq(users.id, user.id))
-      .returning(publicUserColumns);
+    const updated = await withUser(user.id, (tx) =>
+      tx
+        .update(users)
+        .set(profileUpdate)
+        .where(eq(users.id, user.id))
+        .returning(publicUserColumns),
+    );
     if (!updated[0]) return errorResponse("Profil introuvable.", 404);
     return json({ user: publicUser(updated[0]) });
   }
@@ -545,7 +548,7 @@ async function logout(request: Request): Promise<Response> {
   const token = readCookie(request, SESSION_COOKIE);
   const isDevelopmentSession = token !== null && isDevelopmentSessionToken(token);
   if (token && !isDevelopmentSession) {
-    await getDatabase()
+    await getAuthDatabase()
       .delete(sessions)
       .where(eq(sessions.tokenHash, sessionTokenHash(token)));
   }

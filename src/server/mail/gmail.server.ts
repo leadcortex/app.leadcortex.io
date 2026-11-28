@@ -14,7 +14,7 @@ import {
   readCookie,
   responseWithCookies,
 } from "../auth/auth.server";
-import { getDatabase } from "../db/database.server";
+import { withUser } from "../db/with-user.server";
 import { assertTokenEncryptionKey, decryptToken, encryptToken } from "./token-crypto.server";
 import type { EmailRecord } from "@shared/types/email-types";
 
@@ -199,59 +199,62 @@ async function completeGmailOAuth(request: Request): Promise<Response> {
 
   const tokens = await fetchGmailTokens(request, transaction.verifier);
   const profile = await fetchGoogleProfile(tokens.access_token);
-  const db = getDatabase();
-  const existing = await db
-    .select({
-      refreshTokenEncrypted: mailAccounts.refreshTokenEncrypted,
-    })
-    .from(mailAccounts)
-    .where(
-      and(
-        eq(mailAccounts.userId, user.id),
-        eq(mailAccounts.provider, "gmail"),
-        eq(mailAccounts.providerUserId, profile.providerUserId),
-      ),
-    )
-    .limit(1);
-  const refreshToken =
-    typeof tokens.refresh_token === "string"
-      ? tokens.refresh_token
-      : existing[0]?.refreshTokenEncrypted
-        ? decryptToken(existing[0].refreshTokenEncrypted)
-        : null;
-  if (!refreshToken) {
-    throw new Error("Google did not issue a refresh token. Revoke app access and reconnect Gmail.");
-  }
-
   const grantedScopes =
     typeof tokens.scope === "string"
       ? tokens.scope.split(/\s+/).filter(Boolean)
       : ["openid", "email", "profile", GMAIL_READ_SCOPE];
   const expiresIn = typeof tokens.expires_in === "number" ? tokens.expires_in : 3600;
-  await db
-    .insert(mailAccounts)
-    .values({
-      userId: user.id,
-      provider: "gmail",
-      providerUserId: profile.providerUserId,
-      address: profile.address,
-      accessTokenEncrypted: encryptToken(tokens.access_token),
-      refreshTokenEncrypted: encryptToken(refreshToken),
-      tokenExpiresAt: new Date(Date.now() + expiresIn * 1000),
-      scopes: grantedScopes,
-      status: "connected",
-    })
-    .onConflictDoUpdate({
-      target: [mailAccounts.userId, mailAccounts.provider, mailAccounts.providerUserId],
-      set: {
+  await withUser(user.id, async (tx) => {
+    const existing = await tx
+      .select({
+        refreshTokenEncrypted: mailAccounts.refreshTokenEncrypted,
+      })
+      .from(mailAccounts)
+      .where(
+        and(
+          eq(mailAccounts.userId, user.id),
+          eq(mailAccounts.provider, "gmail"),
+          eq(mailAccounts.providerUserId, profile.providerUserId),
+        ),
+      )
+      .limit(1);
+    const refreshToken =
+      typeof tokens.refresh_token === "string"
+        ? tokens.refresh_token
+        : existing[0]?.refreshTokenEncrypted
+          ? decryptToken(existing[0].refreshTokenEncrypted)
+          : null;
+    if (!refreshToken) {
+      throw new Error(
+        "Google did not issue a refresh token. Revoke app access and reconnect Gmail.",
+      );
+    }
+
+    await tx
+      .insert(mailAccounts)
+      .values({
+        userId: user.id,
+        provider: "gmail",
+        providerUserId: profile.providerUserId,
         address: profile.address,
         accessTokenEncrypted: encryptToken(tokens.access_token),
         refreshTokenEncrypted: encryptToken(refreshToken),
         tokenExpiresAt: new Date(Date.now() + expiresIn * 1000),
         scopes: grantedScopes,
         status: "connected",
-      },
-    });
+      })
+      .onConflictDoUpdate({
+        target: [mailAccounts.userId, mailAccounts.provider, mailAccounts.providerUserId],
+        set: {
+          address: profile.address,
+          accessTokenEncrypted: encryptToken(tokens.access_token),
+          refreshTokenEncrypted: encryptToken(refreshToken),
+          tokenExpiresAt: new Date(Date.now() + expiresIn * 1000),
+          scopes: grantedScopes,
+          status: "connected",
+        },
+      });
+  });
 
   return responseWithCookies(
     Response.redirect(new URL("/app/emails?gmail=connected", appUrl()), 302),
@@ -262,15 +265,17 @@ async function completeGmailOAuth(request: Request): Promise<Response> {
 async function getGmailAccounts(request: Request): Promise<Response> {
   const user = await getCurrentUser(request);
   if (!user) return json({ error: "Authentification requise." }, 401);
-  const rows = await getDatabase()
-    .select({
-      id: mailAccounts.id,
-      address: mailAccounts.address,
-      scopes: mailAccounts.scopes,
-      status: mailAccounts.status,
-    })
-    .from(mailAccounts)
-    .where(and(eq(mailAccounts.userId, user.id), eq(mailAccounts.provider, "gmail")));
+  const rows = await withUser(user.id, (tx) =>
+    tx
+      .select({
+        id: mailAccounts.id,
+        address: mailAccounts.address,
+        scopes: mailAccounts.scopes,
+        status: mailAccounts.status,
+      })
+      .from(mailAccounts)
+      .where(and(eq(mailAccounts.userId, user.id), eq(mailAccounts.provider, "gmail"))),
+  );
   return json({ accounts: rows });
 }
 
@@ -283,22 +288,23 @@ async function revokeGmailAccount(request: Request): Promise<Response> {
     return json({ error: "Identifiant de compte Gmail invalide." }, 400);
   }
 
-  const db = getDatabase();
-  const account = await db
-    .select({
-      id: mailAccounts.id,
-      accessTokenEncrypted: mailAccounts.accessTokenEncrypted,
-      refreshTokenEncrypted: mailAccounts.refreshTokenEncrypted,
-    })
-    .from(mailAccounts)
-    .where(
-      and(
-        eq(mailAccounts.id, accountId),
-        eq(mailAccounts.userId, user.id),
-        eq(mailAccounts.provider, "gmail"),
-      ),
-    )
-    .limit(1);
+  const account = await withUser(user.id, (tx) =>
+    tx
+      .select({
+        id: mailAccounts.id,
+        accessTokenEncrypted: mailAccounts.accessTokenEncrypted,
+        refreshTokenEncrypted: mailAccounts.refreshTokenEncrypted,
+      })
+      .from(mailAccounts)
+      .where(
+        and(
+          eq(mailAccounts.id, accountId),
+          eq(mailAccounts.userId, user.id),
+          eq(mailAccounts.provider, "gmail"),
+        ),
+      )
+      .limit(1),
+  );
   const found = account[0];
   if (!found) return json({ error: "Compte Gmail introuvable." }, 404);
 
@@ -323,18 +329,23 @@ async function revokeGmailAccount(request: Request): Promise<Response> {
     }
   }
 
-  await db
-    .delete(mailAccounts)
-    .where(and(eq(mailAccounts.id, found.id), eq(mailAccounts.userId, user.id)));
+  await withUser(user.id, (tx) =>
+    tx
+      .delete(mailAccounts)
+      .where(and(eq(mailAccounts.id, found.id), eq(mailAccounts.userId, user.id))),
+  );
   return json({ ok: true });
 }
 
-async function getAccessToken(account: {
-  id: string;
-  accessTokenEncrypted: string | null;
-  refreshTokenEncrypted: string | null;
-  tokenExpiresAt: Date | null;
-}): Promise<string> {
+async function getAccessToken(
+  userId: string,
+  account: {
+    id: string;
+    accessTokenEncrypted: string | null;
+    refreshTokenEncrypted: string | null;
+    tokenExpiresAt: Date | null;
+  },
+): Promise<string> {
   if (
     account.accessTokenEncrypted &&
     account.tokenExpiresAt &&
@@ -359,10 +370,12 @@ async function getAccessToken(account: {
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) {
-    await getDatabase()
-      .update(mailAccounts)
-      .set({ status: "reauth_required" })
-      .where(eq(mailAccounts.id, account.id));
+    await withUser(userId, (tx) =>
+      tx
+        .update(mailAccounts)
+        .set({ status: "reauth_required" })
+        .where(and(eq(mailAccounts.id, account.id), eq(mailAccounts.userId, userId))),
+    );
     throw new Error("Google rejected the Gmail refresh token.");
   }
   const tokens = parseGoogleTokens(await response.json());
@@ -374,7 +387,12 @@ async function getAccessToken(account: {
       ? { refreshTokenEncrypted: encryptToken(tokens.refresh_token) }
       : {}),
   };
-  await getDatabase().update(mailAccounts).set(updates).where(eq(mailAccounts.id, account.id));
+  await withUser(userId, (tx) =>
+    tx
+      .update(mailAccounts)
+      .set(updates)
+      .where(and(eq(mailAccounts.id, account.id), eq(mailAccounts.userId, userId))),
+  );
   return tokens.access_token;
 }
 
@@ -406,30 +424,31 @@ async function fetchGmailMessages(request: Request): Promise<Response> {
   ) {
     return json({ error: "Identifiant de compte Gmail invalide." }, 400);
   }
-  const db = getDatabase();
   const accountConditions = [
     eq(mailAccounts.userId, user.id),
     eq(mailAccounts.provider, "gmail"),
     eq(mailAccounts.status, "connected"),
   ];
   if (requestedAccountId) accountConditions.push(eq(mailAccounts.id, requestedAccountId));
-  const account = await db
-    .select({
-      id: mailAccounts.id,
-      address: mailAccounts.address,
-      accessTokenEncrypted: mailAccounts.accessTokenEncrypted,
-      refreshTokenEncrypted: mailAccounts.refreshTokenEncrypted,
-      tokenExpiresAt: mailAccounts.tokenExpiresAt,
-    })
-    .from(mailAccounts)
-    .where(and(...accountConditions))
-    .limit(1);
+  const account = await withUser(user.id, (tx) =>
+    tx
+      .select({
+        id: mailAccounts.id,
+        address: mailAccounts.address,
+        accessTokenEncrypted: mailAccounts.accessTokenEncrypted,
+        refreshTokenEncrypted: mailAccounts.refreshTokenEncrypted,
+        tokenExpiresAt: mailAccounts.tokenExpiresAt,
+      })
+      .from(mailAccounts)
+      .where(and(...accountConditions))
+      .limit(1),
+  );
   const selectedAccount = account[0];
   if (!selectedAccount) return json({ error: "Aucun compte Gmail connecté." }, 404);
 
   let accessToken: string;
   try {
-    accessToken = await getAccessToken(selectedAccount);
+    accessToken = await getAccessToken(user.id, selectedAccount);
   } catch (error) {
     const isRefreshError =
       error instanceof Error && error.message === "Google rejected the Gmail refresh token.";
@@ -472,10 +491,12 @@ async function fetchGmailMessages(request: Request): Promise<Response> {
     return json({ error: "Google n’a pas pu être contacté pour lire la boîte Gmail." }, 502);
   }
   if (listResponse.status === 401) {
-    await db
-      .update(mailAccounts)
-      .set({ status: "reauth_required" })
-      .where(eq(mailAccounts.id, selectedAccount.id));
+    await withUser(user.id, (tx) =>
+      tx
+        .update(mailAccounts)
+        .set({ status: "reauth_required" })
+        .where(and(eq(mailAccounts.id, selectedAccount.id), eq(mailAccounts.userId, user.id))),
+    );
     return json(
       { error: "L’autorisation Gmail a expiré. Reconnectez le compte dans les intégrations." },
       401,

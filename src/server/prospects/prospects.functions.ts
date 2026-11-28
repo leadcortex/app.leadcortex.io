@@ -6,7 +6,7 @@ import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { getCurrentUser, isSameOriginRequest } from "../auth/auth.server";
-import { getDatabase } from "../db/database.server";
+import { withUser } from "../db/with-user.server";
 import { prospects } from "../db/auth-schema";
 
 const listInput = z.object({
@@ -25,20 +25,22 @@ export const listProspects = createServerFn({ method: "GET" })
     const user = await getCurrentUser(getRequest());
     if (!user) throw new Error("Authentification requise.");
 
-    return getDatabase()
-      .select({
-        id: prospects.id,
-        email: prospects.email,
-        companyName: prospects.companyName,
-        status: prospects.status,
-        createdAt: prospects.createdAt,
-        updatedAt: prospects.updatedAt,
-      })
-      .from(prospects)
-      .where(eq(prospects.userId, user.id))
-      .orderBy(desc(prospects.createdAt), desc(prospects.id))
-      .limit(data.limit)
-      .offset(data.offset);
+    return withUser(user.id, (tx) =>
+      tx
+        .select({
+          id: prospects.id,
+          email: prospects.email,
+          companyName: prospects.companyName,
+          status: prospects.status,
+          createdAt: prospects.createdAt,
+          updatedAt: prospects.updatedAt,
+        })
+        .from(prospects)
+        .where(eq(prospects.userId, user.id))
+        .orderBy(desc(prospects.createdAt), desc(prospects.id))
+        .limit(data.limit)
+        .offset(data.offset),
+    );
   });
 
 export const createProspect = createServerFn({ method: "POST" })
@@ -50,21 +52,23 @@ export const createProspect = createServerFn({ method: "POST" })
     const user = await getCurrentUser(request);
     if (!user) throw new Error("Authentification requise.");
 
-    const [prospect] = await getDatabase()
-      .insert(prospects)
-      .values({
-        userId: user.id,
-        email: data.email.toLowerCase(),
-        companyName: data.companyName || null,
-      })
-      .returning({
-        id: prospects.id,
-        email: prospects.email,
-        companyName: prospects.companyName,
-        status: prospects.status,
-        createdAt: prospects.createdAt,
-        updatedAt: prospects.updatedAt,
-      });
+    const [prospect] = await withUser(user.id, (tx) =>
+      tx
+        .insert(prospects)
+        .values({
+          userId: user.id,
+          email: data.email.toLowerCase(),
+          companyName: data.companyName || null,
+        })
+        .returning({
+          id: prospects.id,
+          email: prospects.email,
+          companyName: prospects.companyName,
+          status: prospects.status,
+          createdAt: prospects.createdAt,
+          updatedAt: prospects.updatedAt,
+        }),
+    );
 
     if (!prospect) throw new Error("La création du prospect a échoué.");
     return prospect;

@@ -4,7 +4,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
 
 import { authAccounts, authSessions, authVerifications, users } from "../db/auth-schema";
-import { getDatabase } from "../db/database.server";
+import { getAuthDatabase } from "../db/database.server";
 
 function requiredEnv(name: string): string {
   const value = process.env[name];
@@ -20,7 +20,7 @@ function createAuth() {
     baseURL,
     secret,
     trustedOrigins: [new URL(baseURL).origin],
-    database: drizzleAdapter(getDatabase(), {
+    database: drizzleAdapter(getAuthDatabase(), {
       provider: "pg",
       schema: {
         user: users,
