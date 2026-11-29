@@ -13,7 +13,6 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { startQueueAutoFlush } from "@/lib/offline-queue";
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AcademyProvider } from "@/components/academy/academy-shell";
 
 function NotFoundComponent() {
@@ -38,23 +37,9 @@ function NotFoundComponent() {
   );
 }
 
-export function RootComponent() {
-  useEffect(() => {
-    startQueueAutoFlush();
-  }, []);
-
-  return (
-    <AcademyProvider>
-      <Outlet />
-    </AcademyProvider>
-  );
-}
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -95,12 +80,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Académie — Lead Cortex" },
       { name: "description", content: "Votre parcours de prospection B2B, une leçon à la fois." },
       { property: "og:title", content: "Académie — Lead Cortex" },
-      { property: "og:description", content: "Votre parcours de prospection B2B, une leçon à la fois." },
+      {
+        property: "og:description",
+        content: "Votre parcours de prospection B2B, une leçon à la fois.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap",
+      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -131,9 +122,15 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  useEffect(() => {
+    startQueueAutoFlush();
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
-      <AcademyProvider><Outlet /></AcademyProvider>
+      <AcademyProvider>
+        <Outlet />
+      </AcademyProvider>
     </QueryClientProvider>
   );
 }

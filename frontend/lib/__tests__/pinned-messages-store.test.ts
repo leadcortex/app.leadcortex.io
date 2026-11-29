@@ -1,12 +1,8 @@
 // frontend/lib/__tests__/pinned-messages-store.test.ts
+// @vitest-environment happy-dom
 
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-  clearPins,
-  isPinned,
-  loadPins,
-  togglePin,
-} from "@/lib/ai/pinned-messages-store";
+import { clearPins, isPinned, loadPins, togglePin } from "@/lib/ai/pinned-messages-store";
 
 const KEY = "lc.assistant.pins.v1";
 
