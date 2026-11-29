@@ -12,7 +12,7 @@ export type SectionDisplayKey = "people" | "companies" | "dashboard";
 export type SectionDisplayMeta = {
   key: SectionDisplayKey;
   label: string;
-  description: string;
+  description?: string;
   icon: LucideIcon;
   order: number;
 };
