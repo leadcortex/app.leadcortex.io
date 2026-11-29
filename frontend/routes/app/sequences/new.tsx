@@ -323,6 +323,7 @@ function NewSequencePage() {
                 value={aiPrompt}
                 onChange={(e) => setAiPrompt(e.target.value)}
                 rows={3}
+                maxLength={2000}
                 placeholder="Ex : Nous vendons une plateforme de maintenance prédictive aux directeurs industriels d'ETI françaises. Objectif : décrocher un audit de 30 minutes."
                 className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 resize-y"
               />
@@ -437,6 +438,7 @@ function NewSequencePage() {
                 type="text"
                 value={audience}
                 onChange={(e) => setAudience(e.target.value)}
+                maxLength={300}
                 placeholder="CTO d'ETI industrielles, 200-2000 salariés"
                 className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
