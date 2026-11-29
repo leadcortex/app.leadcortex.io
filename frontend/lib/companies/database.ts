@@ -152,7 +152,7 @@ function mapGleifResult(raw: GleifRecord): CompanyResult | null {
   const entity = raw.attributes?.entity;
   const lei = raw.id?.trim();
   const name = entity?.legalName?.name?.trim();
-  if (!lei || !name) return null;
+  if (!entity || !lei || !name) return null;
 
   const city = entity.legalAddress?.city ?? "";
   const countryCode = entity.legalAddress?.country ?? entity.jurisdiction ?? "";

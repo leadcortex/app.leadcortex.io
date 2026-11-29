@@ -87,6 +87,9 @@ export type ExercisePayload = {
   tokens?: string[];
 
   duration_sec?: number;
+
+  /** Ordre initial mélangé pour les exercices order_steps (voir lesson-randomizer). */
+  __initialOrder?: number[];
 };
 
 export type Exercise = {

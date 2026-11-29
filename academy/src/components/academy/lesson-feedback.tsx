@@ -401,6 +401,10 @@ function MatchPairsDetail({ exercise }: { exercise: Exercise }) {
   );
 }
 
+type ScenarioStep = {
+  choices?: { label: string; correct?: boolean }[];
+};
+
 function ScenarioDetail({
   exercise,
   answer,
@@ -408,7 +412,9 @@ function ScenarioDetail({
   exercise: Exercise;
   answer: unknown;
 }) {
-  const steps = exercise.payload.steps ?? [];
+  // Pour un scénario, chaque étape porte ses propres choix (format différent
+  // des `steps: string[]` utilisés par order_steps).
+  const steps = (exercise.payload.steps ?? []) as unknown as ScenarioStep[];
   const userChoices = (answer as number[]) ?? [];
   return (
     <div className="lesson-feedback-detail">
@@ -418,7 +424,8 @@ function ScenarioDetail({
       <ul className="lesson-feedback-options">
         {steps.map((step, i) => {
           const userChoice = userChoices[i] ?? -1;
-          const correctIdx = step.choices.findIndex((c) => c.correct);
+          const choices = step?.choices ?? [];
+          const correctIdx = choices.findIndex((c) => c.correct);
           const isCorrect = userChoice === correctIdx;
           return (
             <li
@@ -431,12 +438,12 @@ function ScenarioDetail({
               <span className="lesson-feedback-option__text">
                 {isCorrect ? (
                   <>
-                    Tu as choisi : « {step.choices[userChoice]?.label ?? "—"} » ✓
+                    Tu as choisi : « {choices[userChoice]?.label ?? "—"} » ✓
                   </>
                 ) : (
                   <>
-                    Tu as choisi « {step.choices[userChoice]?.label ?? "—"} » — il
-                    fallait « {step.choices[correctIdx]?.label ?? "—"} »
+                    Tu as choisi « {choices[userChoice]?.label ?? "—"} » — il
+                    fallait « {choices[correctIdx]?.label ?? "—"} »
                   </>
                 )}
               </span>

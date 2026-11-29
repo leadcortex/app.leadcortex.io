@@ -1,7 +1,7 @@
 // frontend/lib/onboarding/index.ts
 
 import type { Lead, Company, Workflow, Deal } from "../data/mock-data";
-import type { Sequence } from "./store";
+import type { Sequence } from "../state/store";
 
 export type OnboardingLevel = "empty" | "partial" | "established";
 

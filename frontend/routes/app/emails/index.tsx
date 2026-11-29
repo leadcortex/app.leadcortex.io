@@ -1123,8 +1123,6 @@ function EmailWorkspace({ source }: { source: EmailSource }) {
       switch (folder) {
         case "starred":
           return t.some((m) => m.starred);
-        case "snoozed":
-          return false;
         case "drafts":
           return last.folder === "drafts";
         case "scheduled":
