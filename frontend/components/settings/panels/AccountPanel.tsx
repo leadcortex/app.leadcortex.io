@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   AlertCircle,
@@ -133,13 +133,24 @@ function AvatarUploader({
 }
 
 function LogoutBlock() {
-  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { clearUser } = useAppStore();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const confirmLogout = () => {
-    setConfirmOpen(false);
-    toast.success("Vous avez été déconnecté");
-    navigate({ to: "/login" });
+  // Ferme la session côté serveur (POST /auth/logout supprime la ligne `sessions`
+  // et efface le cookie) avant de quitter l'application.
+  const confirmLogout = async () => {
+    try {
+      const response = await fetch("/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error(`Logout failed (${response.status}).`);
+      clearUser();
+      queryClient.setQueryData(["current-user"], null);
+      setConfirmOpen(false);
+      toast.success("Vous avez été déconnecté");
+      window.location.assign("/login");
+    } catch {
+      toast.error("La déconnexion a échoué. Veuillez réessayer.");
+    }
   };
 
   return (
@@ -166,7 +177,7 @@ function LogoutBlock() {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        onConfirm={confirmLogout}
+        onConfirm={() => void confirmLogout()}
         title="Se déconnecter ?"
         description="Votre travail enregistré restera disponible à votre prochaine connexion."
         confirmLabel="Se déconnecter"
