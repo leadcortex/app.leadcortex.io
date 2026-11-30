@@ -3,7 +3,8 @@
 import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
 import { requireWorkspaceUser } from "@server/auth/auth.functions";
 import { AppShell } from "@/components/layout/app-shell";
-import { FEATURES } from "@/lib/core/feature-flags";
+import { FEATURES, pausedFeatureFor } from "@/lib/core/feature-flags";
+import { FeatureNotReady } from "@/components/common/feature-not-ready";
 import { HydrationGate } from "@/components/skeletons/hydration-gate";
 import { useCrmServerSync } from "@/lib/state/crm-sync";
 import { usePreferencesSync } from "@/lib/settings/preferences-sync";
@@ -33,7 +34,8 @@ import {
 } from "@/components/skeletons";
 
 const AUTH_CACHE_MS = 60_000;
-let authCache: { at: number; value: Awaited<ReturnType<typeof requireWorkspaceUser>> } | null = null;
+let authCache: { at: number; value: Awaited<ReturnType<typeof requireWorkspaceUser>> } | null =
+  null;
 
 async function cachedRequireWorkspaceUser() {
   if (typeof window === "undefined") return requireWorkspaceUser();
@@ -207,6 +209,9 @@ function HydratedWorkspace() {
   useCrmServerSync();
   const { crmSyncMode } = useAppStore();
   const fallback = getAppSkeleton(pathname);
+  // Module mis en pause pour le MVP : écran « bientôt disponible » à la place de la page.
+  const paused = pausedFeatureFor(pathname);
+  if (paused) return <FeatureNotReady feature={paused} />;
   return (
     <HydrationGate fallback={fallback}>
       {crmSyncMode === "server" || crmSyncMode === "local" ? <Outlet /> : fallback}
