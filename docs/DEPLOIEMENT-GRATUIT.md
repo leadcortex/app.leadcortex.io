@@ -46,7 +46,7 @@ Garde-les aussi dans un gestionnaire de mots de passe. Si tu perds `TOKEN_ENCRYP
    - **Runtime** : **Node**
    - **Build Command** (commande de construction) :
      ```
-     npm ci && npm run build && npm run db:migrate
+     npm ci --include=dev && npm run build && npm run db:migrate
      ```
    - **Start Command** (commande de démarrage) :
      ```
