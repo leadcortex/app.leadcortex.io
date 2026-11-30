@@ -7,6 +7,8 @@ import { useAppStore } from "@/lib/state/store";
 import type { Workflow as WorkflowRecord } from "@/lib/data/mock-data";
 import { PageHeader, Badge } from "@/components/common/ui-primitives";
 import { WorkflowsSkeleton } from "@/components/skeletons";
+import { FeatureNotReady } from "@/components/common/feature-not-ready";
+import { FEATURES } from "@/lib/core/feature-flags";
 
 export const Route = createFileRoute("/app/workflows/")({
   head: () => ({
@@ -27,6 +29,8 @@ export const Route = createFileRoute("/app/workflows/")({
 });
 
 function WrappedWorkflowsPage() {
+  // Fonctionnalité en pause : le code reste en place, voir feature-flags.ts.
+  if (!FEATURES.workflows) return <FeatureNotReady feature="Workflows" />;
   return <WorkflowsPage />;
 }
 

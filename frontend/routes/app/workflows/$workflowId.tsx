@@ -1,8 +1,9 @@
 // frontend/routes/app/workflows/$workflowId.tsx
 
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { WorkflowEditor } from "@/components/workflow/WorkflowEditor";
 import { WorkflowEditorSkeleton } from "@/components/skeletons";
+import { FEATURES } from "@/lib/core/feature-flags";
 
 function WorkflowDetailPage() {
   return <WorkflowEditor returnTo="/app/workflows" />;
@@ -22,6 +23,10 @@ export const Route = createFileRoute("/app/workflows/$workflowId")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
+  beforeLoad: () => {
+    // Fonctionnalité en pause : renvoie vers l'écran « bientôt disponible ».
+    if (!FEATURES.workflows) throw redirect({ to: "/app/workflows" });
+  },
   pendingComponent: () => <WorkflowEditorSkeleton />,
   component: WorkflowDetailPage,
 });
