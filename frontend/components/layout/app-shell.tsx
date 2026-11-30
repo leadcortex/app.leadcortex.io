@@ -39,6 +39,7 @@ import {
 } from "@/components/settings/settings-context";
 import { SettingsModal } from "@/components/settings/settings-modal";
 import { cn } from "@/lib/core/utils";
+import { FEATURES, PAUSED_BADGE, PAUSED_ROUTES } from "@/lib/core/feature-flags";
 
 type NavItem = { to: string; label: string; icon: typeof Users; exact?: boolean; badge?: string };
 type NavGroup = { label: string; items: NavItem[] };
@@ -121,6 +122,7 @@ function AppShellBody({ children }: { children: ReactNode }) {
   const mobileNavIsTop = mobileNavSide === "top";
 
   const isWorkflowBuilder =
+    FEATURES.workflows &&
     /^\/app\/workflows\/(?!$)/.test(pathname) &&
     pathname !== "/app/workflows" &&
     pathname !== "/app/workflows/";
@@ -144,6 +146,7 @@ function AppShellBody({ children }: { children: ReactNode }) {
   const badges = useMemo(() => {
     const map: Record<string, string> = {};
     for (const g of groups) for (const it of g.items) if (it.badge) map[it.to] = it.badge;
+    for (const to of PAUSED_ROUTES) map[to] = PAUSED_BADGE;
     return map;
   }, [groups]);
 

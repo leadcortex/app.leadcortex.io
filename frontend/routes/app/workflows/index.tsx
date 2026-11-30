@@ -9,6 +9,8 @@ import { PageHeader, Badge } from "@/components/common/ui-primitives";
 import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
 import { WorkflowsSkeleton } from "@/components/skeletons";
+import { FeatureNotReady } from "@/components/common/feature-not-ready";
+import { FEATURES } from "@/lib/core/feature-flags";
 
 export const Route = createFileRoute("/app/workflows/")({
   head: () => ({
@@ -29,6 +31,8 @@ export const Route = createFileRoute("/app/workflows/")({
 });
 
 function WrappedWorkflowsPage() {
+  // Fonctionnalité en pause : le code reste en place, voir feature-flags.ts.
+  if (!FEATURES.workflows) return <FeatureNotReady feature="Workflows" />;
   return <WorkflowsPage />;
 }
 

@@ -3,6 +3,7 @@
 import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
 import { requireOnboardedUser } from "@server/auth/auth.functions";
 import { AppShell } from "@/components/layout/app-shell";
+import { FEATURES } from "@/lib/core/feature-flags";
 import { HydrationGate } from "@/components/skeletons/hydration-gate";
 import {
   AnalyticsSkeleton,
@@ -172,6 +173,7 @@ function AppRouteSkeleton() {
   const content = getAppSkeleton(pathname);
 
   const isWorkflowEditor =
+    FEATURES.workflows &&
     /^\/app\/workflows\/(?!$)/.test(pathname) &&
     pathname !== "/app/workflows" &&
     pathname !== "/app/workflows/";
