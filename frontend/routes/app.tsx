@@ -5,6 +5,8 @@ import { requireWorkspaceUser } from "@server/auth/auth.functions";
 import { AppShell } from "@/components/layout/app-shell";
 import { FEATURES } from "@/lib/core/feature-flags";
 import { HydrationGate } from "@/components/skeletons/hydration-gate";
+import { useCrmServerSync } from "@/lib/state/crm-sync";
+import { useAppStore } from "@/lib/state/store";
 import {
   AnalyticsSkeleton,
   AppShellSkeleton,
@@ -197,9 +199,12 @@ function AppLayout() {
 
 function HydratedWorkspace() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  useCrmServerSync();
+  const { crmSyncMode } = useAppStore();
+  const fallback = getAppSkeleton(pathname);
   return (
-    <HydrationGate fallback={getAppSkeleton(pathname)}>
-      <Outlet />
+    <HydrationGate fallback={fallback}>
+      {crmSyncMode === "server" || crmSyncMode === "local" ? <Outlet /> : fallback}
     </HydrationGate>
   );
 }

@@ -1,7 +1,10 @@
 // src/server/db/auth-schema.ts
 
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -190,5 +193,36 @@ export const prospects = pgTable(
   (table) => [
     index("prospects_user_id_idx").on(table.userId),
     index("prospects_email_idx").on(table.email),
+  ],
+);
+
+export const CRM_RECORD_KINDS = ["lead", "company", "deal", "task", "sequence"] as const;
+export type CrmRecordKind = (typeof CRM_RECORD_KINDS)[number];
+
+export const crmRecords = pgTable(
+  "crm_records",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: varchar("kind", { length: 16 }).$type<CrmRecordKind>().notNull(),
+    clientId: varchar("client_id", { length: 64 }).notNull(),
+    position: doublePrecision("position").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull(),
+    createdAt: createdAt(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [
+    uniqueIndex("crm_records_user_kind_client_unique").on(
+      table.userId,
+      table.kind,
+      table.clientId,
+    ),
+    index("crm_records_user_kind_position_idx").on(table.userId, table.kind, table.position),
+    check(
+      "crm_records_kind_check",
+      sql`${table.kind} in ('lead', 'company', 'deal', 'task', 'sequence')`,
+    ),
   ],
 );
