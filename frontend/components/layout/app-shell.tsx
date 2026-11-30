@@ -211,7 +211,7 @@ function AppShellBody({ children }: { children: ReactNode }) {
             </main>
 
             <SuggestionCortex />
-            <AssistantSidebar />
+            {FEATURES.assistant && <AssistantSidebar />}
           </div>
         </div>
 
@@ -285,7 +285,7 @@ function TopBar() {
 
         <NotificationCenter />
 
-        <AssistantDockButton />
+        {FEATURES.assistant && <AssistantDockButton />}
       </div>
     </header>
   );

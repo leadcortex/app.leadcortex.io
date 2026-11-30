@@ -3,7 +3,8 @@
 import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
 import { requireOnboardedUser } from "@server/auth/auth.functions";
 import { AppShell } from "@/components/layout/app-shell";
-import { FEATURES } from "@/lib/core/feature-flags";
+import { FEATURES, pausedFeatureFor } from "@/lib/core/feature-flags";
+import { FeatureNotReady } from "@/components/common/feature-not-ready";
 import { HydrationGate } from "@/components/skeletons/hydration-gate";
 import {
   AnalyticsSkeleton,
@@ -198,6 +199,9 @@ function AppLayout() {
 
 function HydratedWorkspace() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  // Module mis en pause pour le MVP : écran « bientôt disponible » à la place de la page.
+  const paused = pausedFeatureFor(pathname);
+  if (paused) return <FeatureNotReady feature={paused} />;
   return (
     <HydrationGate fallback={getAppSkeleton(pathname)}>
       <Outlet />
