@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   AlertCircle,
@@ -133,13 +133,24 @@ function AvatarUploader({
 }
 
 function LogoutBlock() {
-  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { clearUser } = useAppStore();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const confirmLogout = () => {
-    setConfirmOpen(false);
-    toast.success("Vous avez été déconnecté");
-    navigate({ to: "/login" });
+  // Ferme la session côté serveur (POST /auth/logout supprime la ligne `sessions`
+  // et efface le cookie) avant de quitter l'application.
+  const confirmLogout = async () => {
+    try {
+      const response = await fetch("/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error(`Logout failed (${response.status}).`);
+      clearUser();
+      queryClient.setQueryData(["current-user"], null);
+      setConfirmOpen(false);
+      toast.success("Vous avez été déconnecté");
+      window.location.assign("/login");
+    } catch {
+      toast.error("La déconnexion a échoué. Veuillez réessayer.");
+    }
   };
 
   return (
@@ -166,7 +177,7 @@ function LogoutBlock() {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        onConfirm={confirmLogout}
+        onConfirm={() => void confirmLogout()}
         title="Se déconnecter ?"
         description="Votre travail enregistré restera disponible à votre prochaine connexion."
         confirmLabel="Se déconnecter"
@@ -198,7 +209,7 @@ function purgeAllLocalData() {
 }
 
 function DangerZoneBlock() {
-  const { reset } = useAppStore();
+  const { reset, crmSyncMode, setCrmSyncMode } = useAppStore();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -225,13 +236,42 @@ function DangerZoneBlock() {
   }, [confirmOpen]);
 
   const handleDelete = async () => {
+    if (!canConfirm || deleting) return;
     setDeleting(true);
     const t = toast.loading("Suppression du compte…");
+    // On coupe la synchronisation CRM pour qu'aucun envoi ne parte pendant la suppression.
+    const previousSyncMode = crmSyncMode;
+    setCrmSyncMode("idle");
 
-    await fakeRequest(1100);
+    let googleAccessRevoked = true;
+    try {
+      const response = await fetch("/api/me", {
+        method: "DELETE",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ confirmation: REQUIRED }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string;
+        googleAccessRevoked?: boolean;
+      } | null;
+      if (!response.ok) {
+        throw new Error(payload?.error ?? `La suppression a échoué (${response.status}).`);
+      }
+      googleAccessRevoked = payload?.googleAccessRevoked !== false;
+    } catch (error) {
+      setCrmSyncMode(previousSyncMode);
+      toast.dismiss(t);
+      toast.error("Le compte n’a pas été supprimé", {
+        description:
+          error instanceof Error && error.message
+            ? error.message
+            : "Vérifiez votre connexion et réessayez.",
+      });
+      setDeleting(false);
+      return;
+    }
 
     purgeAllLocalData();
-
     try {
       reset();
     } catch {
@@ -239,15 +279,17 @@ function DangerZoneBlock() {
 
     toast.dismiss(t);
     toast.success("Compte supprimé", {
-      description: "Vos données locales ont été effacées. Retour à l'accueil…",
+      description: googleAccessRevoked
+        ? "Toutes vos données ont été effacées. Retour à l'accueil…"
+        : "Vos données ont été effacées. Google n’a pas confirmé la révocation de l’accès Gmail : vous pouvez la retirer depuis votre compte Google.",
     });
 
-    setDeleting(false);
-    setConfirmOpen(false);
-
-    window.setTimeout(() => {
-      window.location.href = "/";
-    }, 700);
+    window.setTimeout(
+      () => {
+        window.location.replace("/");
+      },
+      googleAccessRevoked ? 900 : 4_000,
+    );
   };
 
   return (
@@ -262,24 +304,23 @@ function DangerZoneBlock() {
         </div>
         <div className="rounded-xl border border-destructive/40 bg-destructive/[0.03] p-4 md:p-5">
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Supprime définitivement votre compte et efface{" "}
-            <b className="text-foreground">toutes vos données locales</b> : prospects, entreprises,
-            séquences, workflows, paramètres et préférences enregistrés dans ce navigateur. Utile
-            pour retester l'expérience de première connexion.
+            Supprime définitivement votre compte LeadCortex et{" "}
+            <b className="text-foreground">toutes les données associées</b>, sur nos serveurs comme
+            dans ce navigateur.
           </p>
 
           <ul className="mt-3 space-y-1 text-[11px] text-muted-foreground">
             <li className="flex items-center gap-1.5">
               <Check className="size-3 shrink-0 text-destructive/70" />
-              Store métier remis à zéro (leads, deals, workflows…)
+              Prospects, entreprises, deals, tâches et séquences effacés de nos serveurs
             </li>
             <li className="flex items-center gap-1.5">
               <Check className="size-3 shrink-0 text-destructive/70" />
-              Préférences, onglets et réglages locaux purgés
+              Boîtes Gmail déconnectées et accès Google révoqué
             </li>
             <li className="flex items-center gap-1.5">
               <Check className="size-3 shrink-0 text-destructive/70" />
-              Redirection vers l'accueil après suppression
+              Sessions fermées sur tous vos appareils, données du navigateur purgées
             </li>
           </ul>
 
@@ -326,7 +367,7 @@ function DangerZoneBlock() {
                   <h2 className="text-base font-semibold md:text-lg">Supprimer votre compte ?</h2>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground md:text-sm">
-                  Cette action est <b className="text-foreground">définitive</b>. Toutes vos données seront effacées.
+                  Cette action est <b className="text-foreground">définitive</b>. Votre compte et toutes vos données seront effacés de nos serveurs, sans possibilité de récupération.
                 </p>
               </div>
 
