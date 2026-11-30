@@ -173,6 +173,8 @@ export function emailOutcomes(emails: Email[]) {
     opened: "Ouverts",
     replied: "Répondus",
     bounced: "Rejetés",
+    draft: "Brouillons",
+    scheduled: "Planifiés",
   };
   return order.map((s) => ({
     label: labels[s],

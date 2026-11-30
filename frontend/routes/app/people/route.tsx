@@ -629,7 +629,7 @@ function PeopleListContent() {
                   navigate({ to: "/app/people/$id", params: { id: lead.id } })
                 }
                 bindContext={bindContext}
-                tablesInOwnContainer={false}
+                tablesInOwnContainer={prefs.tablesInOwnContainer}
               />
             ) : (
               <CardsView

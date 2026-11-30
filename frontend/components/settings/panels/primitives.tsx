@@ -23,7 +23,7 @@ export function PanelIntro({
 }: {
   icon: LucideIcon;
   title: string;
-  description: string;
+  description?: string;
 }) {
   return (
     <div className="flex items-start gap-3">
@@ -32,9 +32,11 @@ export function PanelIntro({
       </span>
       <div className="min-w-0">
         <h2 className="text-lg font-semibold">{title}</h2>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground md:text-sm">
-          {description}
-        </p>
+        {description && (
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground md:text-sm">
+            {description}
+          </p>
+        )}
       </div>
     </div>
   );

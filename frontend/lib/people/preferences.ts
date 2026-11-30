@@ -26,6 +26,7 @@ export type PeoplePreferences = {
   
   showIndustry: boolean;
   showTrader: boolean;
+  tablesInOwnContainer: boolean;
 };
 
 export const PEOPLE_PREFERENCES_KEY = "leadcortex-people-preferences-v3";
@@ -68,6 +69,7 @@ const DEFAULTS: PeoplePreferences = {
   showCompanySize: true,
   showIndustry: false,
   showTrader: false,
+  tablesInOwnContainer: false,
 };
 
 function coerce<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
@@ -102,6 +104,7 @@ export function readPeoplePreferences(): PeoplePreferences {
           view: coerce(parsed.view, ["table", "cards"] as const, DEFAULTS.view),
           pageSize: (PAGE_SIZE_OPTIONS as readonly number[]).includes(parsed.pageSize as number) ? (parsed.pageSize as number) : DEFAULTS.pageSize,
           density: coerce(parsed.density, ["comfortable", "compact"] as const, DEFAULTS.density),
+          tablesInOwnContainer: coerceBool(parsed.tablesInOwnContainer, DEFAULTS.tablesInOwnContainer),
         };
       }
     }
