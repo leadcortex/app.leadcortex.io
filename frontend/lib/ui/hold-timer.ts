@@ -18,12 +18,43 @@ export interface HoldTimer {
 
 export interface HoldPressOptions {
   timer: HoldTimer;
+  /** Appelé quand l'utilisateur relâche trop vite : on lui rappelle de maintenir. */
   onHint: () => void;
   now?: () => number;
+  /** En dessous de cette durée (ms), un relâchement est considéré comme un simple clic. */
+  quickClickThreshold?: number;
 }
 
-export function createHoldPress(_opts: HoldPressOptions) {
-  return { down() {}, up() {} };
+export interface HoldPress {
+  down: () => void;
+  up: () => void;
+}
+
+/**
+ * Relie les événements pointeur (appui / relâchement) à un HoldTimer.
+ * Un relâchement avant la fin annule le maintien ; s'il s'agit d'un simple
+ * clic rapide, on déclenche `onHint` pour expliquer qu'il faut maintenir.
+ */
+export function createHoldPress(opts: HoldPressOptions): HoldPress {
+  const now = opts.now ?? (() => performance.now());
+  const threshold = opts.quickClickThreshold ?? 300;
+  let pressedAt: number | null = null;
+
+  return {
+    down() {
+      if (pressedAt !== null || opts.timer.isDone()) return;
+      pressedAt = now();
+      opts.timer.start();
+    },
+    up() {
+      if (pressedAt === null) return;
+      const heldFor = now() - pressedAt;
+      pressedAt = null;
+      if (opts.timer.isDone()) return;
+      opts.timer.cancel();
+      if (heldFor < threshold) opts.onHint();
+    },
+  };
 }
 
 export function createHoldTimer(opts: HoldTimerOptions): HoldTimer {

@@ -183,4 +183,5 @@ export const LEADEX_CATEGORY_LABELS: Record<LeadexAction["category"], string> = 
   scoring: "Scoring",
   import: "Import",
   export: "Export",
+  cleanup: "Nettoyer",
 };

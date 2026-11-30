@@ -746,6 +746,15 @@ function AssistantPanel({
     [attachments, unreadableAttachments],
   );
 
+  // Fichiers joints qui ne seront pas envoyés (illisibles, trop gros, format non pris en charge).
+  const queuedFileWarnings = useMemo(
+    () =>
+      attachments
+        .filter((attachment) => attachmentErrors[attachment.id])
+        .map((attachment) => `${attachment.name} : ${attachmentErrors[attachment.id]}`),
+    [attachments, attachmentErrors],
+  );
+
   const addContext = () => {
     setAttachments((a) => {
       if (a.some((x) => x.kind === "context" && x.name === ctx)) return a;

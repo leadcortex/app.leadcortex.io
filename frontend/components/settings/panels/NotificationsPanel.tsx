@@ -1,6 +1,7 @@
 // frontend/components/settings/panels/NotificationsPanel.tsx
 
 import { useRef, useState } from "react";
+import { useUserSetting } from "@/lib/settings/user-setting";
 import { toast } from "sonner";
 import { AlertCircle, Bell, Check, Minus, Plus } from "@/components/icons";
 import { Switch } from "@/components/ui/switch";
@@ -235,16 +236,18 @@ function sizeLabel(size: number): string {
   return "Grande";
 }
 
+const NOTIFICATION_DEFAULTS = {
+  reply: true,
+  sequence: true,
+  quota: true,
+  weekly: false,
+  deliverability: true,
+};
+
 export function NotificationsPanel() {
   const isMobile = useIsMobile();
 
-  const [notifs, setNotifs] = useState({
-    reply: true,
-    sequence: true,
-    quota: true,
-    weekly: false,
-    deliverability: true,
-  });
+  const [notifs, setNotifs] = useUserSetting("notifications", NOTIFICATION_DEFAULTS);
 
   const [position, setPosition] = useState<NotificationPosition>(() => readNotificationPosition());
 

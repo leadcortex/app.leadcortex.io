@@ -120,23 +120,25 @@ export type SelectionType = "app" | "user-key";
 
 export type ApiKeyStatus = "active" | "paused" | "revoked";
 
+/**
+ * Clé API telle que le navigateur la voit : la clé elle-même reste chiffrée
+ * sur le serveur et n'est JAMAIS renvoyée. Seuls ses 4 derniers caractères
+ * servent à la reconnaître.
+ */
 export interface StoredApiKey {
   id: string;
   provider: ApiProvider;
-  apiKey: string;
-
-  label?: string;
-
-  status?: ApiKeyStatus;
+  label?: string | null;
+  last4: string;
+  status: ApiKeyStatus;
   createdAt?: number;
-  lastUsedAt?: number;
-  revokedAt?: number;
-  hint?: string;
+  lastUsedAt?: number | null;
+  lastVerifiedAt?: number | null;
+  revokedAt?: number | null;
 }
 
 export interface UserApiKeyConfig {
   provider: ApiProvider;
-  apiKey: string;
 }
 
 export interface ModelConfig {
@@ -205,39 +207,49 @@ export function getKeyStatus(key: StoredApiKey): ApiKeyStatus {
 }
 
 export function isKeyUsable(key: StoredApiKey): boolean {
-  return getKeyStatus(key) === "active" && key.apiKey.length > 0;
+  return getKeyStatus(key) === "active";
 }
 
 export function keyLast4(key: StoredApiKey): string {
-  return key.apiKey ? key.apiKey.slice(-4) : (key.hint ?? "");
+  return key.last4;
 }
 
 export function usableProviders(keys: StoredApiKey[]): Set<ApiProvider> {
   return new Set(keys.filter(isKeyUsable).map((k) => k.provider));
 }
 
-function isStoredApiKey(value: unknown): value is StoredApiKey {
-  if (!value || typeof value !== "object") return false;
-  const v = value as Partial<StoredApiKey>;
-  return typeof v.id === "string" && typeof v.provider === "string" && typeof v.apiKey === "string";
-}
+/** Anciennes clés gardées en clair dans le navigateur (avant le stockage serveur). */
+export type LegacyApiKey = { provider: ApiProvider; apiKey: string; label?: string };
 
-export function loadApiKeys(): StoredApiKey[] {
+export function loadLegacyApiKeys(): LegacyApiKey[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = window.localStorage.getItem(API_KEYS_STORAGE_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(isStoredApiKey) : [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.flatMap((value): LegacyApiKey[] => {
+      if (!value || typeof value !== "object") return [];
+      const v = value as Record<string, unknown>;
+      if (typeof v.provider !== "string" || typeof v.apiKey !== "string" || !v.apiKey) return [];
+      if (v.status === "revoked") return [];
+      return [
+        {
+          provider: v.provider as ApiProvider,
+          apiKey: v.apiKey,
+          label: typeof v.label === "string" ? v.label : undefined,
+        },
+      ];
+    });
   } catch {
     return [];
   }
 }
 
-export function saveApiKeys(keys: StoredApiKey[]): void {
+export function clearLegacyApiKeys(): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(API_KEYS_STORAGE_KEY, JSON.stringify(keys));
+    window.localStorage.removeItem(API_KEYS_STORAGE_KEY);
   } catch {
   }
 }

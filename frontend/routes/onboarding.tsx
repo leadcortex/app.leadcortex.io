@@ -2,6 +2,11 @@
 
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useRef, useEffect, useId } from "react";
+import { toast } from "sonner";
+import { addApiKey } from "@server/ai/api-keys.functions";
+import { syncUserSettings } from "@server/settings/settings.functions";
+import { writeUserSetting } from "@/lib/settings/user-setting";
+import type { ApiProvider } from "@/components/ai-assistant/model-selector-types";
 import {
   ArrowRight,
   ArrowLeft,
@@ -1073,6 +1078,16 @@ function OtherOption({
   );
 }
 
+const GUIDE_PROVIDER: Record<string, ApiProvider> = {
+  Anthropic: "anthropic",
+  OpenAI: "openai",
+  "Google Gemini": "google",
+  Groq: "groq",
+  "Mistral AI": "mistral",
+  Perplexity: "perplexity",
+  DeepSeek: "deepseek",
+};
+
 function OnboardingPage() {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
@@ -1162,9 +1177,75 @@ function OnboardingPage() {
     }
   };
 
-  const handleContinue = () => {
-    if (isLast) navigate({ to: "/app" });
-    else setStep(step + 1);
+  const [saving, setSaving] = useState(false);
+
+  // Profil de prospection : enregistré dans le compte (et gardé localement).
+  const saveProfile = async () => {
+    const profile = {
+      role,
+      icp: icp.trim(),
+      channel,
+      sector,
+      goal,
+      tone,
+      value: value.trim(),
+      objections: objections.trim(),
+      completedAt: new Date().toISOString(),
+    };
+    writeUserSetting("onboarding-profile", profile);
+    try {
+      await syncUserSettings({
+        data: { set: [{ key: "lc.settings.onboarding-profile", value: JSON.stringify(profile) }] },
+      });
+    } catch {
+      // Hors connexion : la synchronisation de l'espace /app reprendra la valeur.
+    }
+  };
+
+  // Clés API saisies : vérifiées auprès du fournisseur puis chiffrées côté
+  // serveur. Les clés refusées restent dans le formulaire pour correction.
+  const saveApiKeys = async (): Promise<boolean> => {
+    const entries = Object.entries(apiKeys).filter(([, v]) => v.trim() !== "");
+    if (entries.length === 0) return true;
+    const remaining: Record<string, string> = {};
+    for (const [name, secret] of entries) {
+      const provider = GUIDE_PROVIDER[name];
+      if (!provider) continue;
+      try {
+        const result = await addApiKey({ data: { provider, apiKey: secret.trim() } });
+        if (result.ok) {
+          toast.success(`Clé ${name} vérifiée et enregistrée`, { description: result.warning });
+        } else {
+          remaining[name] = secret;
+          toast.error(result.error);
+        }
+      } catch (error) {
+        remaining[name] = secret;
+        toast.error(
+          error instanceof Error && error.message
+            ? error.message
+            : `Impossible d'enregistrer la clé ${name}.`,
+        );
+      }
+    }
+    setApiKeys(remaining);
+    return Object.keys(remaining).length === 0;
+  };
+
+  const handleContinue = async () => {
+    if (saving) return;
+    if (current.key === "byok") {
+      setSaving(true);
+      const ok = await saveApiKeys();
+      setSaving(false);
+      if (!ok) return;
+    }
+    if (isLast) {
+      setSaving(true);
+      await saveProfile();
+      setSaving(false);
+      navigate({ to: "/app" });
+    } else setStep(step + 1);
   };
 
   const canSkip = !["ready", "byok"].includes(current.key);
@@ -1217,7 +1298,7 @@ function OnboardingPage() {
 
   const skipAnyway = () => {
     setShowSkipByok(false);
-    navigate({ to: "/app" });
+    void saveProfile().finally(() => navigate({ to: "/app" }));
   };
 
   return (
@@ -1389,7 +1470,8 @@ function OnboardingPage() {
                   )}
 
                   <p className="text-[10px] md:text-xs text-muted-foreground">
-                    Vos clés sont chiffrées côté client. Nous ne les stockons jamais en clair.
+                    Chaque clé est testée auprès du fournisseur, puis chiffrée (AES-256) sur nos
+                    serveurs. Elle n'est jamais stockée en clair ni réaffichée.
                   </p>
                 </div>
               )}
@@ -1464,11 +1546,17 @@ function OnboardingPage() {
                   </button>
                 )}
                 <button
-                  onClick={handleContinue}
-                  disabled={!isStepValid()}
+                  onClick={() => void handleContinue()}
+                  disabled={!isStepValid() || saving}
                   className="group inline-flex items-center gap-2 rounded-xl bg-foreground text-background px-4 md:px-5 py-2.5 md:py-3 text-sm font-medium hover:opacity-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  {isLast ? "Entrer dans le workspace" : "Continuer"}
+                  {saving
+                    ? current.key === "byok"
+                      ? "Vérification des clés…"
+                      : "Enregistrement…"
+                    : isLast
+                      ? "Entrer dans le workspace"
+                      : "Continuer"}
                   <ArrowRight className="size-4 group-hover:translate-x-0.5 transition-transform" />
                 </button>
               </div>

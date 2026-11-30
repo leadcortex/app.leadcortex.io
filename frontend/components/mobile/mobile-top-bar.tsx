@@ -21,6 +21,7 @@ import { MobileProfileDrawer } from "./mobile-profile-drawer";
 import { NotificationCenter } from "@/components/layout/notification-center";
 import { BrandLogoMark } from "@/components/brand/brand-logo-mark";
 import { openAssistant } from "@/components/ai-assistant/assistant-bus";
+import { FEATURES } from "@/lib/core/feature-flags";
 import { useAssistantDocked } from "@/components/ai-assistant/assistant-dock";
 
 export function MobileTopBar() {
@@ -200,7 +201,7 @@ export function MobileTopBar() {
           )}
         </button>
 
-        {assistantDocked && (
+        {FEATURES.assistant && assistantDocked && (
           <button
             type="button"
             onClick={() => openAssistant()}

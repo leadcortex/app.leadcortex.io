@@ -446,9 +446,11 @@ function DrilldownView({
           </span>
           <div className="min-w-0">
             <h2 className="text-base font-semibold leading-tight">{meta.label}</h2>
-            <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-              {meta.description}
-            </p>
+            {meta.description && (
+              <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                {meta.description}
+              </p>
+            )}
           </div>
         </div>
       </div>

@@ -785,8 +785,8 @@ export function LessonPlayer({
                 {exercise.kind === 'multi_select' && (
                   <p className="lesson-multi-hint">
                     Sélectionne exactement{' '}
-                    <strong>{exercise.payload.correct?.length ?? 1}</strong> réponse
-                    {(exercise.payload.correct?.length ?? 1) > 1 ? 's' : ''}.
+                    <strong>{(Array.isArray(exercise.payload.correct) ? exercise.payload.correct.length : 1)}</strong> réponse
+                    {(Array.isArray(exercise.payload.correct) ? exercise.payload.correct.length : 1) > 1 ? 's' : ''}.
                     {answer.length > 0 && (
                       <>
                         {' '}

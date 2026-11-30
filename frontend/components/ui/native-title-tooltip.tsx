@@ -64,7 +64,7 @@ export function NativeTitleTooltip() {
     const titleValues = titles.current;
     let pointerTarget: Element | null = null;
     let focusedTarget: Element | null = null;
-    let pendingTimer: ReturnType<typeof setTimeout> | undefined;
+    let pendingTimer: number | undefined;
 
     const setTitle = (element: Element) => {
       const text = element.getAttribute("title");

@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  type ErrorComponentProps,
   Outlet,
   Link,
   createRootRouteWithContext,
@@ -48,7 +49,7 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   const home = useSmartHomeRoute();
 
@@ -56,7 +57,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
     reportError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
-  const msg = error?.message?.toLowerCase() || "";
+  const msg = (error instanceof Error ? error.message : String(error ?? "")).toLowerCase();
   
   let config = {
     icon: AlertCircle,

@@ -91,7 +91,10 @@ export async function generateSequenceWithAi(input: {
 
     const result = await generateText({
       model: gateway("google/gemini-3.6-flash"),
-      experimental_output: Output.object({ schema: GeneratedSequenceSchema }),
+      maxOutputTokens: 4000,
+      maxRetries: 1,
+      abortSignal: AbortSignal.timeout(45_000),
+      output: Output.object({ schema: GeneratedSequenceSchema }),
       system:
         "Tu es un expert en prospection B2B. Tu rédiges des séquences multicanales (email, LinkedIn, appel) en français, concises, personnalisées et sans jargon marketing. Utilise les variables {{prenom}}, {{entreprise}} et {{signature}}. Les délais sont en jours, croissants, le premier vaut 0.",
       prompt: [
@@ -104,14 +107,15 @@ export async function generateSequenceWithAi(input: {
         .join("\n"),
     });
 
-    const output = result.experimental_output;
+    const output = result.output;
     return { sequence: GeneratedSequenceSchema.parse(output), source: "ai" };
   } catch (error) {
     console.error("generateSequenceWithAi", error);
     return {
       sequence: fallbackSequence(input.prompt, input.audience),
       source: "fallback",
-      message: error instanceof Error ? error.message : "Erreur IA inconnue",
+      // Ne pas renvoyer le détail technique (clé, URL du fournisseur…) au navigateur.
+      message: "La génération IA a échoué — trame générée localement.",
     };
   }
 }
