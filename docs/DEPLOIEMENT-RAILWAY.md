@@ -1,5 +1,7 @@
 # Mettre LeadCortex en ligne sur Railway (version de test)
 
+> Pas de carte bancaire ? Suis plutôt [DEPLOIEMENT-GRATUIT.md](./DEPLOIEMENT-GRATUIT.md) (Neon + Render, gratuits). Ce guide-ci sert pour plus tard, si on passe sur Railway.
+
 But : faire tourner LeadCortex sur un serveur allumé en permanence, avec une adresse Railway que toi seul connais. Le nom de domaine `app.leadcortex.io` sera branché plus tard, au lancement.
 
 L'interface de Railway est en anglais : les noms des boutons sont donnés tels qu'ils apparaissent, avec leur traduction.
