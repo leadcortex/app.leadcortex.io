@@ -95,7 +95,8 @@ describe("computeCrmDiff", () => {
   });
 
   it("retire les champs inconnus", () => {
-    const diff = computeCrmDiff("lead", [{ ...lead("l1"), userId: "autre" }], new Map());
+    const withExtra = { ...lead("l1"), userId: "autre" };
+    const diff = computeCrmDiff("lead", [withExtra], new Map());
     expect(diff.upserts[0]!.data).not.toHaveProperty("userId");
   });
 });
