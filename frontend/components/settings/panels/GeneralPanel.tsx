@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/core/utils";
 import { useTheme, type ThemeMode } from "@/lib/core/theme";
+import { useUserSetting } from "@/lib/settings/user-setting";
 import {
   PanelIntro,
   PanelGroup,
@@ -335,15 +336,32 @@ function ThemePreview({ variant }: { variant: ThemeMode }) {
   );
 }
 
+const GENERAL_DEFAULTS = {
+  language: "fr",
+  organization: "",
+  role: "Founder",
+  teamSize: "1-5",
+  timezone: "Europe/Paris",
+  dateFormat: "DD/MM/YYYY",
+  currency: "EUR",
+};
+type GeneralSettings = typeof GENERAL_DEFAULTS;
+
 export function GeneralPanel() {
   const { mode, setMode } = useTheme();
-  const [language, setLanguage] = useState("fr");
-  const [organization, setOrganization] = useState("Acme B2B");
-  const [role, setRole] = useState("Founder");
-  const [teamSize, setTeamSize] = useState("1-5");
-  const [timezone, setTimezone] = useState("Europe/Paris");
-  const [dateFormat, setDateFormat] = useState("DD/MM/YYYY");
-  const [currency, setCurrency] = useState("EUR");
+  const [general, setGeneral] = useUserSetting("general", GENERAL_DEFAULTS);
+  const field =
+    <K extends keyof GeneralSettings>(key: K) =>
+    (value: GeneralSettings[K]) =>
+      setGeneral((cur) => ({ ...cur, [key]: value }));
+  const { language, organization, role, teamSize, timezone, dateFormat, currency } = general;
+  const setLanguage = field("language");
+  const setOrganization = field("organization");
+  const setRole = field("role");
+  const setTeamSize = field("teamSize");
+  const setTimezone = field("timezone");
+  const setDateFormat = field("dateFormat");
+  const setCurrency = field("currency");
 
   return (
     <div className="space-y-8">

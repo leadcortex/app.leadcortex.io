@@ -1,13 +1,17 @@
 // frontend/components/settings/panels/TimePanel.tsx
 
-import { useState } from "react";
+import { useUserSetting } from "@/lib/settings/user-setting";
 import { Clock } from "@/components/icons";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/core/utils";
 import { PanelIntro, PanelGroup, SettingsCard, RowsCard, Row } from "./primitives";
 
+const RESPONSE_DEFAULTS = { length: "concise", examples: true, summary: false };
+
 export function TimePanel() {
-  const [length, setLength] = useState("concise");
+  const [settings, setSettings] = useUserSetting("responses", RESPONSE_DEFAULTS);
+  const { length } = settings;
+  const setLength = (value: string) => setSettings((cur) => ({ ...cur, length: value }));
 
   return (
     <div className="space-y-8">
@@ -53,13 +57,21 @@ export function TimePanel() {
             title="Inclure des exemples"
             description="Ajouter des illustrations concrètes dans les réponses."
           >
-            <Switch defaultChecked aria-label="Inclure des exemples" />
+            <Switch
+              checked={settings.examples}
+              onCheckedChange={(v) => setSettings((cur) => ({ ...cur, examples: v }))}
+              aria-label="Inclure des exemples"
+            />
           </Row>
           <Row
             title="Résumer en fin de message"
             description="Ajouter un TL;DR à la fin des réponses longues."
           >
-            <Switch aria-label="Résumer en fin de message" />
+            <Switch
+              checked={settings.summary}
+              onCheckedChange={(v) => setSettings((cur) => ({ ...cur, summary: v }))}
+              aria-label="Résumer en fin de message"
+            />
           </Row>
         </RowsCard>
       </PanelGroup>

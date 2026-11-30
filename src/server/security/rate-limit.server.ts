@@ -101,3 +101,26 @@ export function formatRetryAfter(ms: number): string {
   if (minutes < 60) return `${minutes} min`;
   return `${Math.ceil(minutes / 60)} h`;
 }
+
+// Limiteur simple à fenêtre fixe, utilisé par les paramètres, les clés API et
+// les sessions. Lève une erreur quand la limite est dépassée.
+const buckets = new Map<string, { windowStart: number; hits: number }>();
+const MAX_BUCKETS = 50_000;
+
+export function consumeRateLimit(key: string, max: number, windowMs = 60_000): void {
+  const now = Date.now();
+  if (buckets.size > MAX_BUCKETS) {
+    for (const [k, b] of buckets) {
+      if (now - b.windowStart >= windowMs) buckets.delete(k);
+    }
+  }
+  const bucket = buckets.get(key);
+  if (!bucket || now - bucket.windowStart >= windowMs) {
+    buckets.set(key, { windowStart: now, hits: 1 });
+    return;
+  }
+  bucket.hits += 1;
+  if (bucket.hits > max) {
+    throw new Error("Trop de requêtes, réessayez dans une minute.");
+  }
+}

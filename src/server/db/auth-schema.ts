@@ -226,3 +226,75 @@ export const crmRecords = pgTable(
     ),
   ],
 );
+
+// Préférences et paramètres de l'utilisateur (thème, disposition, notifications,
+// réglages de l'assistant…). Une ligne par clé autorisée ; la liste blanche des
+// clés et la taille maximale de chaque valeur sont contrôlées côté serveur.
+export const userSettings = pgTable(
+  "user_settings",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    key: varchar("key", { length: 96 }).notNull(),
+    // Texte brut tel que stocké par l'interface (souvent du JSON). Colonne text
+    // et non jsonb : le pilote re-parserait les chaînes qui ressemblent à du JSON.
+    value: text("value").notNull(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [uniqueIndex("user_settings_user_key_unique").on(table.userId, table.key)],
+);
+
+export const AI_PROVIDERS = [
+  "anthropic",
+  "openai",
+  "google",
+  "perplexity",
+  "deepseek",
+  "mistral",
+  "groq",
+] as const;
+export type AiProvider = (typeof AI_PROVIDERS)[number];
+
+// Clés API des fournisseurs IA de l'utilisateur. La clé n'est jamais stockée en
+// clair : `key_encrypted` contient un chiffrement AES-256-GCM lié à
+// l'utilisateur et au fournisseur. Seuls les 4 derniers caractères sont gardés
+// lisibles pour l'affichage. Une clé révoquée perd son chiffré (NULL) et ne
+// garde que ses métadonnées pour l'historique.
+export const userApiKeys = pgTable(
+  "user_api_keys",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: varchar("provider", { length: 24 }).$type<AiProvider>().notNull(),
+    label: varchar("label", { length: 40 }),
+    keyEncrypted: text("key_encrypted"),
+    last4: varchar("last4", { length: 4 }).notNull(),
+    status: varchar("status", { length: 12 })
+      .$type<"active" | "paused" | "revoked">()
+      .notNull()
+      .default("active"),
+    createdAt: createdAt(),
+    updatedAt: createdAt("updated_at"),
+    lastVerifiedAt: timestamp("last_verified_at", { withTimezone: true, mode: "date" }),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true, mode: "date" }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true, mode: "date" }),
+  },
+  (table) => [
+    index("user_api_keys_user_id_idx").on(table.userId),
+    check(
+      "user_api_keys_status_check",
+      sql`${table.status} in ('active', 'paused', 'revoked')`,
+    ),
+    check(
+      "user_api_keys_provider_check",
+      sql`${table.provider} in ('anthropic', 'openai', 'google', 'perplexity', 'deepseek', 'mistral', 'groq')`,
+    ),
+    check(
+      "user_api_keys_secret_check",
+      sql`(${table.status} = 'revoked') = (${table.keyEncrypted} is null)`,
+    ),
+  ],
+);

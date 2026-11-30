@@ -261,6 +261,16 @@ function clearOAuthCookie(): string {
   return expiredCookie(OAUTH_COOKIE);
 }
 
+/**
+ * Empreinte de la session de la requête (cookie lc_session), pour reconnaître
+ * « la session actuelle » dans la liste des appareils. Null hors session base.
+ */
+export function currentSessionTokenHash(request: Request): string | null {
+  const token = readCookie(request, SESSION_COOKIE);
+  if (!token || isDevelopmentSessionToken(token)) return null;
+  return sessionTokenHash(token);
+}
+
 export async function getCurrentUser(request: Request): Promise<PublicUser | null> {
   const token = readCookie(request, SESSION_COOKIE);
   if (token && isDevelopmentSessionToken(token)) return DEVELOPMENT_USER;

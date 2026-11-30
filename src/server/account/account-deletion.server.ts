@@ -9,7 +9,8 @@
 //  - limite de débit par utilisateur.
 //
 // Données supprimées, dans une seule transaction : comptes Gmail (jetons
-// chiffrés), données CRM, prospects, sessions, identités et comptes de
+// chiffrés), données CRM, prospects, clés API IA (chiffrées), préférences,
+// sessions, identités et comptes de
 // connexion, puis la ligne `users`. Les clés étrangères sont aussi en
 // ON DELETE CASCADE ; la suppression explicite garantit le résultat même si
 // une table était ajoutée plus tard sans cascade.
@@ -29,6 +30,8 @@ import {
   mailAccounts,
   prospects,
   sessions,
+  userApiKeys,
+  userSettings,
   users,
 } from "../db/auth-schema";
 import { getDatabase } from "../db/database.server";
@@ -166,6 +169,8 @@ async function deleteUserData(userId: string): Promise<boolean> {
     await tx.delete(mailAccounts).where(eq(mailAccounts.userId, userId));
     await tx.delete(crmRecords).where(eq(crmRecords.userId, userId));
     await tx.delete(prospects).where(eq(prospects.userId, userId));
+    await tx.delete(userApiKeys).where(eq(userApiKeys.userId, userId));
+    await tx.delete(userSettings).where(eq(userSettings.userId, userId));
     await tx.delete(sessions).where(eq(sessions.userId, userId));
     await tx.delete(authSessions).where(eq(authSessions.userId, userId));
     await tx.delete(authAccounts).where(eq(authAccounts.userId, userId));
