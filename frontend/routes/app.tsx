@@ -5,6 +5,7 @@ import { requireWorkspaceUser } from "@server/auth/auth.functions";
 import { AppShell } from "@/components/layout/app-shell";
 import { HydrationGate } from "@/components/skeletons/hydration-gate";
 import { useCrmServerSync } from "@/lib/state/crm-sync";
+import { usePreferencesSync } from "@/lib/settings/preferences-sync";
 import { useAppStore } from "@/lib/state/store";
 import {
   AnalyticsSkeleton,
@@ -188,6 +189,10 @@ function AppRouteSkeleton() {
 }
 
 function AppLayout() {
+  // Les préférences du compte (thème, disposition, réglages…) sont chargées
+  // avant d'afficher l'espace, pour que tout démarre avec les bonnes valeurs.
+  const preferencesReady = usePreferencesSync();
+  if (!preferencesReady) return <AppRouteSkeleton />;
   return (
     <AppShell>
       <HydratedWorkspace />

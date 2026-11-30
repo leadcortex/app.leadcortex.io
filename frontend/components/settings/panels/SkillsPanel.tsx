@@ -8,7 +8,8 @@ import { Switch } from "@/components/ui/switch";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { cn } from "@/lib/core/utils";
 import { SkillModal, SKILL_CATEGORIES, getCategoryMeta, type Skill } from "../skill-modal";
-import { PanelIntro, PanelGroup, SettingsCard, fakeRequest } from "./primitives";
+import { PanelIntro, PanelGroup, SettingsCard } from "./primitives";
+import { useUserSetting } from "@/lib/settings/user-setting";
 
 const DEFAULT_SKILLS: Skill[] = [
   {
@@ -153,7 +154,7 @@ function SkillCard({
 }
 
 export function SkillsPanel() {
-  const [skills, setSkills] = useState<Skill[]>(() => DEFAULT_SKILLS);
+  const [skills, setSkills] = useUserSetting<Skill[]>("skills", DEFAULT_SKILLS);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Skill | null>(null);
   const [toDelete, setToDelete] = useState<Skill | null>(null);
@@ -172,7 +173,6 @@ export function SkillsPanel() {
 
   const handleSave = async (next: Skill) => {
     const t = toast.loading("Enregistrement…");
-    await fakeRequest(400);
     setSkills((prev) => {
       const existing = prev.findIndex((s) => s.id === next.id);
       if (existing >= 0) {

@@ -129,6 +129,8 @@ describe("account deletion", () => {
       "mail_accounts",
       "crm_records",
       "prospects",
+      "user_api_keys",
+      "user_settings",
       "sessions",
       "auth_sessions",
       "auth_accounts",

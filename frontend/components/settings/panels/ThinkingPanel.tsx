@@ -1,15 +1,19 @@
 // frontend/components/settings/panels/ThinkingPanel.tsx
 
-import { useState } from "react";
+import { useUserSetting } from "@/lib/settings/user-setting";
 import { Lightbulb } from "@/components/icons";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/core/utils";
 import { PanelIntro, PanelGroup, SettingsCard, RowsCard, Row } from "./primitives";
 
+const THINKING_DEFAULTS = { depth: "balanced", showSteps: true, extended: false };
+
 export function ThinkingPanel() {
-  const [depth, setDepth] = useState("balanced");
-  const [showSteps, setShowSteps] = useState(true);
-  const [extended, setExtended] = useState(false);
+  const [settings, setSettings] = useUserSetting("thinking", THINKING_DEFAULTS);
+  const { depth, showSteps, extended } = settings;
+  const setDepth = (value: string) => setSettings((cur) => ({ ...cur, depth: value }));
+  const setShowSteps = (value: boolean) => setSettings((cur) => ({ ...cur, showSteps: value }));
+  const setExtended = (value: boolean) => setSettings((cur) => ({ ...cur, extended: value }));
 
   return (
     <div className="space-y-8">

@@ -22,6 +22,7 @@ import { LetterAvatar } from "@/components/ui/letter-avatar";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { cn } from "@/lib/core/utils";
 import { useAppStore } from "@/lib/state/store";
+import { useUserSetting } from "@/lib/settings/user-setting";
 import { useCurrentUser, useUpdateCurrentUser } from "@/hooks/use-current-user";
 import { LoadingButton } from "../loading-button";
 import { ConnectionsBlock } from "./ConnectionsBlock";
@@ -31,7 +32,6 @@ import {
   SettingsCard,
   Field,
   inputCls,
-  fakeRequest,
 } from "./primitives";
 
 
@@ -434,14 +434,21 @@ function DangerZoneBlock() {
   );
 }
 
+const PROFILE_DEFAULTS = { phone: "" };
+
 export function AccountPanel() {
   const currentUser = useCurrentUser();
   const updateCurrentUser = useUpdateCurrentUser();
   const [avatar, setAvatar] = useState<string | null>(currentUser.avatarUrl);
   const [firstName, setFirstName] = useState(currentUser.firstName);
   const [lastName, setLastName] = useState(currentUser.lastName);
-  const [phone, setPhone] = useState("+33 6 12 34 56 78");
+  const [profileExtras, setProfileExtras] = useUserSetting("profile", PROFILE_DEFAULTS);
+  const [phone, setPhone] = useState(profileExtras.phone);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setPhone(profileExtras.phone);
+  }, [profileExtras.phone]);
 
   useEffect(() => {
     setFirstName(currentUser.firstName);
@@ -456,7 +463,7 @@ export function AccountPanel() {
     const t = toast.loading("Enregistrement du profil…");
     try {
       await updateCurrentUser({ firstName, lastName });
-      await fakeRequest(700);
+      setProfileExtras((cur) => ({ ...cur, phone: phone.trim().slice(0, 32) }));
       toast.success("Profil enregistré");
     } catch {
       toast.error("Impossible d’enregistrer le profil. Veuillez réessayer.");
