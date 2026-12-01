@@ -10,7 +10,7 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "node scripts/prepare-db.mjs && drizzle-kit migrate",
     "db:up": "docker compose --env-file .env.docker.local up -d --wait",
     "db:down": "docker compose --env-file .env.docker.local down",
     "app:up": "docker compose --env-file .env.docker.local --env-file .env --profile complet up -d --build --wait",

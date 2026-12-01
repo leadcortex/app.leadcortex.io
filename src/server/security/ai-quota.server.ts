@@ -1,23 +1,15 @@
 // src/server/security/ai-quota.server.ts
 
-import { createRedisRateLimitStorage, type BetterAuthRateLimitStorage } from "./rate-limit.server";
-import { getRedis } from "./redis.server";
+import { getRateLimitStorage, type BetterAuthRateLimitStorage } from "./rate-limit.server";
 
 export const AI_QUOTA_RULES = [
   { name: "minute", window: 60, max: 10 },
   { name: "jour", window: 86_400, max: 100 },
 ] as const;
 
-let defaultStorage: BetterAuthRateLimitStorage | undefined;
-
-function redisStorage(): BetterAuthRateLimitStorage {
-  defaultStorage ??= createRedisRateLimitStorage(getRedis());
-  return defaultStorage;
-}
-
 export async function consumeAiQuota(
   userId: string,
-  storage: BetterAuthRateLimitStorage = redisStorage(),
+  storage: BetterAuthRateLimitStorage = getRateLimitStorage(),
 ): Promise<number | null> {
   for (const { name, window, max } of AI_QUOTA_RULES) {
     const result = await storage.consume(`ai:${name}:${userId}`, { window, max });

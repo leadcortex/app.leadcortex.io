@@ -3,6 +3,8 @@
 import type { BetterAuthOptions } from "better-auth";
 import type { Redis } from "ioredis";
 
+import { getRedis } from "./redis.server";
+
 export type BetterAuthRateLimitStorage = NonNullable<
   NonNullable<BetterAuthOptions["rateLimit"]>["customStorage"]
 >;
@@ -49,4 +51,53 @@ export function createRedisRateLimitStorage(redis: Redis): BetterAuthRateLimitSt
       }
     },
   };
+}
+
+/**
+ * Stockage en mémoire (une seule instance). Utilisé quand REDIS_URL n'est pas
+ * défini, par exemple sur un hébergement gratuit à une seule instance : les
+ * compteurs sont remis à zéro au redémarrage.
+ */
+export function createMemoryRateLimitStorage(
+  now: () => number = Date.now,
+): BetterAuthRateLimitStorage {
+  const counters = new Map<string, { count: number; resetAt: number }>();
+  const MAX_KEYS = 50_000;
+
+  return {
+    async consume(key, rule) {
+      const windowMs = Math.max(1, Math.round(rule.window * 1000));
+      const current = now();
+      if (counters.size >= MAX_KEYS) {
+        for (const [k, v] of counters) if (v.resetAt <= current) counters.delete(k);
+      }
+      let entry = counters.get(key);
+      if (!entry || entry.resetAt <= current) {
+        entry = { count: 0, resetAt: current + windowMs };
+        counters.set(key, entry);
+      }
+      entry.count += 1;
+      if (entry.count <= rule.max) return { allowed: true, retryAfter: null };
+      return {
+        allowed: false,
+        retryAfter: Math.max(1, Math.ceil((entry.resetAt - current) / 1000)),
+      };
+    },
+  };
+}
+
+let sharedStorage: BetterAuthRateLimitStorage | undefined;
+
+/** Redis si REDIS_URL est défini, sinon mémoire (avec un avertissement unique). */
+export function getRateLimitStorage(): BetterAuthRateLimitStorage {
+  if (sharedStorage) return sharedStorage;
+  if (process.env.REDIS_URL) {
+    sharedStorage = createRedisRateLimitStorage(getRedis());
+  } else {
+    console.warn(
+      "[rate-limit] REDIS_URL absent : limites gardées en mémoire (une seule instance).",
+    );
+    sharedStorage = createMemoryRateLimitStorage();
+  }
+  return sharedStorage;
 }

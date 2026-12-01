@@ -1,4 +1,21 @@
-# Mettre LeadCortex en ligne gratuitement (version de test)
+# Mettre LeadCortex en ligne gratuitement
+
+## Tu as déjà un site sur Render et une base Neon ? (cas actuel)
+
+Il n'y a rien à refaire. Le code se débrouille avec ce qui est déjà en place :
+
+- **Base de données** : pendant la construction, `npm run db:migrate` crée tout seul les rôles de sécurité (`lc_app`, `lc_auth`) avec ta `DATABASE_URL` actuelle. Si la base contient encore l'ancienne version, il la vide d'abord.
+- **Secrets** : tes variables actuelles `SESSION_SECRET` et `API_KEYS_ENCRYPTION_KEY` sont reprises.
+- **Redis** : facultatif. Sans lui, les limites anti-abus sont gardées en mémoire.
+- **E-mails** : facultatifs. Sans eux, l'inscription par e-mail ne peut pas être confirmée, mais la connexion Google marche.
+
+**Seule étape nouvelle :** dans Google Cloud, **API et services → Identifiants →** ton ID client OAuth → **URI de redirection autorisés**, ajoute `<ADRESSE>/api/auth/callback/google` (par exemple `https://leadcortex.onrender.com/api/auth/callback/google`), puis clique sur **Enregistrer**.
+
+Plus tard, pour activer les e-mails et Redis, voir les étapes 2, 3 et 5 ci-dessous (variables `SMTP_*` et `REDIS_URL`).
+
+---
+
+## Installation complète (nouvelle installation)
 
 Quatre services gratuits, **sans carte bancaire**. Tu peux te connecter à chacun avec ton compte GitHub (ou Google pour Brevo) :
 

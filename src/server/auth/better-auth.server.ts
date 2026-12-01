@@ -8,8 +8,7 @@ import { authAccounts, authSessions, authVerifications, users } from "../db/auth
 import { getAuthDatabase } from "../db/database.server";
 import { sendMail } from "../mail/mailer.server";
 import { CLIENT_IP_HEADER, withClientIp } from "../security/client-ip.server";
-import { createRedisRateLimitStorage } from "../security/rate-limit.server";
-import { getRedis } from "../security/redis.server";
+import { getRateLimitStorage } from "../security/rate-limit.server";
 import { assertHttpsAvatar } from "./avatar-url.server";
 import { existingAccountEmail, resetPasswordEmail, verificationEmail } from "./auth-emails";
 
@@ -49,10 +48,10 @@ function googleProvider() {
 
 function createAuth() {
   const baseURL = requiredEnv("APP_URL");
-  const secret = requiredEnv("BETTER_AUTH_SECRET");
+  // SESSION_SECRET : nom utilisé par l'ancienne version, accepté pour ne pas
+  // obliger à recréer la variable sur l'hébergeur.
+  const secret = process.env.BETTER_AUTH_SECRET || requiredEnv("SESSION_SECRET");
   const origin = new URL(baseURL).origin;
-  requiredEnv("REDIS_URL");
-  const redis = getRedis();
 
   const verificationLink = (token: string) => {
     const url = new URL("/api/auth/verify-email", origin);
@@ -150,7 +149,7 @@ function createAuth() {
       enabled: true,
       window: 60,
       max: 100,
-      customStorage: createRedisRateLimitStorage(redis),
+      customStorage: getRateLimitStorage(),
       customRules: {
         "/sign-in/email": { window: 60, max: 5 },
         "/sign-up/email": { window: 3600, max: 5 },

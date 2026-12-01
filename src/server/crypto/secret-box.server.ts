@@ -6,7 +6,8 @@ const VERSION = "v1";
 const UNREADABLE = "Secret illisible.";
 
 function masterKey(): Buffer {
-  const value = process.env.API_KEY_ENCRYPTION_KEY;
+  // API_KEYS_ENCRYPTION_KEY : nom utilisé par l'ancienne version, accepté en repli.
+  const value = process.env.API_KEY_ENCRYPTION_KEY || process.env.API_KEYS_ENCRYPTION_KEY;
   if (!value || !/^[\da-fA-F]{64}$/.test(value)) {
     throw new Error(
       "API_KEY_ENCRYPTION_KEY must be 32 bytes encoded as 64 hexadecimal characters.",

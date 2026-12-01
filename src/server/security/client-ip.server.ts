@@ -5,7 +5,10 @@ import { isIP } from "node:net";
 export const CLIENT_IP_HEADER = "x-lc-client-ip";
 
 function proxiedIp(request: Request): string | undefined {
-  if (process.env.TRUSTED_PROXY !== "true") return undefined;
+  // Render place toujours l'application derrière son proxy (variable RENDER=true
+  // posée par l'hébergeur) : l'adresse du visiteur est la dernière de X-Forwarded-For.
+  const trusted = process.env.TRUSTED_PROXY === "true" || process.env.RENDER === "true";
+  if (!trusted) return undefined;
   const last = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
   return last && isIP(last) ? last : undefined;
 }

@@ -23,6 +23,12 @@ export async function sendMail(message: {
   if (message.to.length > 254 || !RECIPIENT.test(message.to)) {
     throw new Error("Invalid e-mail recipient.");
   }
+  if (!process.env.SMTP_HOST) {
+    // Pas de serveur d'envoi configuré : l'e-mail n'est pas envoyé (la connexion
+    // Google reste possible). Le destinataire n'est pas journalisé.
+    console.warn(`[mail] SMTP_HOST absent : e-mail « ${message.subject} » non envoyé.`);
+    return;
+  }
   const port = Number(required("SMTP_PORT"));
   const host = required("SMTP_HOST");
   const user = process.env.SMTP_USER;
