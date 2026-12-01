@@ -9,7 +9,6 @@
     "start": "node scripts/serve.mjs",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
-    "start": "node scripts/start.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:up": "docker compose --env-file .env.docker.local up -d --wait",
@@ -106,6 +105,7 @@
   "devDependencies": {
     "@eslint/js": "^9.32.0",
     "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^22.16.5",
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.2.0",
@@ -119,6 +119,7 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
     "happy-dom": "^21.0.4",
+    "jsdom": "^31.0.1",
     "nitro": "3.0.260603-beta",
     "playwright-core": "^1.65.1",
     "prettier": "^3.7.3",

@@ -11,135 +11,80 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './../frontend/routes/__root'
-import { Route as VerifyEmailRouteImport } from './../frontend/routes/verify-email'
-import { Route as SupportRouteImport } from './../frontend/routes/support'
-import { Route as SignupRouteImport } from './../frontend/routes/signup'
-import { Route as SecurityRouteImport } from './../frontend/routes/security'
-import { Route as ResetPasswordRouteImport } from './../frontend/routes/reset-password'
-import { Route as ProductRouteImport } from './../frontend/routes/product'
-import { Route as PricingRouteImport } from './../frontend/routes/pricing'
-import { Route as OnboardingRouteImport } from './../frontend/routes/onboarding'
-import { Route as ManifestRouteImport } from './../frontend/routes/manifest'
-import { Route as LoginRouteImport } from './../frontend/routes/login'
-import { Route as ForgotPasswordRouteImport } from './../frontend/routes/forgot-password'
-import { Route as DocsRouteImport } from './../frontend/routes/docs'
-import { Route as AppRouteImport } from './../frontend/routes/app'
 import { Route as IndexRouteImport } from './../frontend/routes/index'
-import { Route as AppIndexRouteImport } from './../frontend/routes/app/index'
-import { Route as LegalPaiementRouteImport } from './../frontend/routes/legal.paiement'
-import { Route as LegalMentionsLegalesRouteImport } from './../frontend/routes/legal.mentions-legales'
-import { Route as LegalDpaRouteImport } from './../frontend/routes/legal.dpa'
-import { Route as LegalCookiesRouteImport } from './../frontend/routes/legal.cookies'
-import { Route as LegalConfidentialiteRouteImport } from './../frontend/routes/legal.confidentialite'
-import { Route as LegalCgvRouteImport } from './../frontend/routes/legal.cgv'
-import { Route as LegalCguRouteImport } from './../frontend/routes/legal.cgu'
-import { Route as DocsWorkflowsRouteImport } from './../frontend/routes/docs.workflows'
-import { Route as DocsSequencesRouteImport } from './../frontend/routes/docs.sequences'
-import { Route as DocsProspectionRouteImport } from './../frontend/routes/docs.prospection'
-import { Route as DocsIntegrationsIaRouteImport } from './../frontend/routes/docs.integrations-ia'
-import { Route as DocsEnrichissementRouteImport } from './../frontend/routes/docs.enrichissement'
-import { Route as DocsDemarrageRapideRouteImport } from './../frontend/routes/docs.demarrage-rapide'
-import { Route as AuthGmailRouteImport } from './../frontend/routes/auth.gmail'
+import { Route as AppRouteImport } from './../frontend/routes/app'
+import { Route as DocsRouteImport } from './../frontend/routes/docs'
+import { Route as ForgotPasswordRouteImport } from './../frontend/routes/forgot-password'
+import { Route as LoginRouteImport } from './../frontend/routes/login'
+import { Route as ManifestRouteImport } from './../frontend/routes/manifest'
+import { Route as OnboardingRouteImport } from './../frontend/routes/onboarding'
+import { Route as PricingRouteImport } from './../frontend/routes/pricing'
+import { Route as ProductRouteImport } from './../frontend/routes/product'
+import { Route as ResetPasswordRouteImport } from './../frontend/routes/reset-password'
+import { Route as SecurityRouteImport } from './../frontend/routes/security'
+import { Route as SignupRouteImport } from './../frontend/routes/signup'
+import { Route as SupportRouteImport } from './../frontend/routes/support'
+import { Route as VerifyEmailRouteImport } from './../frontend/routes/verify-email'
 import { Route as ApiMeRouteImport } from './../frontend/routes/api/me'
-import { Route as AppSequencesRouteRouteImport } from './../frontend/routes/app/sequences/route'
-import { Route as AppPeopleRouteRouteImport } from './../frontend/routes/app/people/route'
-import { Route as AppLeadexIaRouteRouteImport } from './../frontend/routes/app/leadex-ia/route'
-import { Route as AppCompaniesRouteRouteImport } from './../frontend/routes/app/companies/route'
+import { Route as AppIndexRouteImport } from './../frontend/routes/app/index'
 import { Route as AppAcademyRouteRouteImport } from './../frontend/routes/app/academy/route'
-import { Route as AppWorkflowsIndexRouteImport } from './../frontend/routes/app/workflows/index'
-import { Route as AppVisitorsIndexRouteImport } from './../frontend/routes/app/visitors/index'
-import { Route as AppTasksIndexRouteImport } from './../frontend/routes/app/tasks/index'
-import { Route as AppSettingsIndexRouteImport } from './../frontend/routes/app/settings/index'
-import { Route as AppSequencesIndexRouteImport } from './../frontend/routes/app/sequences/index'
-import { Route as AppSavedIndexRouteImport } from './../frontend/routes/app/saved/index'
-import { Route as AppMeetingsIndexRouteImport } from './../frontend/routes/app/meetings/index'
-import { Route as AppListsIndexRouteImport } from './../frontend/routes/app/lists/index'
-import { Route as AppHubIndexRouteImport } from './../frontend/routes/app/hub/index'
-import { Route as AppFormsIndexRouteImport } from './../frontend/routes/app/forms/index'
-import { Route as AppEnrichmentIndexRouteImport } from './../frontend/routes/app/enrichment/index'
-import { Route as AppEmailsIndexRouteImport } from './../frontend/routes/app/emails/index'
-import { Route as AppDealsIndexRouteImport } from './../frontend/routes/app/deals/index'
-import { Route as AppConversationsIndexRouteImport } from './../frontend/routes/app/conversations/index'
-import { Route as AppCallsIndexRouteImport } from './../frontend/routes/app/calls/index'
-import { Route as AppAnalyticsIndexRouteImport } from './../frontend/routes/app/analytics/index'
-import { Route as AppAcademyIndexRouteImport } from './../frontend/routes/app/academy/index'
-import { Route as AuthGmailCallbackRouteImport } from './../frontend/routes/auth.gmail.callback'
-import { Route as AppWorkflowsNewRouteImport } from './../frontend/routes/app/workflows/new'
-import { Route as AppWorkflowsWorkflowIdRouteImport } from './../frontend/routes/app/workflows/$workflowId'
-import { Route as AppTasksIdRouteImport } from './../frontend/routes/app/tasks/$id'
-import { Route as AppSettingsBillingRouteImport } from './../frontend/routes/app/settings/billing'
-import { Route as AppSequencesNewRouteImport } from './../frontend/routes/app/sequences/new'
-import { Route as AppSequencesIdRouteImport } from './../frontend/routes/app/sequences/$id'
-import { Route as AppPeopleNewRouteImport } from './../frontend/routes/app/people/new'
-import { Route as AppPeopleIdRouteImport } from './../frontend/routes/app/people/$id'
-import { Route as AppDealsIdRouteImport } from './../frontend/routes/app/deals/$id'
-import { Route as AppCompaniesNewRouteImport } from './../frontend/routes/app/companies/new'
-import { Route as AppCompaniesIdRouteImport } from './../frontend/routes/app/companies/$id'
-import { Route as AppAcademyRewardsRouteImport } from './../frontend/routes/app/academy/rewards'
-import { Route as AppAcademyReviewRouteImport } from './../frontend/routes/app/academy/review'
-import { Route as AppAcademyProfileRouteImport } from './../frontend/routes/app/academy/profile'
-import { Route as ApiMailMessagesRouteImport } from './../frontend/routes/api/mail/messages'
-import { Route as ApiMailAccountsRouteImport } from './../frontend/routes/api/mail/accounts'
+import { Route as AppCompaniesRouteRouteImport } from './../frontend/routes/app/companies/route'
+import { Route as AppLeadexIaRouteRouteImport } from './../frontend/routes/app/leadex-ia/route'
+import { Route as AppPeopleRouteRouteImport } from './../frontend/routes/app/people/route'
+import { Route as AppSequencesRouteRouteImport } from './../frontend/routes/app/sequences/route'
+import { Route as AuthGmailRouteImport } from './../frontend/routes/auth.gmail'
+import { Route as DocsDemarrageRapideRouteImport } from './../frontend/routes/docs.demarrage-rapide'
+import { Route as DocsEnrichissementRouteImport } from './../frontend/routes/docs.enrichissement'
+import { Route as DocsIntegrationsIaRouteImport } from './../frontend/routes/docs.integrations-ia'
+import { Route as DocsProspectionRouteImport } from './../frontend/routes/docs.prospection'
+import { Route as DocsSequencesRouteImport } from './../frontend/routes/docs.sequences'
+import { Route as DocsWorkflowsRouteImport } from './../frontend/routes/docs.workflows'
+import { Route as LegalCguRouteImport } from './../frontend/routes/legal.cgu'
+import { Route as LegalCgvRouteImport } from './../frontend/routes/legal.cgv'
+import { Route as LegalConfidentialiteRouteImport } from './../frontend/routes/legal.confidentialite'
+import { Route as LegalCookiesRouteImport } from './../frontend/routes/legal.cookies'
+import { Route as LegalDpaRouteImport } from './../frontend/routes/legal.dpa'
+import { Route as LegalMentionsLegalesRouteImport } from './../frontend/routes/legal.mentions-legales'
+import { Route as LegalPaiementRouteImport } from './../frontend/routes/legal.paiement'
 import { Route as ApiAuthSplatRouteImport } from './../frontend/routes/api/auth/$'
+import { Route as ApiMailAccountsRouteImport } from './../frontend/routes/api/mail/accounts'
+import { Route as ApiMailMessagesRouteImport } from './../frontend/routes/api/mail/messages'
+import { Route as AppAcademyIndexRouteImport } from './../frontend/routes/app/academy/index'
+import { Route as AppAcademyProfileRouteImport } from './../frontend/routes/app/academy/profile'
+import { Route as AppAcademyReviewRouteImport } from './../frontend/routes/app/academy/review'
+import { Route as AppAcademyRewardsRouteImport } from './../frontend/routes/app/academy/rewards'
+import { Route as AppAnalyticsIndexRouteImport } from './../frontend/routes/app/analytics/index'
+import { Route as AppCallsIndexRouteImport } from './../frontend/routes/app/calls/index'
+import { Route as AppCompaniesIdRouteImport } from './../frontend/routes/app/companies/$id'
+import { Route as AppCompaniesNewRouteImport } from './../frontend/routes/app/companies/new'
+import { Route as AppConversationsIndexRouteImport } from './../frontend/routes/app/conversations/index'
+import { Route as AppDealsIndexRouteImport } from './../frontend/routes/app/deals/index'
+import { Route as AppDealsIdRouteImport } from './../frontend/routes/app/deals/$id'
+import { Route as AppEmailsIndexRouteImport } from './../frontend/routes/app/emails/index'
+import { Route as AppEnrichmentIndexRouteImport } from './../frontend/routes/app/enrichment/index'
+import { Route as AppFormsIndexRouteImport } from './../frontend/routes/app/forms/index'
+import { Route as AppHubIndexRouteImport } from './../frontend/routes/app/hub/index'
+import { Route as AppListsIndexRouteImport } from './../frontend/routes/app/lists/index'
+import { Route as AppMeetingsIndexRouteImport } from './../frontend/routes/app/meetings/index'
+import { Route as AppPeopleIdRouteImport } from './../frontend/routes/app/people/$id'
+import { Route as AppPeopleNewRouteImport } from './../frontend/routes/app/people/new'
+import { Route as AppSavedIndexRouteImport } from './../frontend/routes/app/saved/index'
+import { Route as AppSequencesIndexRouteImport } from './../frontend/routes/app/sequences/index'
+import { Route as AppSequencesIdRouteImport } from './../frontend/routes/app/sequences/$id'
+import { Route as AppSequencesNewRouteImport } from './../frontend/routes/app/sequences/new'
+import { Route as AppSettingsIndexRouteImport } from './../frontend/routes/app/settings/index'
+import { Route as AppSettingsBillingRouteImport } from './../frontend/routes/app/settings/billing'
+import { Route as AppTasksIndexRouteImport } from './../frontend/routes/app/tasks/index'
+import { Route as AppTasksIdRouteImport } from './../frontend/routes/app/tasks/$id'
+import { Route as AppVisitorsIndexRouteImport } from './../frontend/routes/app/visitors/index'
+import { Route as AppWorkflowsIndexRouteImport } from './../frontend/routes/app/workflows/index'
+import { Route as AppWorkflowsWorkflowIdRouteImport } from './../frontend/routes/app/workflows/$workflowId'
+import { Route as AppWorkflowsNewRouteImport } from './../frontend/routes/app/workflows/new'
+import { Route as AuthGmailCallbackRouteImport } from './../frontend/routes/auth.gmail.callback'
 
-const VerifyEmailRoute = VerifyEmailRouteImport.update({
-  id: '/verify-email',
-  path: '/verify-email',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SupportRoute = SupportRouteImport.update({
-  id: '/support',
-  path: '/support',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SignupRoute = SignupRouteImport.update({
-  id: '/signup',
-  path: '/signup',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SecurityRoute = SecurityRouteImport.update({
-  id: '/security',
-  path: '/security',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProductRoute = ProductRouteImport.update({
-  id: '/product',
-  path: '/product',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PricingRoute = PricingRouteImport.update({
-  id: '/pricing',
-  path: '/pricing',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OnboardingRoute = OnboardingRouteImport.update({
-  id: '/onboarding',
-  path: '/onboarding',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ManifestRoute = ManifestRouteImport.update({
-  id: '/manifest',
-  path: '/manifest',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
-  id: '/forgot-password',
-  path: '/forgot-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DocsRoute = DocsRouteImport.update({
-  id: '/docs',
-  path: '/docs',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRoute = AppRouteImport.update({
@@ -147,84 +92,64 @@ const AppRoute = AppRouteImport.update({
   path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppRoute,
-} as any)
-const LegalPaiementRoute = LegalPaiementRouteImport.update({
-  id: '/legal/paiement',
-  path: '/legal/paiement',
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LegalMentionsLegalesRoute = LegalMentionsLegalesRouteImport.update({
-  id: '/legal/mentions-legales',
-  path: '/legal/mentions-legales',
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LegalDpaRoute = LegalDpaRouteImport.update({
-  id: '/legal/dpa',
-  path: '/legal/dpa',
+const ManifestRoute = ManifestRouteImport.update({
+  id: '/manifest',
+  path: '/manifest',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LegalCookiesRoute = LegalCookiesRouteImport.update({
-  id: '/legal/cookies',
-  path: '/legal/cookies',
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LegalConfidentialiteRoute = LegalConfidentialiteRouteImport.update({
-  id: '/legal/confidentialite',
-  path: '/legal/confidentialite',
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LegalCgvRoute = LegalCgvRouteImport.update({
-  id: '/legal/cgv',
-  path: '/legal/cgv',
+const ProductRoute = ProductRouteImport.update({
+  id: '/product',
+  path: '/product',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LegalCguRoute = LegalCguRouteImport.update({
-  id: '/legal/cgu',
-  path: '/legal/cgu',
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DocsWorkflowsRoute = DocsWorkflowsRouteImport.update({
-  id: '/workflows',
-  path: '/workflows',
-  getParentRoute: () => DocsRoute,
+const SecurityRoute = SecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const DocsSequencesRoute = DocsSequencesRouteImport.update({
-  id: '/sequences',
-  path: '/sequences',
-  getParentRoute: () => DocsRoute,
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const DocsProspectionRoute = DocsProspectionRouteImport.update({
-  id: '/prospection',
-  path: '/prospection',
-  getParentRoute: () => DocsRoute,
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const DocsIntegrationsIaRoute = DocsIntegrationsIaRouteImport.update({
-  id: '/integrations-ia',
-  path: '/integrations-ia',
-  getParentRoute: () => DocsRoute,
-} as any)
-const DocsEnrichissementRoute = DocsEnrichissementRouteImport.update({
-  id: '/enrichissement',
-  path: '/enrichissement',
-  getParentRoute: () => DocsRoute,
-} as any)
-const DocsDemarrageRapideRoute = DocsDemarrageRapideRouteImport.update({
-  id: '/demarrage-rapide',
-  path: '/demarrage-rapide',
-  getParentRoute: () => DocsRoute,
-} as any)
-const AuthGmailRoute = AuthGmailRouteImport.update({
-  id: '/auth/gmail',
-  path: '/auth/gmail',
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMeRoute = ApiMeRouteImport.update({
@@ -232,24 +157,9 @@ const ApiMeRoute = ApiMeRouteImport.update({
   path: '/api/me',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppSequencesRouteRoute = AppSequencesRouteRouteImport.update({
-  id: '/sequences',
-  path: '/sequences',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppPeopleRouteRoute = AppPeopleRouteRouteImport.update({
-  id: '/people',
-  path: '/people',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppLeadexIaRouteRoute = AppLeadexIaRouteRouteImport.update({
-  id: '/leadex-ia',
-  path: '/leadex-ia',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCompaniesRouteRoute = AppCompaniesRouteRouteImport.update({
-  id: '/companies',
-  path: '/companies',
+const AppIndexRoute = AppIndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAcademyRouteRoute = AppAcademyRouteRouteImport.update({
@@ -257,169 +167,99 @@ const AppAcademyRouteRoute = AppAcademyRouteRouteImport.update({
   path: '/academy',
   getParentRoute: () => AppRoute,
 } as any)
-const AppWorkflowsIndexRoute = AppWorkflowsIndexRouteImport.update({
-  id: '/workflows/',
-  path: '/workflows/',
+const AppCompaniesRouteRoute = AppCompaniesRouteRouteImport.update({
+  id: '/companies',
+  path: '/companies',
   getParentRoute: () => AppRoute,
 } as any)
-const AppVisitorsIndexRoute = AppVisitorsIndexRouteImport.update({
-  id: '/visitors/',
-  path: '/visitors/',
+const AppLeadexIaRouteRoute = AppLeadexIaRouteRouteImport.update({
+  id: '/leadex-ia',
+  path: '/leadex-ia',
   getParentRoute: () => AppRoute,
 } as any)
-const AppTasksIndexRoute = AppTasksIndexRouteImport.update({
-  id: '/tasks/',
-  path: '/tasks/',
+const AppPeopleRouteRoute = AppPeopleRouteRouteImport.update({
+  id: '/people',
+  path: '/people',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
-  id: '/settings/',
-  path: '/settings/',
+const AppSequencesRouteRoute = AppSequencesRouteRouteImport.update({
+  id: '/sequences',
+  path: '/sequences',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSequencesIndexRoute = AppSequencesIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppSequencesRouteRoute,
+const AuthGmailRoute = AuthGmailRouteImport.update({
+  id: '/auth/gmail',
+  path: '/auth/gmail',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppSavedIndexRoute = AppSavedIndexRouteImport.update({
-  id: '/saved/',
-  path: '/saved/',
-  getParentRoute: () => AppRoute,
+const DocsDemarrageRapideRoute = DocsDemarrageRapideRouteImport.update({
+  id: '/demarrage-rapide',
+  path: '/demarrage-rapide',
+  getParentRoute: () => DocsRoute,
 } as any)
-const AppMeetingsIndexRoute = AppMeetingsIndexRouteImport.update({
-  id: '/meetings/',
-  path: '/meetings/',
-  getParentRoute: () => AppRoute,
+const DocsEnrichissementRoute = DocsEnrichissementRouteImport.update({
+  id: '/enrichissement',
+  path: '/enrichissement',
+  getParentRoute: () => DocsRoute,
 } as any)
-const AppListsIndexRoute = AppListsIndexRouteImport.update({
-  id: '/lists/',
-  path: '/lists/',
-  getParentRoute: () => AppRoute,
+const DocsIntegrationsIaRoute = DocsIntegrationsIaRouteImport.update({
+  id: '/integrations-ia',
+  path: '/integrations-ia',
+  getParentRoute: () => DocsRoute,
 } as any)
-const AppHubIndexRoute = AppHubIndexRouteImport.update({
-  id: '/hub/',
-  path: '/hub/',
-  getParentRoute: () => AppRoute,
+const DocsProspectionRoute = DocsProspectionRouteImport.update({
+  id: '/prospection',
+  path: '/prospection',
+  getParentRoute: () => DocsRoute,
 } as any)
-const AppFormsIndexRoute = AppFormsIndexRouteImport.update({
-  id: '/forms/',
-  path: '/forms/',
-  getParentRoute: () => AppRoute,
+const DocsSequencesRoute = DocsSequencesRouteImport.update({
+  id: '/sequences',
+  path: '/sequences',
+  getParentRoute: () => DocsRoute,
 } as any)
-const AppEnrichmentIndexRoute = AppEnrichmentIndexRouteImport.update({
-  id: '/enrichment/',
-  path: '/enrichment/',
-  getParentRoute: () => AppRoute,
+const DocsWorkflowsRoute = DocsWorkflowsRouteImport.update({
+  id: '/workflows',
+  path: '/workflows',
+  getParentRoute: () => DocsRoute,
 } as any)
-const AppEmailsIndexRoute = AppEmailsIndexRouteImport.update({
-  id: '/emails/',
-  path: '/emails/',
-  getParentRoute: () => AppRoute,
+const LegalCguRoute = LegalCguRouteImport.update({
+  id: '/legal/cgu',
+  path: '/legal/cgu',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppDealsIndexRoute = AppDealsIndexRouteImport.update({
-  id: '/deals/',
-  path: '/deals/',
-  getParentRoute: () => AppRoute,
+const LegalCgvRoute = LegalCgvRouteImport.update({
+  id: '/legal/cgv',
+  path: '/legal/cgv',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppConversationsIndexRoute = AppConversationsIndexRouteImport.update({
-  id: '/conversations/',
-  path: '/conversations/',
-  getParentRoute: () => AppRoute,
+const LegalConfidentialiteRoute = LegalConfidentialiteRouteImport.update({
+  id: '/legal/confidentialite',
+  path: '/legal/confidentialite',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppCallsIndexRoute = AppCallsIndexRouteImport.update({
-  id: '/calls/',
-  path: '/calls/',
-  getParentRoute: () => AppRoute,
+const LegalCookiesRoute = LegalCookiesRouteImport.update({
+  id: '/legal/cookies',
+  path: '/legal/cookies',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppAnalyticsIndexRoute = AppAnalyticsIndexRouteImport.update({
-  id: '/analytics/',
-  path: '/analytics/',
-  getParentRoute: () => AppRoute,
+const LegalDpaRoute = LegalDpaRouteImport.update({
+  id: '/legal/dpa',
+  path: '/legal/dpa',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppAcademyIndexRoute = AppAcademyIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppAcademyRouteRoute,
+const LegalMentionsLegalesRoute = LegalMentionsLegalesRouteImport.update({
+  id: '/legal/mentions-legales',
+  path: '/legal/mentions-legales',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AuthGmailCallbackRoute = AuthGmailCallbackRouteImport.update({
-  id: '/callback',
-  path: '/callback',
-  getParentRoute: () => AuthGmailRoute,
+const LegalPaiementRoute = LegalPaiementRouteImport.update({
+  id: '/legal/paiement',
+  path: '/legal/paiement',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppWorkflowsNewRoute = AppWorkflowsNewRouteImport.update({
-  id: '/workflows/new',
-  path: '/workflows/new',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppWorkflowsWorkflowIdRoute = AppWorkflowsWorkflowIdRouteImport.update({
-  id: '/workflows/$workflowId',
-  path: '/workflows/$workflowId',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppTasksIdRoute = AppTasksIdRouteImport.update({
-  id: '/tasks/$id',
-  path: '/tasks/$id',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppSettingsBillingRoute = AppSettingsBillingRouteImport.update({
-  id: '/settings/billing',
-  path: '/settings/billing',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppSequencesNewRoute = AppSequencesNewRouteImport.update({
-  id: '/new',
-  path: '/new',
-  getParentRoute: () => AppSequencesRouteRoute,
-} as any)
-const AppSequencesIdRoute = AppSequencesIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AppSequencesRouteRoute,
-} as any)
-const AppPeopleNewRoute = AppPeopleNewRouteImport.update({
-  id: '/new',
-  path: '/new',
-  getParentRoute: () => AppPeopleRouteRoute,
-} as any)
-const AppPeopleIdRoute = AppPeopleIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AppPeopleRouteRoute,
-} as any)
-const AppDealsIdRoute = AppDealsIdRouteImport.update({
-  id: '/deals/$id',
-  path: '/deals/$id',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCompaniesNewRoute = AppCompaniesNewRouteImport.update({
-  id: '/new',
-  path: '/new',
-  getParentRoute: () => AppCompaniesRouteRoute,
-} as any)
-const AppCompaniesIdRoute = AppCompaniesIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AppCompaniesRouteRoute,
-} as any)
-const AppAcademyRewardsRoute = AppAcademyRewardsRouteImport.update({
-  id: '/rewards',
-  path: '/rewards',
-  getParentRoute: () => AppAcademyRouteRoute,
-} as any)
-const AppAcademyReviewRoute = AppAcademyReviewRouteImport.update({
-  id: '/review',
-  path: '/review',
-  getParentRoute: () => AppAcademyRouteRoute,
-} as any)
-const AppAcademyProfileRoute = AppAcademyProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => AppAcademyRouteRoute,
-} as any)
-const ApiMailMessagesRoute = ApiMailMessagesRouteImport.update({
-  id: '/api/mail/messages',
-  path: '/api/mail/messages',
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMailAccountsRoute = ApiMailAccountsRouteImport.update({
@@ -427,10 +267,170 @@ const ApiMailAccountsRoute = ApiMailAccountsRouteImport.update({
   path: '/api/mail/accounts',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
-  id: '/api/auth/$',
-  path: '/api/auth/$',
+const ApiMailMessagesRoute = ApiMailMessagesRouteImport.update({
+  id: '/api/mail/messages',
+  path: '/api/mail/messages',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppAcademyIndexRoute = AppAcademyIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAcademyRouteRoute,
+} as any)
+const AppAcademyProfileRoute = AppAcademyProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppAcademyRouteRoute,
+} as any)
+const AppAcademyReviewRoute = AppAcademyReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
+  getParentRoute: () => AppAcademyRouteRoute,
+} as any)
+const AppAcademyRewardsRoute = AppAcademyRewardsRouteImport.update({
+  id: '/rewards',
+  path: '/rewards',
+  getParentRoute: () => AppAcademyRouteRoute,
+} as any)
+const AppAnalyticsIndexRoute = AppAnalyticsIndexRouteImport.update({
+  id: '/analytics/',
+  path: '/analytics/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCallsIndexRoute = AppCallsIndexRouteImport.update({
+  id: '/calls/',
+  path: '/calls/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCompaniesIdRoute = AppCompaniesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppCompaniesRouteRoute,
+} as any)
+const AppCompaniesNewRoute = AppCompaniesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppCompaniesRouteRoute,
+} as any)
+const AppConversationsIndexRoute = AppConversationsIndexRouteImport.update({
+  id: '/conversations/',
+  path: '/conversations/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDealsIndexRoute = AppDealsIndexRouteImport.update({
+  id: '/deals/',
+  path: '/deals/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDealsIdRoute = AppDealsIdRouteImport.update({
+  id: '/deals/$id',
+  path: '/deals/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEmailsIndexRoute = AppEmailsIndexRouteImport.update({
+  id: '/emails/',
+  path: '/emails/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEnrichmentIndexRoute = AppEnrichmentIndexRouteImport.update({
+  id: '/enrichment/',
+  path: '/enrichment/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFormsIndexRoute = AppFormsIndexRouteImport.update({
+  id: '/forms/',
+  path: '/forms/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppHubIndexRoute = AppHubIndexRouteImport.update({
+  id: '/hub/',
+  path: '/hub/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppListsIndexRoute = AppListsIndexRouteImport.update({
+  id: '/lists/',
+  path: '/lists/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMeetingsIndexRoute = AppMeetingsIndexRouteImport.update({
+  id: '/meetings/',
+  path: '/meetings/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPeopleIdRoute = AppPeopleIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppPeopleRouteRoute,
+} as any)
+const AppPeopleNewRoute = AppPeopleNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppPeopleRouteRoute,
+} as any)
+const AppSavedIndexRoute = AppSavedIndexRouteImport.update({
+  id: '/saved/',
+  path: '/saved/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSequencesIndexRoute = AppSequencesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSequencesRouteRoute,
+} as any)
+const AppSequencesIdRoute = AppSequencesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppSequencesRouteRoute,
+} as any)
+const AppSequencesNewRoute = AppSequencesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppSequencesRouteRoute,
+} as any)
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsBillingRoute = AppSettingsBillingRouteImport.update({
+  id: '/settings/billing',
+  path: '/settings/billing',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTasksIndexRoute = AppTasksIndexRouteImport.update({
+  id: '/tasks/',
+  path: '/tasks/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTasksIdRoute = AppTasksIdRouteImport.update({
+  id: '/tasks/$id',
+  path: '/tasks/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppVisitorsIndexRoute = AppVisitorsIndexRouteImport.update({
+  id: '/visitors/',
+  path: '/visitors/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWorkflowsIndexRoute = AppWorkflowsIndexRouteImport.update({
+  id: '/workflows/',
+  path: '/workflows/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWorkflowsWorkflowIdRoute = AppWorkflowsWorkflowIdRouteImport.update({
+  id: '/workflows/$workflowId',
+  path: '/workflows/$workflowId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWorkflowsNewRoute = AppWorkflowsNewRouteImport.update({
+  id: '/workflows/new',
+  path: '/workflows/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AuthGmailCallbackRoute = AuthGmailCallbackRouteImport.update({
+  id: '/callback',
+  path: '/callback',
+  getParentRoute: () => AuthGmailRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -894,88 +894,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/verify-email': {
-      id: '/verify-email'
-      path: '/verify-email'
-      fullPath: '/verify-email'
-      preLoaderRoute: typeof VerifyEmailRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/support': {
-      id: '/support'
-      path: '/support'
-      fullPath: '/support'
-      preLoaderRoute: typeof SupportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/signup': {
-      id: '/signup'
-      path: '/signup'
-      fullPath: '/signup'
-      preLoaderRoute: typeof SignupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/security': {
-      id: '/security'
-      path: '/security'
-      fullPath: '/security'
-      preLoaderRoute: typeof SecurityRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/product': {
-      id: '/product'
-      path: '/product'
-      fullPath: '/product'
-      preLoaderRoute: typeof ProductRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/pricing': {
-      id: '/pricing'
-      path: '/pricing'
-      fullPath: '/pricing'
-      preLoaderRoute: typeof PricingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/onboarding': {
-      id: '/onboarding'
-      path: '/onboarding'
-      fullPath: '/onboarding'
-      preLoaderRoute: typeof OnboardingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/manifest': {
-      id: '/manifest'
-      path: '/manifest'
-      fullPath: '/manifest'
-      preLoaderRoute: typeof ManifestRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/forgot-password': {
-      id: '/forgot-password'
-      path: '/forgot-password'
-      fullPath: '/forgot-password'
-      preLoaderRoute: typeof ForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/docs': {
-      id: '/docs'
-      path: '/docs'
-      fullPath: '/docs'
-      preLoaderRoute: typeof DocsRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app': {
@@ -985,116 +908,88 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/': {
-      id: '/app/'
-      path: '/'
-      fullPath: '/app/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/legal/paiement': {
-      id: '/legal/paiement'
-      path: '/legal/paiement'
-      fullPath: '/legal/paiement'
-      preLoaderRoute: typeof LegalPaiementRouteImport
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/legal/mentions-legales': {
-      id: '/legal/mentions-legales'
-      path: '/legal/mentions-legales'
-      fullPath: '/legal/mentions-legales'
-      preLoaderRoute: typeof LegalMentionsLegalesRouteImport
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/legal/dpa': {
-      id: '/legal/dpa'
-      path: '/legal/dpa'
-      fullPath: '/legal/dpa'
-      preLoaderRoute: typeof LegalDpaRouteImport
+    '/manifest': {
+      id: '/manifest'
+      path: '/manifest'
+      fullPath: '/manifest'
+      preLoaderRoute: typeof ManifestRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/legal/cookies': {
-      id: '/legal/cookies'
-      path: '/legal/cookies'
-      fullPath: '/legal/cookies'
-      preLoaderRoute: typeof LegalCookiesRouteImport
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/legal/confidentialite': {
-      id: '/legal/confidentialite'
-      path: '/legal/confidentialite'
-      fullPath: '/legal/confidentialite'
-      preLoaderRoute: typeof LegalConfidentialiteRouteImport
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/legal/cgv': {
-      id: '/legal/cgv'
-      path: '/legal/cgv'
-      fullPath: '/legal/cgv'
-      preLoaderRoute: typeof LegalCgvRouteImport
+    '/product': {
+      id: '/product'
+      path: '/product'
+      fullPath: '/product'
+      preLoaderRoute: typeof ProductRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/legal/cgu': {
-      id: '/legal/cgu'
-      path: '/legal/cgu'
-      fullPath: '/legal/cgu'
-      preLoaderRoute: typeof LegalCguRouteImport
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/docs/workflows': {
-      id: '/docs/workflows'
-      path: '/workflows'
-      fullPath: '/docs/workflows'
-      preLoaderRoute: typeof DocsWorkflowsRouteImport
-      parentRoute: typeof DocsRoute
+    '/security': {
+      id: '/security'
+      path: '/security'
+      fullPath: '/security'
+      preLoaderRoute: typeof SecurityRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/docs/sequences': {
-      id: '/docs/sequences'
-      path: '/sequences'
-      fullPath: '/docs/sequences'
-      preLoaderRoute: typeof DocsSequencesRouteImport
-      parentRoute: typeof DocsRoute
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/docs/prospection': {
-      id: '/docs/prospection'
-      path: '/prospection'
-      fullPath: '/docs/prospection'
-      preLoaderRoute: typeof DocsProspectionRouteImport
-      parentRoute: typeof DocsRoute
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/docs/integrations-ia': {
-      id: '/docs/integrations-ia'
-      path: '/integrations-ia'
-      fullPath: '/docs/integrations-ia'
-      preLoaderRoute: typeof DocsIntegrationsIaRouteImport
-      parentRoute: typeof DocsRoute
-    }
-    '/docs/enrichissement': {
-      id: '/docs/enrichissement'
-      path: '/enrichissement'
-      fullPath: '/docs/enrichissement'
-      preLoaderRoute: typeof DocsEnrichissementRouteImport
-      parentRoute: typeof DocsRoute
-    }
-    '/docs/demarrage-rapide': {
-      id: '/docs/demarrage-rapide'
-      path: '/demarrage-rapide'
-      fullPath: '/docs/demarrage-rapide'
-      preLoaderRoute: typeof DocsDemarrageRapideRouteImport
-      parentRoute: typeof DocsRoute
-    }
-    '/auth/gmail': {
-      id: '/auth/gmail'
-      path: '/auth/gmail'
-      fullPath: '/auth/gmail'
-      preLoaderRoute: typeof AuthGmailRouteImport
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/me': {
@@ -1104,32 +999,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/sequences': {
-      id: '/app/sequences'
-      path: '/sequences'
-      fullPath: '/app/sequences'
-      preLoaderRoute: typeof AppSequencesRouteRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/people': {
-      id: '/app/people'
-      path: '/people'
-      fullPath: '/app/people'
-      preLoaderRoute: typeof AppPeopleRouteRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/leadex-ia': {
-      id: '/app/leadex-ia'
-      path: '/leadex-ia'
-      fullPath: '/app/leadex-ia'
-      preLoaderRoute: typeof AppLeadexIaRouteRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/companies': {
-      id: '/app/companies'
-      path: '/companies'
-      fullPath: '/app/companies'
-      preLoaderRoute: typeof AppCompaniesRouteRouteImport
+    '/app/': {
+      id: '/app/'
+      path: '/'
+      fullPath: '/app/'
+      preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/academy': {
@@ -1139,235 +1013,137 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAcademyRouteRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/workflows/': {
-      id: '/app/workflows/'
+    '/app/companies': {
+      id: '/app/companies'
+      path: '/companies'
+      fullPath: '/app/companies'
+      preLoaderRoute: typeof AppCompaniesRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/leadex-ia': {
+      id: '/app/leadex-ia'
+      path: '/leadex-ia'
+      fullPath: '/app/leadex-ia'
+      preLoaderRoute: typeof AppLeadexIaRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/people': {
+      id: '/app/people'
+      path: '/people'
+      fullPath: '/app/people'
+      preLoaderRoute: typeof AppPeopleRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/sequences': {
+      id: '/app/sequences'
+      path: '/sequences'
+      fullPath: '/app/sequences'
+      preLoaderRoute: typeof AppSequencesRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/auth/gmail': {
+      id: '/auth/gmail'
+      path: '/auth/gmail'
+      fullPath: '/auth/gmail'
+      preLoaderRoute: typeof AuthGmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs/demarrage-rapide': {
+      id: '/docs/demarrage-rapide'
+      path: '/demarrage-rapide'
+      fullPath: '/docs/demarrage-rapide'
+      preLoaderRoute: typeof DocsDemarrageRapideRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/docs/enrichissement': {
+      id: '/docs/enrichissement'
+      path: '/enrichissement'
+      fullPath: '/docs/enrichissement'
+      preLoaderRoute: typeof DocsEnrichissementRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/docs/integrations-ia': {
+      id: '/docs/integrations-ia'
+      path: '/integrations-ia'
+      fullPath: '/docs/integrations-ia'
+      preLoaderRoute: typeof DocsIntegrationsIaRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/docs/prospection': {
+      id: '/docs/prospection'
+      path: '/prospection'
+      fullPath: '/docs/prospection'
+      preLoaderRoute: typeof DocsProspectionRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/docs/sequences': {
+      id: '/docs/sequences'
+      path: '/sequences'
+      fullPath: '/docs/sequences'
+      preLoaderRoute: typeof DocsSequencesRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/docs/workflows': {
+      id: '/docs/workflows'
       path: '/workflows'
-      fullPath: '/app/workflows/'
-      preLoaderRoute: typeof AppWorkflowsIndexRouteImport
-      parentRoute: typeof AppRoute
+      fullPath: '/docs/workflows'
+      preLoaderRoute: typeof DocsWorkflowsRouteImport
+      parentRoute: typeof DocsRoute
     }
-    '/app/visitors/': {
-      id: '/app/visitors/'
-      path: '/visitors'
-      fullPath: '/app/visitors/'
-      preLoaderRoute: typeof AppVisitorsIndexRouteImport
-      parentRoute: typeof AppRoute
+    '/legal/cgu': {
+      id: '/legal/cgu'
+      path: '/legal/cgu'
+      fullPath: '/legal/cgu'
+      preLoaderRoute: typeof LegalCguRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/app/tasks/': {
-      id: '/app/tasks/'
-      path: '/tasks'
-      fullPath: '/app/tasks/'
-      preLoaderRoute: typeof AppTasksIndexRouteImport
-      parentRoute: typeof AppRoute
+    '/legal/cgv': {
+      id: '/legal/cgv'
+      path: '/legal/cgv'
+      fullPath: '/legal/cgv'
+      preLoaderRoute: typeof LegalCgvRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/app/settings/': {
-      id: '/app/settings/'
-      path: '/settings'
-      fullPath: '/app/settings/'
-      preLoaderRoute: typeof AppSettingsIndexRouteImport
-      parentRoute: typeof AppRoute
+    '/legal/confidentialite': {
+      id: '/legal/confidentialite'
+      path: '/legal/confidentialite'
+      fullPath: '/legal/confidentialite'
+      preLoaderRoute: typeof LegalConfidentialiteRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/app/sequences/': {
-      id: '/app/sequences/'
-      path: '/'
-      fullPath: '/app/sequences/'
-      preLoaderRoute: typeof AppSequencesIndexRouteImport
-      parentRoute: typeof AppSequencesRouteRoute
+    '/legal/cookies': {
+      id: '/legal/cookies'
+      path: '/legal/cookies'
+      fullPath: '/legal/cookies'
+      preLoaderRoute: typeof LegalCookiesRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/app/saved/': {
-      id: '/app/saved/'
-      path: '/saved'
-      fullPath: '/app/saved/'
-      preLoaderRoute: typeof AppSavedIndexRouteImport
-      parentRoute: typeof AppRoute
+    '/legal/dpa': {
+      id: '/legal/dpa'
+      path: '/legal/dpa'
+      fullPath: '/legal/dpa'
+      preLoaderRoute: typeof LegalDpaRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/app/meetings/': {
-      id: '/app/meetings/'
-      path: '/meetings'
-      fullPath: '/app/meetings/'
-      preLoaderRoute: typeof AppMeetingsIndexRouteImport
-      parentRoute: typeof AppRoute
+    '/legal/mentions-legales': {
+      id: '/legal/mentions-legales'
+      path: '/legal/mentions-legales'
+      fullPath: '/legal/mentions-legales'
+      preLoaderRoute: typeof LegalMentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/app/lists/': {
-      id: '/app/lists/'
-      path: '/lists'
-      fullPath: '/app/lists/'
-      preLoaderRoute: typeof AppListsIndexRouteImport
-      parentRoute: typeof AppRoute
+    '/legal/paiement': {
+      id: '/legal/paiement'
+      path: '/legal/paiement'
+      fullPath: '/legal/paiement'
+      preLoaderRoute: typeof LegalPaiementRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/app/hub/': {
-      id: '/app/hub/'
-      path: '/hub'
-      fullPath: '/app/hub/'
-      preLoaderRoute: typeof AppHubIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/forms/': {
-      id: '/app/forms/'
-      path: '/forms'
-      fullPath: '/app/forms/'
-      preLoaderRoute: typeof AppFormsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/enrichment/': {
-      id: '/app/enrichment/'
-      path: '/enrichment'
-      fullPath: '/app/enrichment/'
-      preLoaderRoute: typeof AppEnrichmentIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/emails/': {
-      id: '/app/emails/'
-      path: '/emails'
-      fullPath: '/app/emails/'
-      preLoaderRoute: typeof AppEmailsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/deals/': {
-      id: '/app/deals/'
-      path: '/deals'
-      fullPath: '/app/deals/'
-      preLoaderRoute: typeof AppDealsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/conversations/': {
-      id: '/app/conversations/'
-      path: '/conversations'
-      fullPath: '/app/conversations/'
-      preLoaderRoute: typeof AppConversationsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/calls/': {
-      id: '/app/calls/'
-      path: '/calls'
-      fullPath: '/app/calls/'
-      preLoaderRoute: typeof AppCallsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/analytics/': {
-      id: '/app/analytics/'
-      path: '/analytics'
-      fullPath: '/app/analytics/'
-      preLoaderRoute: typeof AppAnalyticsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/academy/': {
-      id: '/app/academy/'
-      path: '/'
-      fullPath: '/app/academy/'
-      preLoaderRoute: typeof AppAcademyIndexRouteImport
-      parentRoute: typeof AppAcademyRouteRoute
-    }
-    '/auth/gmail/callback': {
-      id: '/auth/gmail/callback'
-      path: '/callback'
-      fullPath: '/auth/gmail/callback'
-      preLoaderRoute: typeof AuthGmailCallbackRouteImport
-      parentRoute: typeof AuthGmailRoute
-    }
-    '/app/workflows/new': {
-      id: '/app/workflows/new'
-      path: '/workflows/new'
-      fullPath: '/app/workflows/new'
-      preLoaderRoute: typeof AppWorkflowsNewRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/workflows/$workflowId': {
-      id: '/app/workflows/$workflowId'
-      path: '/workflows/$workflowId'
-      fullPath: '/app/workflows/$workflowId'
-      preLoaderRoute: typeof AppWorkflowsWorkflowIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/tasks/$id': {
-      id: '/app/tasks/$id'
-      path: '/tasks/$id'
-      fullPath: '/app/tasks/$id'
-      preLoaderRoute: typeof AppTasksIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/settings/billing': {
-      id: '/app/settings/billing'
-      path: '/settings/billing'
-      fullPath: '/app/settings/billing'
-      preLoaderRoute: typeof AppSettingsBillingRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/sequences/new': {
-      id: '/app/sequences/new'
-      path: '/new'
-      fullPath: '/app/sequences/new'
-      preLoaderRoute: typeof AppSequencesNewRouteImport
-      parentRoute: typeof AppSequencesRouteRoute
-    }
-    '/app/sequences/$id': {
-      id: '/app/sequences/$id'
-      path: '/$id'
-      fullPath: '/app/sequences/$id'
-      preLoaderRoute: typeof AppSequencesIdRouteImport
-      parentRoute: typeof AppSequencesRouteRoute
-    }
-    '/app/people/new': {
-      id: '/app/people/new'
-      path: '/new'
-      fullPath: '/app/people/new'
-      preLoaderRoute: typeof AppPeopleNewRouteImport
-      parentRoute: typeof AppPeopleRouteRoute
-    }
-    '/app/people/$id': {
-      id: '/app/people/$id'
-      path: '/$id'
-      fullPath: '/app/people/$id'
-      preLoaderRoute: typeof AppPeopleIdRouteImport
-      parentRoute: typeof AppPeopleRouteRoute
-    }
-    '/app/deals/$id': {
-      id: '/app/deals/$id'
-      path: '/deals/$id'
-      fullPath: '/app/deals/$id'
-      preLoaderRoute: typeof AppDealsIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/companies/new': {
-      id: '/app/companies/new'
-      path: '/new'
-      fullPath: '/app/companies/new'
-      preLoaderRoute: typeof AppCompaniesNewRouteImport
-      parentRoute: typeof AppCompaniesRouteRoute
-    }
-    '/app/companies/$id': {
-      id: '/app/companies/$id'
-      path: '/$id'
-      fullPath: '/app/companies/$id'
-      preLoaderRoute: typeof AppCompaniesIdRouteImport
-      parentRoute: typeof AppCompaniesRouteRoute
-    }
-    '/app/academy/rewards': {
-      id: '/app/academy/rewards'
-      path: '/rewards'
-      fullPath: '/app/academy/rewards'
-      preLoaderRoute: typeof AppAcademyRewardsRouteImport
-      parentRoute: typeof AppAcademyRouteRoute
-    }
-    '/app/academy/review': {
-      id: '/app/academy/review'
-      path: '/review'
-      fullPath: '/app/academy/review'
-      preLoaderRoute: typeof AppAcademyReviewRouteImport
-      parentRoute: typeof AppAcademyRouteRoute
-    }
-    '/app/academy/profile': {
-      id: '/app/academy/profile'
-      path: '/profile'
-      fullPath: '/app/academy/profile'
-      preLoaderRoute: typeof AppAcademyProfileRouteImport
-      parentRoute: typeof AppAcademyRouteRoute
-    }
-    '/api/mail/messages': {
-      id: '/api/mail/messages'
-      path: '/api/mail/messages'
-      fullPath: '/api/mail/messages'
-      preLoaderRoute: typeof ApiMailMessagesRouteImport
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/mail/accounts': {
@@ -1377,12 +1153,236 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMailAccountsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/auth/$': {
-      id: '/api/auth/$'
-      path: '/api/auth/$'
-      fullPath: '/api/auth/$'
-      preLoaderRoute: typeof ApiAuthSplatRouteImport
+    '/api/mail/messages': {
+      id: '/api/mail/messages'
+      path: '/api/mail/messages'
+      fullPath: '/api/mail/messages'
+      preLoaderRoute: typeof ApiMailMessagesRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/app/academy/': {
+      id: '/app/academy/'
+      path: '/'
+      fullPath: '/app/academy/'
+      preLoaderRoute: typeof AppAcademyIndexRouteImport
+      parentRoute: typeof AppAcademyRouteRoute
+    }
+    '/app/academy/profile': {
+      id: '/app/academy/profile'
+      path: '/profile'
+      fullPath: '/app/academy/profile'
+      preLoaderRoute: typeof AppAcademyProfileRouteImport
+      parentRoute: typeof AppAcademyRouteRoute
+    }
+    '/app/academy/review': {
+      id: '/app/academy/review'
+      path: '/review'
+      fullPath: '/app/academy/review'
+      preLoaderRoute: typeof AppAcademyReviewRouteImport
+      parentRoute: typeof AppAcademyRouteRoute
+    }
+    '/app/academy/rewards': {
+      id: '/app/academy/rewards'
+      path: '/rewards'
+      fullPath: '/app/academy/rewards'
+      preLoaderRoute: typeof AppAcademyRewardsRouteImport
+      parentRoute: typeof AppAcademyRouteRoute
+    }
+    '/app/analytics/': {
+      id: '/app/analytics/'
+      path: '/analytics'
+      fullPath: '/app/analytics/'
+      preLoaderRoute: typeof AppAnalyticsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/calls/': {
+      id: '/app/calls/'
+      path: '/calls'
+      fullPath: '/app/calls/'
+      preLoaderRoute: typeof AppCallsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/companies/$id': {
+      id: '/app/companies/$id'
+      path: '/$id'
+      fullPath: '/app/companies/$id'
+      preLoaderRoute: typeof AppCompaniesIdRouteImport
+      parentRoute: typeof AppCompaniesRouteRoute
+    }
+    '/app/companies/new': {
+      id: '/app/companies/new'
+      path: '/new'
+      fullPath: '/app/companies/new'
+      preLoaderRoute: typeof AppCompaniesNewRouteImport
+      parentRoute: typeof AppCompaniesRouteRoute
+    }
+    '/app/conversations/': {
+      id: '/app/conversations/'
+      path: '/conversations'
+      fullPath: '/app/conversations/'
+      preLoaderRoute: typeof AppConversationsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/deals/': {
+      id: '/app/deals/'
+      path: '/deals'
+      fullPath: '/app/deals/'
+      preLoaderRoute: typeof AppDealsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/deals/$id': {
+      id: '/app/deals/$id'
+      path: '/deals/$id'
+      fullPath: '/app/deals/$id'
+      preLoaderRoute: typeof AppDealsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/emails/': {
+      id: '/app/emails/'
+      path: '/emails'
+      fullPath: '/app/emails/'
+      preLoaderRoute: typeof AppEmailsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/enrichment/': {
+      id: '/app/enrichment/'
+      path: '/enrichment'
+      fullPath: '/app/enrichment/'
+      preLoaderRoute: typeof AppEnrichmentIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/forms/': {
+      id: '/app/forms/'
+      path: '/forms'
+      fullPath: '/app/forms/'
+      preLoaderRoute: typeof AppFormsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/hub/': {
+      id: '/app/hub/'
+      path: '/hub'
+      fullPath: '/app/hub/'
+      preLoaderRoute: typeof AppHubIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/lists/': {
+      id: '/app/lists/'
+      path: '/lists'
+      fullPath: '/app/lists/'
+      preLoaderRoute: typeof AppListsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/meetings/': {
+      id: '/app/meetings/'
+      path: '/meetings'
+      fullPath: '/app/meetings/'
+      preLoaderRoute: typeof AppMeetingsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/people/$id': {
+      id: '/app/people/$id'
+      path: '/$id'
+      fullPath: '/app/people/$id'
+      preLoaderRoute: typeof AppPeopleIdRouteImport
+      parentRoute: typeof AppPeopleRouteRoute
+    }
+    '/app/people/new': {
+      id: '/app/people/new'
+      path: '/new'
+      fullPath: '/app/people/new'
+      preLoaderRoute: typeof AppPeopleNewRouteImport
+      parentRoute: typeof AppPeopleRouteRoute
+    }
+    '/app/saved/': {
+      id: '/app/saved/'
+      path: '/saved'
+      fullPath: '/app/saved/'
+      preLoaderRoute: typeof AppSavedIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/sequences/': {
+      id: '/app/sequences/'
+      path: '/'
+      fullPath: '/app/sequences/'
+      preLoaderRoute: typeof AppSequencesIndexRouteImport
+      parentRoute: typeof AppSequencesRouteRoute
+    }
+    '/app/sequences/$id': {
+      id: '/app/sequences/$id'
+      path: '/$id'
+      fullPath: '/app/sequences/$id'
+      preLoaderRoute: typeof AppSequencesIdRouteImport
+      parentRoute: typeof AppSequencesRouteRoute
+    }
+    '/app/sequences/new': {
+      id: '/app/sequences/new'
+      path: '/new'
+      fullPath: '/app/sequences/new'
+      preLoaderRoute: typeof AppSequencesNewRouteImport
+      parentRoute: typeof AppSequencesRouteRoute
+    }
+    '/app/settings/': {
+      id: '/app/settings/'
+      path: '/settings'
+      fullPath: '/app/settings/'
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/settings/billing': {
+      id: '/app/settings/billing'
+      path: '/settings/billing'
+      fullPath: '/app/settings/billing'
+      preLoaderRoute: typeof AppSettingsBillingRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/tasks/': {
+      id: '/app/tasks/'
+      path: '/tasks'
+      fullPath: '/app/tasks/'
+      preLoaderRoute: typeof AppTasksIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/tasks/$id': {
+      id: '/app/tasks/$id'
+      path: '/tasks/$id'
+      fullPath: '/app/tasks/$id'
+      preLoaderRoute: typeof AppTasksIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/visitors/': {
+      id: '/app/visitors/'
+      path: '/visitors'
+      fullPath: '/app/visitors/'
+      preLoaderRoute: typeof AppVisitorsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/workflows/': {
+      id: '/app/workflows/'
+      path: '/workflows'
+      fullPath: '/app/workflows/'
+      preLoaderRoute: typeof AppWorkflowsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/workflows/$workflowId': {
+      id: '/app/workflows/$workflowId'
+      path: '/workflows/$workflowId'
+      fullPath: '/app/workflows/$workflowId'
+      preLoaderRoute: typeof AppWorkflowsWorkflowIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/workflows/new': {
+      id: '/app/workflows/new'
+      path: '/workflows/new'
+      fullPath: '/app/workflows/new'
+      preLoaderRoute: typeof AppWorkflowsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/auth/gmail/callback': {
+      id: '/auth/gmail/callback'
+      path: '/callback'
+      fullPath: '/auth/gmail/callback'
+      preLoaderRoute: typeof AuthGmailCallbackRouteImport
+      parentRoute: typeof AuthGmailRoute
     }
   }
 }

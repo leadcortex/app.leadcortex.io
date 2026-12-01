@@ -9,7 +9,7 @@ L'interface de Railway est en anglais : les noms des boutons sont donnés tels q
 Le dépôt contient déjà tout ce qu'il faut :
 
 - `railway.json` : construction (`npm run build`), migrations de la base avant chaque mise à jour (`npm run db:migrate`), démarrage (`npm start`).
-- `scripts/start.mjs` : le serveur de production.
+- `scripts/serve.mjs` : le serveur de production.
 
 ---
 
