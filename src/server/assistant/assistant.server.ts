@@ -1,0 +1,356 @@
+// src/server/assistant/assistant.server.ts
+//
+// Assistant IA de LeadCortex (POST /api/assistant), réponse en flux SSE :
+//   data: {"delta":"..."}   morceau de texte
+//   data: {"done":true}     fin
+//   data: {"error":"..."}   erreur
+//
+// La clé utilisée est, dans l'ordre :
+//   1. une clé de l'utilisateur (questionnaire d'arrivée ou Paramètres →
+//      Capacités), stockée chiffrée dans user_api_keys ;
+//   2. sinon la clé du serveur (AI_API_KEY + AI_PROVIDER, facultatives).
+// Sans clé, l'assistant répond avec un message qui explique quoi faire.
+
+import Anthropic from "@anthropic-ai/sdk";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { streamText } from "ai";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+
+import { getCurrentUser } from "../auth/session.server";
+import { openSecret } from "../crypto/secret-box.server";
+import { userApiKeys, userProfiles } from "../db/auth-schema";
+import { withUser } from "../db/with-user.server";
+import { isSameOriginRequest, readLimitedBody } from "../http/web.server";
+import { ONBOARDING_PROVIDERS, type OnboardingProvider } from "../onboarding/onboarding.server";
+import { consumeAiQuota } from "../security/ai-quota.server";
+
+const MAX_BODY_BYTES = 400_000;
+const MAX_OUTPUT_TOKENS = 4_000;
+
+type ProviderConfig =
+  | { kind: "anthropic"; model: string }
+  | { kind: "openai-compatible"; baseURL: string; model: string };
+
+/** Fournisseurs pris en charge, du préféré au moins préféré quand plusieurs clés existent. */
+export const ASSISTANT_PROVIDERS: Record<OnboardingProvider, ProviderConfig> = {
+  Anthropic: { kind: "anthropic", model: "claude-opus-5-5" },
+  OpenAI: {
+    kind: "openai-compatible",
+    baseURL: "https://api.openai.com/v1",
+    model: "gpt-4.1-mini",
+  },
+  "Google Gemini": {
+    kind: "openai-compatible",
+    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
+    model: "gemini-flash-latest",
+  },
+  "Mistral AI": {
+    kind: "openai-compatible",
+    baseURL: "https://api.mistral.ai/v1",
+    model: "mistral-small-latest",
+  },
+  Groq: {
+    kind: "openai-compatible",
+    baseURL: "https://api.groq.com/openai/v1",
+    model: "llama-3.3-70b-versatile",
+  },
+  DeepSeek: {
+    kind: "openai-compatible",
+    baseURL: "https://api.deepseek.com/v1",
+    model: "deepseek-chat",
+  },
+  Perplexity: { kind: "openai-compatible", baseURL: "https://api.perplexity.ai", model: "sonar" },
+};
+
+export const NO_KEY_MESSAGE = [
+  "Je ne peux pas encore répondre : aucune clé d'IA n'est enregistrée pour ton compte.",
+  "**Étape 1.** Crée une clé gratuite sur **Google AI Studio** (aistudio.google.com, bouton « Get API key »). Une clé Anthropic, OpenAI ou Mistral marche aussi.",
+  "**Étape 2.** Dans LeadCortex, ouvre **Paramètres → Capacités → Clés API** et ajoute-la.",
+  "Ta clé est chiffrée sur nos serveurs et n'est jamais renvoyée au navigateur.",
+].join("\n\n");
+
+const Text = (max: number) => z.string().max(max);
+
+const AssistantRequest = z.object({
+  prompt: Text(12_000),
+  context: Text(500).optional().default(""),
+  knowledgeContext: Text(20_000).optional().default(""),
+  history: z
+    .array(z.object({ role: z.string().max(20), text: Text(12_000).optional().default("") }))
+    .max(12)
+    .optional()
+    .default([]),
+  files: z
+    .array(
+      z.object({
+        name: Text(200),
+        content: Text(120_000),
+        encoding: z.literal("base64").optional(),
+      }),
+    )
+    .max(5)
+    .optional()
+    .default([]),
+});
+
+export type AssistantRequest = z.infer<typeof AssistantRequest>;
+
+export type ChatMessage = { role: "user" | "assistant"; content: string };
+
+export type ResolvedKey = { provider: OnboardingProvider; apiKey: string };
+
+type Profile = typeof userProfiles.$inferSelect | undefined;
+
+export function parseAssistantRequest(raw: string): AssistantRequest | null {
+  try {
+    const result = AssistantRequest.safeParse(JSON.parse(raw));
+    return result.success ? result.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Première clé utilisable de l'utilisateur, dans l'ordre de ASSISTANT_PROVIDERS. */
+export function pickUserKey(keys: { provider: string; apiKey: string }[]): ResolvedKey | null {
+  for (const provider of ONBOARDING_PROVIDERS) {
+    const found = keys.find((k) => k.provider === provider && k.apiKey);
+    if (found) return { provider, apiKey: found.apiKey };
+  }
+  return null;
+}
+
+export function serverKey(env: NodeJS.ProcessEnv = process.env): ResolvedKey | null {
+  const apiKey = env.AI_API_KEY?.trim();
+  if (!apiKey) return null;
+  const provider = (env.AI_PROVIDER?.trim() || "Google Gemini") as OnboardingProvider;
+  return ONBOARDING_PROVIDERS.includes(provider) ? { provider, apiKey } : null;
+}
+
+export function buildSystemPrompt(profile: Profile, context: string): string {
+  const lines = [
+    "Tu es l'assistant IA de LeadCortex, un outil de prospection commerciale B2B.",
+    "Tu aides l'utilisateur à trouver et qualifier des prospects, écrire des emails et des séquences de relance, préparer ses appels et répondre aux objections.",
+    "Réponds en français, de façon concrète et concise. Tutoie l'utilisateur.",
+    "Quand tu écris un email, donne un objet puis le corps, prêt à copier, sans jargon marketing.",
+    "N'invente pas de chiffres ni de faits sur une entreprise réelle : si tu ne sais pas, dis-le.",
+  ];
+  if (profile) {
+    const facts = [
+      profile.role && `Son rôle : ${profile.role}.`,
+      profile.sector && `Son secteur : ${profile.sector}.`,
+      profile.icp && `Ses clients idéaux : ${profile.icp}.`,
+      profile.valueProposition && `Ce qu'il vend : ${profile.valueProposition}.`,
+      profile.tone && `Ton souhaité : ${profile.tone}.`,
+      profile.objections && `Objections fréquentes : ${profile.objections}.`,
+      profile.goal && `Objectif : ${profile.goal}.`,
+    ].filter((fact): fact is string => typeof fact === "string" && fact.length > 0);
+    if (facts.length) lines.push("", "Ce que tu sais de l'utilisateur :", ...facts);
+  }
+  if (context.trim()) lines.push("", `Page ouverte dans LeadCortex : ${context.trim()}.`);
+  return lines.join("\n");
+}
+
+/** Historique + message courant, au format attendu par les fournisseurs. */
+export function buildMessages(req: AssistantRequest): ChatMessage[] {
+  const history: ChatMessage[] = req.history
+    .filter((m) => m.text.trim())
+    .map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.text }));
+  // Le premier message doit venir de l'utilisateur.
+  while (history[0]?.role === "assistant") history.shift();
+
+  const parts = [req.prompt.trim()];
+  for (const file of req.files) {
+    if (file.encoding === "base64") {
+      parts.push(`(Fichier joint « ${file.name} » : format non lu par l'assistant.)`);
+    } else {
+      parts.push(`Fichier joint « ${file.name} » :\n${file.content}`);
+    }
+  }
+  if (req.knowledgeContext.trim()) parts.push(`Contexte fourni :\n${req.knowledgeContext}`);
+  return [...history, { role: "user", content: parts.filter(Boolean).join("\n\n") }];
+}
+
+async function loadUserData(
+  userId: string,
+): Promise<{ key: ResolvedKey | null; profile: Profile }> {
+  return withUser(userId, async (tx) => {
+    const rows = await tx
+      .select({ provider: userApiKeys.provider, encryptedKey: userApiKeys.encryptedKey })
+      .from(userApiKeys)
+      .where(eq(userApiKeys.userId, userId));
+    const keys = rows.flatMap((row) => {
+      try {
+        return [
+          {
+            provider: row.provider,
+            apiKey: openSecret(row.encryptedKey, `${userId}:${row.provider}`),
+          },
+        ];
+      } catch {
+        return [];
+      }
+    });
+    const [profile] = await tx
+      .select()
+      .from(userProfiles)
+      .where(eq(userProfiles.userId, userId))
+      .limit(1);
+    return { key: pickUserKey(keys), profile };
+  });
+}
+
+async function* streamAnthropic(
+  key: ResolvedKey,
+  model: string,
+  system: string,
+  messages: ChatMessage[],
+  signal: AbortSignal,
+): AsyncGenerator<string> {
+  const client = new Anthropic({ apiKey: key.apiKey });
+  const stream = client.beta.messages.stream(
+    {
+      model,
+      max_tokens: MAX_OUTPUT_TOKENS,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "low" },
+      system,
+      messages,
+    },
+    { signal },
+  );
+  for await (const event of stream) {
+    if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+      yield event.delta.text;
+    }
+  }
+  const final = await stream.finalMessage();
+  if (final.stop_reason === "refusal") {
+    yield "\n\nJe ne peux pas répondre à cette demande.";
+  }
+}
+
+async function* streamOpenAiCompatible(
+  key: ResolvedKey,
+  config: Extract<ProviderConfig, { kind: "openai-compatible" }>,
+  system: string,
+  messages: ChatMessage[],
+  signal: AbortSignal,
+): AsyncGenerator<string> {
+  const provider = createOpenAICompatible({
+    name: key.provider.toLowerCase().replace(/\s+/g, "-"),
+    baseURL: config.baseURL,
+    apiKey: key.apiKey,
+  });
+  const result = streamText({
+    model: provider(config.model),
+    system,
+    messages,
+    maxOutputTokens: MAX_OUTPUT_TOKENS,
+    abortSignal: signal,
+  });
+  for await (const delta of result.textStream) yield delta;
+}
+
+export function streamReply(
+  key: ResolvedKey,
+  system: string,
+  messages: ChatMessage[],
+  signal: AbortSignal,
+): AsyncGenerator<string> {
+  const config = ASSISTANT_PROVIDERS[key.provider];
+  return config.kind === "anthropic"
+    ? streamAnthropic(key, config.model, system, messages, signal)
+    : streamOpenAiCompatible(key, config, system, messages, signal);
+}
+
+const encoder = new TextEncoder();
+const sse = (payload: unknown) => encoder.encode(`data: ${JSON.stringify(payload)}\n\n`);
+
+function sseResponse(produce: (send: (payload: unknown) => void) => Promise<void>): Response {
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (payload: unknown) => controller.enqueue(sse(payload));
+      try {
+        await produce(send);
+      } finally {
+        controller.close();
+      }
+    },
+  });
+  return new Response(body, {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Accel-Buffering": "no",
+    },
+  });
+}
+
+const json = (status: number, message: string, headers: Record<string, string> = {}) =>
+  Response.json({ error: message }, { status, headers });
+
+/** Message lisible pour une erreur du fournisseur (clé refusée, quota épuisé...). */
+export function providerErrorMessage(provider: string, error: unknown): string {
+  const status =
+    (error as { status?: unknown; statusCode?: unknown } | null)?.status ??
+    (error as { statusCode?: unknown } | null)?.statusCode;
+  if (status === 401 || status === 403) {
+    return `Ta clé ${provider} a été refusée. Vérifie-la dans Paramètres → Capacités → Clés API.`;
+  }
+  if (status === 429) {
+    return `Le quota de ta clé ${provider} est épuisé pour le moment. Réessaie dans quelques minutes.`;
+  }
+  return `${provider} ne répond pas pour le moment. Réessaie dans un instant.`;
+}
+
+export async function handleAssistantRequest(request: Request): Promise<Response> {
+  if (!isSameOriginRequest(request)) return json(403, "Origine de requête invalide.");
+  const user = await getCurrentUser(request);
+  if (!user) return json(401, "Authentification requise.");
+
+  const raw = await readLimitedBody(request, MAX_BODY_BYTES);
+  if (raw === null) return json(413, "Message trop long.");
+  const input = parseAssistantRequest(raw);
+  if (!input || !input.prompt.trim()) return json(400, "Message invalide.");
+
+  const retryAfter = await consumeAiQuota(user.id);
+  if (retryAfter !== null) {
+    return json(429, "Trop de messages d'affilée. Réessaie dans un moment.", {
+      "Retry-After": String(retryAfter),
+    });
+  }
+
+  const { key: userKey, profile } = await loadUserData(user.id);
+  const key = userKey ?? serverKey();
+  const system = buildSystemPrompt(profile, input.context);
+  const messages = buildMessages(input);
+
+  return sseResponse(async (send) => {
+    if (!key) {
+      send({ delta: NO_KEY_MESSAGE });
+      send({ done: true });
+      return;
+    }
+    let sent = false;
+    try {
+      for await (const delta of streamReply(key, system, messages, request.signal)) {
+        if (!delta) continue;
+        sent = true;
+        send({ delta });
+      }
+      send({ done: true });
+    } catch (error) {
+      if (request.signal.aborted) return;
+      const name = error instanceof Error ? error.name : typeof error;
+      console.error(`[assistant] échec ${key.provider} : ${name}`);
+      const message = providerErrorMessage(key.provider, error);
+      if (sent) send({ error: message, retryable: false });
+      else {
+        send({ delta: message });
+        send({ done: true });
+      }
+    }
+  });
+}

@@ -1,16 +1,22 @@
 // frontend/lib/dashboard/sections.ts
 
 import { useCallback, useEffect, useState } from "react";
+import { isPausedRoute } from "@/lib/core/feature-flags";
 
 export type DashSectionId = "prospects" | "engagement" | "deals" | "workflows" | "agenda";
 
-export const DASH_SECTIONS: { id: DashSectionId; label: string }[] = [
+const ALL_DASH_SECTIONS: { id: DashSectionId; label: string; route?: string }[] = [
   { id: "prospects", label: "Prospects" },
   { id: "engagement", label: "Engagement" },
-  { id: "deals", label: "Opportunités" },
-  { id: "workflows", label: "Workflows" },
-  { id: "agenda", label: "Tâches & rendez-vous" },
+  { id: "deals", label: "Opportunités", route: "/app/deals" },
+  { id: "workflows", label: "Workflows", route: "/app/workflows" },
+  { id: "agenda", label: "Tâches & rendez-vous", route: "/app/tasks" },
 ];
+
+/** Sections du tableau de bord, sans celles des modules en pause (voir mis-de-cote/README.md). */
+export const DASH_SECTIONS: { id: DashSectionId; label: string }[] = ALL_DASH_SECTIONS.filter(
+  (section) => !isPausedRoute(section.route),
+).map(({ id, label }) => ({ id, label }));
 
 export type SectionsPrefs = { order: DashSectionId[]; hidden: DashSectionId[] };
 

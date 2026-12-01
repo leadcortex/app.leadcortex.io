@@ -23,6 +23,7 @@ import {
   Users,
   Workflow,
 } from "@/components/icons";
+import { isPausedRoute } from "@/lib/core/feature-flags";
 import type { MobileNavSection, MobileNavSubGroup } from "./nav-tree";
 
 export type NavPage = {
@@ -34,8 +35,8 @@ export type NavPage = {
   group: string;
 };
 
-/** Toutes les pages qui peuvent aller dans la barre (ordre = ordre dans « Autre »). */
-export const NAV_CATALOG: NavPage[] = [
+/** Toutes les pages, y compris celles mises de côté pour le MVP. */
+const FULL_CATALOG: NavPage[] = [
   { key: "academy", label: "Academy", icon: GraduationCap, to: "/app/academy", group: "Principales" },
   { key: "people", label: "Prospects", icon: Users, to: "/app/people", group: "Principales" },
   { key: "companies", label: "Entreprises", icon: Building2, to: "/app/companies", group: "Principales" },
@@ -57,13 +58,16 @@ export const NAV_CATALOG: NavPage[] = [
   { key: "saved", label: "Prospects & entreprises", icon: Bookmark, to: "/app/saved", group: "Sauvegardés" },
 ];
 
+/** Pages qui peuvent aller dans la barre (ordre = ordre dans « Autre ») : hors modules en pause. */
+export const NAV_CATALOG: NavPage[] = FULL_CATALOG.filter((p) => !isPausedRoute(p.to));
+
 export const NAV_MIN = 4;
 export const NAV_MAX = 5;
 
 export type MobileNavLayout = { keys: string[]; forceBubble: boolean };
 
 export const DEFAULT_NAV_LAYOUT: MobileNavLayout = {
-  keys: ["academy", "people", "companies", "home", "hub"],
+  keys: ["people", "companies", "home", "sequences", "emails"],
   forceBubble: false,
 };
 
@@ -149,5 +153,6 @@ export function buildBar(l: MobileNavLayout): {
   };
 
   const bubble = hasBubble(l) ? sections.shift()! : null;
-  return { bubble, main: [...sections, other] };
+  // « Autre » n'apparaît que s'il reste des pages hors de la barre.
+  return { bubble, main: hidden.length > 0 ? [...sections, other] : sections };
 }

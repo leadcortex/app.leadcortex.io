@@ -1,5 +1,6 @@
 // frontend/components/suggestion/suggestion-cortex.tsx
 
+import { isPausedRoute } from "@/lib/core/feature-flags";
 import { useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
@@ -55,7 +56,7 @@ type IconType = React.ComponentType<{ className?: string; strokeWidth?: number }
 
 type Shortcut = { to: string; label: string; icon: IconType };
 
-const SHORTCUTS: Shortcut[] = [
+const ALL_SHORTCUTS: Shortcut[] = [
   { to: "/app", label: "Dashboard", icon: LayoutDashboard },
   { to: "/app/people", label: "Prospects", icon: Users },
   { to: "/app/companies", label: "Entreprises", icon: Building2 },
@@ -74,6 +75,9 @@ const SHORTCUTS: Shortcut[] = [
   { to: "/app/forms", label: "Formulaires", icon: FileInput },
   { to: "/app/saved", label: "Sauvegardés", icon: Bookmark },
 ];
+
+// Raccourcis visibles : sans les modules en pause (voir mis-de-cote/README.md).
+const SHORTCUTS: Shortcut[] = ALL_SHORTCUTS.filter((shortcut) => !isPausedRoute(shortcut.to));
 
 type Suggestion = {
   icon: IconType;
@@ -300,7 +304,7 @@ export function SuggestionCortex() {
               {isFirstRun ? "Guide de démarrage" : "Suggestion Cortex"}
             </p>
             <p className="truncate text-xs text-muted-foreground">
-              {isFirstRun ? "4 étapes pour commencer" : "Idées et raccourcis"}
+              {isFirstRun ? `${snapshot.steps.length} étapes pour commencer` : "Idées et raccourcis"}
             </p>
           </div>
           <button

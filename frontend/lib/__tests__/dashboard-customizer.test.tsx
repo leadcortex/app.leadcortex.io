@@ -3,7 +3,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SectionsCustomizer } from "@/components/dashboard/sections-customizer";
-import { DashboardSectionConfig } from "@/components/settings/panels/section-configs";
 import {
   DASH_SECTIONS,
   DEFAULT_SECTIONS_PREFS,
@@ -19,15 +18,15 @@ describe("personnalisation du Dashboard", () => {
     expect(html).toContain("Réinitialiser");
   });
 
-  it("sert aussi de réglage dans les Paramètres, sans les anciens interrupteurs", () => {
-    const html = renderToStaticMarkup(<DashboardSectionConfig />);
-    expect(html).toContain('data-section="agenda"');
-    expect(html).not.toContain("Derniers enrichis");
+  it("ne propose pas les sections des modules en pause", () => {
+    const html = renderToStaticMarkup(<SectionsCustomizer />);
+    expect(html).not.toContain('data-section="agenda"');
+    expect(html).not.toContain('data-section="deals"');
   });
 
   it("résume le nombre de sections affichées", () => {
-    expect(summarizeSections(toggleSection(DEFAULT_SECTIONS_PREFS, "deals"))).toBe(
-      "4/5 sections affichées",
+    expect(summarizeSections(toggleSection(DEFAULT_SECTIONS_PREFS, "engagement"))).toBe(
+      "1/2 sections affichées",
     );
   });
 });

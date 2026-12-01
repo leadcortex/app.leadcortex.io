@@ -1,9 +1,11 @@
 // frontend/lib/core/feature-flags.ts
 //
 // Fonctionnalités mises en pause pour le MVP (voir docs/MVP-PLAN.md, section 5).
-// Le code reste en place : pour réactiver une fonctionnalité, définir la
-// variable d'environnement correspondante à "true" (ex. VITE_FEATURE_ACADEMY=true)
-// puis relancer le build.
+// Les pages de ces modules sont rangées dans mis-de-cote/ (voir son README) :
+// pour en réactiver une, remettre son dossier dans frontend/routes/app/, puis
+// définir la variable correspondante à "true" (ex. VITE_FEATURE_ACADEMY=true)
+// et relancer le build. Tant qu'un module est en pause, tout lien vers lui est
+// retiré de l'interface (navigation, recherche, suggestions...).
 
 const on = (value: string | undefined) => value === "true";
 
@@ -17,11 +19,14 @@ export const FEATURES = {
   forms: on(import.meta.env.VITE_FEATURE_FORMS),
   conversations: on(import.meta.env.VITE_FEATURE_CONVERSATIONS),
   leadex: on(import.meta.env.VITE_FEATURE_LEADEX),
-  assistant: on(import.meta.env.VITE_FEATURE_ASSISTANT),
+  // L'assistant IA fait partie du MVP : actif sauf si VITE_FEATURE_ASSISTANT=false.
+  assistant: import.meta.env.VITE_FEATURE_ASSISTANT !== "false",
   hub: on(import.meta.env.VITE_FEATURE_HUB),
   lists: on(import.meta.env.VITE_FEATURE_LISTS),
   saved: on(import.meta.env.VITE_FEATURE_SAVED),
   analytics: on(import.meta.env.VITE_FEATURE_ANALYTICS),
+  deals: on(import.meta.env.VITE_FEATURE_DEALS),
+  tasks: on(import.meta.env.VITE_FEATURE_TASKS),
 } as const;
 
 export type FeatureKey = keyof typeof FEATURES;
@@ -41,6 +46,8 @@ const ROUTED_FEATURES: ReadonlyArray<{ route: string; label: string; key: Featur
   { route: "/app/lists", label: "Listes", key: "lists" },
   { route: "/app/saved", label: "Éléments enregistrés", key: "saved" },
   { route: "/app/analytics", label: "Analyses", key: "analytics" },
+  { route: "/app/deals", label: "Opportunités", key: "deals" },
+  { route: "/app/tasks", label: "Tâches", key: "tasks" },
 ];
 
 const PAUSED = ROUTED_FEATURES.filter((f) => !FEATURES[f.key]);
@@ -52,6 +59,12 @@ export const PAUSED_ROUTES: readonly string[] = PAUSED.map((f) => f.route);
 export function pausedFeatureFor(pathname: string): string | null {
   const match = PAUSED.find((f) => pathname === f.route || pathname.startsWith(`${f.route}/`));
   return match ? match.label : null;
+}
+
+/** Vrai si ce lien mène à une fonctionnalité en pause : il ne doit pas être affiché. */
+export function isPausedRoute(to: string | undefined | null): boolean {
+  if (!to) return false;
+  return pausedFeatureFor(to.split(/[?#]/)[0] ?? to) !== null;
 }
 
 export const PAUSED_BADGE = "Bientôt";

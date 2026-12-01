@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  MockTransport,
+  HttpSSETransport,
   withRetry,
   type AssistantTransport,
   type SendRequest,
@@ -44,7 +44,11 @@ const initialState: AssistantStreamState = {
   error: null,
 };
 
-const defaultTransport: AssistantTransport = new MockTransport();
+// Vraie IA : le serveur choisit la clé de l'utilisateur (voir src/server/assistant).
+const defaultTransport: AssistantTransport = new HttpSSETransport({
+  endpoint: "/api/assistant",
+  connectTimeoutMs: 60_000,
+});
 
 export function useAssistantStream(transport: AssistantTransport = defaultTransport) {
   const [state, setState] = useState<AssistantStreamState>(initialState);

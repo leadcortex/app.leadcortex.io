@@ -15,9 +15,9 @@ function LayoutProbe() {
 describe("useMobileNavLayout", () => {
   it("renvoie le réglage enregistré dès le premier rendu", () => {
     fakeWindow({
-      "lc.layout.mobileNav": JSON.stringify({ keys: ["emails", "people", "home", "hub"] }),
+      "lc.layout.mobileNav": JSON.stringify({ keys: ["emails", "people", "home", "sequences"] }),
     });
-    expect(renderToStaticMarkup(<LayoutProbe />)).toBe("<span>emails,people,home,hub</span>");
+    expect(renderToStaticMarkup(<LayoutProbe />)).toBe("<span>emails,people,home,sequences</span>");
   });
 });
 
@@ -38,12 +38,21 @@ afterEach(() => vi.unstubAllGlobals());
 describe("readMobileNavLayout", () => {
   it("reprend l'ancien réglage « masquer Academy » quand rien n'est encore enregistré", () => {
     fakeWindow({ "lc.layout.hideAcademyMobile": "1" });
-    expect(readMobileNavLayout().keys).toEqual(["people", "companies", "home", "hub"]);
+    expect(readMobileNavLayout().keys).toEqual([
+      "people",
+      "companies",
+      "home",
+      "sequences",
+      "emails",
+    ]);
   });
 
   it("relit ce qui a été enregistré (prioritaire sur l'ancien réglage)", () => {
     fakeWindow({ "lc.layout.hideAcademyMobile": "1" });
-    const layout = { keys: ["emails", "people", "home", "hub", "academy"], forceBubble: true };
+    const layout = {
+      keys: ["emails", "people", "home", "sequences", "companies"],
+      forceBubble: true,
+    };
     writeMobileNavLayout(layout);
     expect(readMobileNavLayout()).toEqual(layout);
   });

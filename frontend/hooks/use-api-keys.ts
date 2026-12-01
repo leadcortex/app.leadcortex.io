@@ -1,6 +1,7 @@
 // frontend/hooks/use-api-keys.ts
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import {
   API_KEYS_STORAGE_KEY,
   getKeyStatus,
@@ -13,7 +14,50 @@ import {
   type StoredApiKey,
 } from "@/components/ai-assistant/model-selector-types";
 
+import { deleteApiKey, saveApiKey } from "@server/onboarding/onboarding.functions";
+
 const KEYS_CHANGED_EVENT = "lc:api-keys-changed";
+
+/** Nom du fournisseur côté serveur (table user_api_keys), utilisé par l'assistant IA. */
+type ServerProvider =
+  "Anthropic" | "OpenAI" | "Google Gemini" | "Mistral AI" | "Groq" | "Perplexity" | "DeepSeek";
+
+const SERVER_PROVIDER: Record<ApiProvider, ServerProvider> = {
+  anthropic: "Anthropic",
+  openai: "OpenAI",
+  google: "Google Gemini",
+  mistral: "Mistral AI",
+  groq: "Groq",
+  perplexity: "Perplexity",
+  deepseek: "DeepSeek",
+};
+
+/**
+ * Recopie sur le serveur (chiffrée) la clé active la plus récente de chaque
+ * fournisseur, et retire celles qui n'ont plus de clé active : c'est ce que
+ * l'assistant IA utilise.
+ */
+async function syncServerKeys(before: StoredApiKey[], after: StoredApiKey[]) {
+  const activeKey = (list: StoredApiKey[], provider: ApiProvider) =>
+    list
+      .filter((k) => k.provider === provider && getKeyStatus(k) === "active" && k.apiKey)
+      .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))[0]?.apiKey ?? null;
+  const providers = new Set([...before, ...after].map((k) => k.provider));
+  for (const provider of providers) {
+    const previous = activeKey(before, provider);
+    const next = activeKey(after, provider);
+    if (previous === next) continue;
+    const name = SERVER_PROVIDER[provider] as ServerProvider;
+    try {
+      if (next) await saveApiKey({ data: { provider: name, apiKey: next } });
+      else await deleteApiKey({ data: { provider: name } });
+    } catch {
+      toast.error("La clé n'a pas pu être enregistrée sur le serveur.", {
+        description: "L'assistant IA ne pourra pas l'utiliser. Réessaie dans un instant.",
+      });
+    }
+  }
+}
 const MAX_REVOKED_HISTORY = 10;
 
 export type NewApiKeyInput = {
@@ -62,7 +106,9 @@ export function useApiKeys() {
   }, []);
 
   const commit = useCallback((updater: (current: StoredApiKey[]) => StoredApiKey[]) => {
-    const next = updater(loadApiKeys());
+    const before = loadApiKeys();
+    const next = updater(before);
+    void syncServerKeys(before, next);
     saveApiKeys(next);
     setKeys(next);
     window.dispatchEvent(new Event(KEYS_CHANGED_EVENT));

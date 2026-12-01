@@ -2,11 +2,13 @@
 
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Compass, FileText, Play } from "@/components/icons";
+import { FileText, Play } from "@/components/icons";
 
 import { useAppStore } from "@/lib/state/store";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { ONBOARDING_STEPS } from "@/lib/onboarding";
+
+const STEP_COUNT_LABEL: Record<number, string> = { 2: "Deux", 3: "Trois", 4: "Quatre" };
 import { PageHeader } from "@/components/common/ui-primitives";
 import { Button } from "@/components/ui/button";
 import { StepCard } from "./step-card";
@@ -74,16 +76,12 @@ export function EmptyDashboard() {
     navigate({ to: "/app/people/new" });
   };
 
-  const goExploreTools = () => {
-    navigate({ to: "/app/enrichment" });
-  };
-
   return (
     <div className="@container mx-auto w-full min-w-0 max-w-[1180px] pb-12">
       <PageHeader
         eyebrow="Bienvenue"
         title={`Bonjour, ${firstName}.`}
-        description="Quatre étapes pour lancer votre prospection."
+        description={`${STEP_COUNT_LABEL[ONBOARDING_STEPS.length] ?? ONBOARDING_STEPS.length} étapes pour lancer votre prospection.`}
       />
 
       <section aria-label="Étapes du démarrage" className="grid gap-4 @3xl:grid-cols-2">
@@ -105,7 +103,6 @@ export function EmptyDashboard() {
         <div className="flex flex-wrap items-center gap-2">
           <BandAction icon={FileText} label="Importer un CSV" onClick={goImportCsv} />
           <BandAction icon={Play} label="Voir la démo" onClick={loadDemo} />
-          <BandAction icon={Compass} label="Explorer les outils" onClick={goExploreTools} />
         </div>
       </section>
     </div>

@@ -22,12 +22,9 @@ import {
   type Range,
 } from "@/components/dashboard/dashboard-charts";
 import {
-  DealsWidget,
   InsightsWidget,
-  MeetingsWidget,
   PrioritiesWidget,
   SignalsWidget,
-  TasksWidget,
 } from "@/components/dashboard/dashboard-widgets";
 import { useAppStore } from "@/lib/state/store";
 import { getOnboardingSnapshot } from "@/lib/onboarding";
@@ -174,14 +171,6 @@ const WIDGETS: WidgetDef[] = [
     render: (d) => <PipelineDonut stages={d.stages} />,
   },
   {
-    id: "deals",
-    label: "Opportunités récentes",
-    size: 7,
-    section: "deals",
-    visible: (d) => d.src.deals.length > 0,
-    render: (d) => <DealsWidget deals={d.src.deals} />,
-  },
-  {
     id: "workflows",
     label: "Exécutions des automatisations",
     size: 7,
@@ -199,25 +188,9 @@ const WIDGETS: WidgetDef[] = [
     id: "insights",
     label: "À traiter maintenant",
     size: 5,
-    section: "agenda",
+    section: "engagement",
     visible: (d) => d.insights.length > 0,
     render: (d) => <InsightsWidget insights={d.insights} />,
-  },
-  {
-    id: "tasks",
-    label: "Tâches",
-    size: 5,
-    section: "agenda",
-    visible: (d) => d.src.tasks.length > 0,
-    render: (d) => <TasksWidget tasks={d.src.tasks} onToggle={d.toggleTask} />,
-  },
-  {
-    id: "meetings",
-    label: "Prochains rendez-vous",
-    size: 7,
-    section: "agenda",
-    visible: (d) => d.src.meetings.length > 0,
-    render: (d) => <MeetingsWidget meetings={d.src.meetings} />,
   },
 ];
 
