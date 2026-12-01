@@ -1,126 +1,103 @@
 // src/server/security/rate-limit.server.ts
-//
-// Limiteur de débit en mémoire (fenêtre glissante par clé).
-// Suffisant pour une instance unique ; en multi-instance, remplacer le stockage
-// par Redis (REDIS_URL) pour partager les compteurs entre les processus.
 
-export type RateLimitRule = {
-  /** Nombre maximal de requêtes autorisées dans la fenêtre. */
-  limit: number;
-  /** Durée de la fenêtre en millisecondes. */
-  windowMs: number;
-};
+import type { BetterAuthOptions } from "better-auth";
+import type { Redis } from "ioredis";
 
-export type RateLimitResult =
-  { allowed: true; remaining: number } | { allowed: false; retryAfterMs: number };
+import { getRedis } from "./redis.server";
 
-export type RateLimiter = {
-  /** Enregistre une tentative pour `key` si toutes les règles l'autorisent. */
-  consume(key: string): RateLimitResult;
-  /** Vide les compteurs (tests). */
-  reset(): void;
-};
+export type BetterAuthRateLimitStorage = NonNullable<
+  NonNullable<BetterAuthOptions["rateLimit"]>["customStorage"]
+>;
 
-const MAX_TRACKED_KEYS = 10_000;
+export const RATE_LIMIT_PREFIX = "lc:rl:";
 
-export function createRateLimiter(
-  rules: RateLimitRule[],
-  now: () => number = Date.now,
-): RateLimiter {
-  if (rules.length === 0) throw new Error("Au moins une règle de limitation est requise.");
-  for (const rule of rules) {
-    if (!Number.isInteger(rule.limit) || rule.limit < 1 || rule.windowMs <= 0) {
-      throw new Error("Règle de limitation invalide.");
-    }
-  }
+const consumeScript = `
+local count = redis.call("INCR", KEYS[1])
+if count == 1 then
+  redis.call("PEXPIRE", KEYS[1], ARGV[1])
+end
+local ttl = redis.call("PTTL", KEYS[1])
+if ttl < 0 then
+  redis.call("PEXPIRE", KEYS[1], ARGV[1])
+  ttl = tonumber(ARGV[1])
+end
+return { count, ttl }
+`;
 
-  const longestWindow = Math.max(...rules.map((rule) => rule.windowMs));
-  const hits = new Map<string, number[]>();
-
-  function prune(timestamps: number[], current: number): number[] {
-    const cutoff = current - longestWindow;
-    let index = 0;
-    while (index < timestamps.length && timestamps[index]! <= cutoff) index += 1;
-    return index === 0 ? timestamps : timestamps.slice(index);
-  }
-
-  function evictIfNeeded(current: number) {
-    if (hits.size < MAX_TRACKED_KEYS) return;
-    for (const [key, timestamps] of hits) {
-      const kept = prune(timestamps, current);
-      if (kept.length === 0) hits.delete(key);
-      else hits.set(key, kept);
-    }
-    // Toujours plein : on retire les clés les plus anciennes (ordre d'insertion).
-    while (hits.size >= MAX_TRACKED_KEYS) {
-      const oldest = hits.keys().next().value;
-      if (oldest === undefined) break;
-      hits.delete(oldest);
-    }
-  }
+export function createRedisRateLimitStorage(redis: Redis): BetterAuthRateLimitStorage {
+  let unavailableReported = false;
+  redis.on("ready", () => {
+    unavailableReported = false;
+  });
 
   return {
-    consume(key) {
-      const current = now();
-      const timestamps = prune(hits.get(key) ?? [], current);
-
-      let retryAfterMs = 0;
-      let remaining = Number.POSITIVE_INFINITY;
-      for (const rule of rules) {
-        const cutoff = current - rule.windowMs;
-        const inWindow = timestamps.filter((t) => t > cutoff);
-        if (inWindow.length >= rule.limit) {
-          const oldestBlocking = inWindow[inWindow.length - rule.limit]!;
-          retryAfterMs = Math.max(retryAfterMs, oldestBlocking + rule.windowMs - current);
-        } else {
-          remaining = Math.min(remaining, rule.limit - inWindow.length - 1);
+    async consume(key, rule) {
+      const windowMs = Math.max(1, Math.round(rule.window * 1000));
+      try {
+        const [count, ttl] = (await redis.eval(
+          consumeScript,
+          1,
+          `${RATE_LIMIT_PREFIX}${key}`,
+          String(windowMs),
+        )) as [number, number];
+        if (count <= rule.max) return { allowed: true, retryAfter: null };
+        return { allowed: false, retryAfter: Math.max(1, Math.ceil(ttl / 1000)) };
+      } catch {
+        if (!unavailableReported) {
+          unavailableReported = true;
+          console.error("[rate-limit] Redis injoignable : requêtes limitées refusées");
         }
+        return { allowed: false, retryAfter: rule.window };
       }
-
-      if (retryAfterMs > 0) {
-        hits.set(key, timestamps);
-        return { allowed: false, retryAfterMs };
-      }
-
-      if (!hits.has(key)) evictIfNeeded(current);
-      timestamps.push(current);
-      hits.delete(key);
-      hits.set(key, timestamps);
-      return { allowed: true, remaining };
-    },
-    reset() {
-      hits.clear();
     },
   };
 }
 
-export function formatRetryAfter(ms: number): string {
-  const seconds = Math.ceil(ms / 1000);
-  if (seconds < 60) return `${seconds} s`;
-  const minutes = Math.ceil(seconds / 60);
-  if (minutes < 60) return `${minutes} min`;
-  return `${Math.ceil(minutes / 60)} h`;
+/**
+ * Stockage en mémoire (une seule instance). Utilisé quand REDIS_URL n'est pas
+ * défini, par exemple sur un hébergement gratuit à une seule instance : les
+ * compteurs sont remis à zéro au redémarrage.
+ */
+export function createMemoryRateLimitStorage(
+  now: () => number = Date.now,
+): BetterAuthRateLimitStorage {
+  const counters = new Map<string, { count: number; resetAt: number }>();
+  const MAX_KEYS = 50_000;
+
+  return {
+    async consume(key, rule) {
+      const windowMs = Math.max(1, Math.round(rule.window * 1000));
+      const current = now();
+      if (counters.size >= MAX_KEYS) {
+        for (const [k, v] of counters) if (v.resetAt <= current) counters.delete(k);
+      }
+      let entry = counters.get(key);
+      if (!entry || entry.resetAt <= current) {
+        entry = { count: 0, resetAt: current + windowMs };
+        counters.set(key, entry);
+      }
+      entry.count += 1;
+      if (entry.count <= rule.max) return { allowed: true, retryAfter: null };
+      return {
+        allowed: false,
+        retryAfter: Math.max(1, Math.ceil((entry.resetAt - current) / 1000)),
+      };
+    },
+  };
 }
 
-// Limiteur simple à fenêtre fixe, utilisé par les paramètres, les clés API et
-// les sessions. Lève une erreur quand la limite est dépassée.
-const buckets = new Map<string, { windowStart: number; hits: number }>();
-const MAX_BUCKETS = 50_000;
+let sharedStorage: BetterAuthRateLimitStorage | undefined;
 
-export function consumeRateLimit(key: string, max: number, windowMs = 60_000): void {
-  const now = Date.now();
-  if (buckets.size > MAX_BUCKETS) {
-    for (const [k, b] of buckets) {
-      if (now - b.windowStart >= windowMs) buckets.delete(k);
-    }
+/** Redis si REDIS_URL est défini, sinon mémoire (avec un avertissement unique). */
+export function getRateLimitStorage(): BetterAuthRateLimitStorage {
+  if (sharedStorage) return sharedStorage;
+  if (process.env.REDIS_URL) {
+    sharedStorage = createRedisRateLimitStorage(getRedis());
+  } else {
+    console.warn(
+      "[rate-limit] REDIS_URL absent : limites gardées en mémoire (une seule instance).",
+    );
+    sharedStorage = createMemoryRateLimitStorage();
   }
-  const bucket = buckets.get(key);
-  if (!bucket || now - bucket.windowStart >= windowMs) {
-    buckets.set(key, { windowStart: now, hits: 1 });
-    return;
-  }
-  bucket.hits += 1;
-  if (bucket.hits > max) {
-    throw new Error("Trop de requêtes, réessayez dans une minute.");
-  }
+  return sharedStorage;
 }

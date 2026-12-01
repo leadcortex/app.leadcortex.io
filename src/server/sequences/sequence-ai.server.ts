@@ -67,6 +67,8 @@ export function fallbackSequence(prompt: string, audience?: string): GeneratedSe
   };
 }
 
+const AI_UNAVAILABLE = "IA indisponible — trame générée localement.";
+
 export async function generateSequenceWithAi(input: {
   prompt: string;
   audience?: string;
@@ -78,7 +80,7 @@ export async function generateSequenceWithAi(input: {
     return {
       sequence: fallbackSequence(input.prompt, input.audience),
       source: "fallback",
-      message: "IA indisponible — trame générée localement.",
+      message: AI_UNAVAILABLE,
     };
   }
 
@@ -91,9 +93,6 @@ export async function generateSequenceWithAi(input: {
 
     const result = await generateText({
       model: gateway("google/gemini-3.6-flash"),
-      maxOutputTokens: 4000,
-      maxRetries: 1,
-      abortSignal: AbortSignal.timeout(45_000),
       output: Output.object({ schema: GeneratedSequenceSchema }),
       system:
         "Tu es un expert en prospection B2B. Tu rédiges des séquences multicanales (email, LinkedIn, appel) en français, concises, personnalisées et sans jargon marketing. Utilise les variables {{prenom}}, {{entreprise}} et {{signature}}. Les délais sont en jours, croissants, le premier vaut 0.",
@@ -110,12 +109,15 @@ export async function generateSequenceWithAi(input: {
     const output = result.output;
     return { sequence: GeneratedSequenceSchema.parse(output), source: "ai" };
   } catch (error) {
-    console.error("generateSequenceWithAi", error);
+    const name = error instanceof Error ? error.name : typeof error;
+    const status = (error as { statusCode?: unknown } | null)?.statusCode;
+    console.error(
+      `[sequence-ai] échec IA : ${name}${typeof status === "number" ? ` ${status}` : ""}`,
+    );
     return {
       sequence: fallbackSequence(input.prompt, input.audience),
       source: "fallback",
-      // Ne pas renvoyer le détail technique (clé, URL du fournisseur…) au navigateur.
-      message: "La génération IA a échoué — trame générée localement.",
+      message: AI_UNAVAILABLE,
     };
   }
 }

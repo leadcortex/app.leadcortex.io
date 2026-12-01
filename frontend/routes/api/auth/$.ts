@@ -1,20 +1,18 @@
 // frontend/routes/api/auth/$.ts
 
 import { createFileRoute } from "@tanstack/react-router";
+import { getRequestIP } from "@tanstack/react-start/server";
 
-import { getBetterAuth } from "@server/auth/better-auth.server";
+import { handleBetterAuthRequest } from "@server/auth/better-auth.server";
+
+const handle = ({ request }: { request: Request }) =>
+  handleBetterAuthRequest(request, getRequestIP());
 
 export const Route = createFileRoute("/api/auth/$")({
   server: {
     handlers: {
-      GET: ({ request }) =>
-        process.env.BETTER_AUTH_ENABLED === "true"
-          ? getBetterAuth().handler(request)
-          : new Response("Better Auth n’est pas encore activé.", { status: 404 }),
-      POST: ({ request }) =>
-        process.env.BETTER_AUTH_ENABLED === "true"
-          ? getBetterAuth().handler(request)
-          : new Response("Better Auth n’est pas encore activé.", { status: 404 }),
+      GET: handle,
+      POST: handle,
     },
   },
 });

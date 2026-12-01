@@ -3,12 +3,12 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
-  check,
-  doublePrecision,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
+  real,
   text,
   timestamp,
   uniqueIndex,
@@ -36,43 +36,6 @@ export const users = pgTable(
     lastLoginAt: timestamp("last_login_at", { withTimezone: true, mode: "date" }),
   },
   (table) => [uniqueIndex("users_email_unique").on(table.email)],
-);
-
-export const authIdentities = pgTable(
-  "auth_identities",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    provider: varchar("provider", { length: 32 }).notNull(),
-    providerUserId: text("provider_user_id").notNull(),
-    email: text("email").notNull(),
-    createdAt: createdAt(),
-  },
-  (table) => [
-    uniqueIndex("auth_identities_provider_user_unique").on(table.provider, table.providerUserId),
-    index("auth_identities_user_id_idx").on(table.userId),
-  ],
-);
-
-export const sessions = pgTable(
-  "sessions",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    tokenHash: text("token_hash").notNull(),
-    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
-    createdAt: createdAt(),
-    userAgent: text("user_agent"),
-  },
-  (table) => [
-    uniqueIndex("sessions_token_hash_unique").on(table.tokenHash),
-    index("sessions_user_id_idx").on(table.userId),
-    index("sessions_expires_at_idx").on(table.expiresAt),
-  ],
 );
 
 export const authSessions = pgTable(
@@ -177,9 +140,24 @@ export const prospects = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    email: text("email").notNull(),
+    email: text("email"),
     companyName: text("company_name"),
-    status: text("status").notNull().default("raw"),
+    status: text("status").notNull().default("queued"),
+    name: text("name").notNull().default(""),
+    title: text("title").notNull().default(""),
+    industry: text("industry").notNull().default(""),
+    location: text("location").notNull().default(""),
+    score: real("score"),
+    stage: text("stage"),
+    saved: boolean("saved").notNull().default(false),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    notes: text("notes"),
+    signal: text("signal"),
+    phone: text("phone"),
+    avatarUrl: text("avatar_url"),
+    companyLogoUrl: text("company_logo_url"),
+    linkedinUrl: text("linkedin_url"),
+    websiteUrl: text("website_url"),
     enrichmentData: jsonb("enrichment_data").$type<{
       linkedinUrl?: string;
       phone?: string;
@@ -193,108 +171,65 @@ export const prospects = pgTable(
   (table) => [
     index("prospects_user_id_idx").on(table.userId),
     index("prospects_email_idx").on(table.email),
+    index("prospects_user_created_idx").on(table.userId, table.createdAt),
   ],
 );
 
-export const CRM_RECORD_KINDS = ["lead", "company", "deal", "task", "sequence"] as const;
-export type CrmRecordKind = (typeof CRM_RECORD_KINDS)[number];
-
-export const crmRecords = pgTable(
-  "crm_records",
+export const companies = pgTable(
+  "companies",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    kind: varchar("kind", { length: 16 }).$type<CrmRecordKind>().notNull(),
-    clientId: varchar("client_id", { length: 64 }).notNull(),
-    position: doublePrecision("position").notNull(),
-    data: jsonb("data").$type<Record<string, unknown>>().notNull(),
+    name: text("name").notNull(),
+    domain: text("domain").notNull().default(""),
+    industry: text("industry").notNull().default(""),
+    location: text("location").notNull().default(""),
+    size: text("size").notNull().default(""),
+    revenue: text("revenue").notNull().default(""),
+    employees: integer("employees").notNull().default(0),
+    intent: text("intent").notNull().default("warm"),
+    saved: boolean("saved").notNull().default(false),
+    companyLogoUrl: text("company_logo_url"),
+    linkedinUrl: text("linkedin_url"),
+    websiteUrl: text("website_url"),
+    description: text("description"),
+    notes: text("notes"),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
     createdAt: createdAt(),
     updatedAt: createdAt("updated_at"),
   },
-  (table) => [
-    uniqueIndex("crm_records_user_kind_client_unique").on(
-      table.userId,
-      table.kind,
-      table.clientId,
-    ),
-    index("crm_records_user_kind_position_idx").on(table.userId, table.kind, table.position),
-    check(
-      "crm_records_kind_check",
-      sql`${table.kind} in ('lead', 'company', 'deal', 'task', 'sequence')`,
-    ),
-  ],
+  (table) => [index("companies_user_created_idx").on(table.userId, table.createdAt)],
 );
 
-// Préférences et paramètres de l'utilisateur (thème, disposition, notifications,
-// réglages de l'assistant…). Une ligne par clé autorisée ; la liste blanche des
-// clés et la taille maximale de chaque valeur sont contrôlées côté serveur.
-export const userSettings = pgTable(
-  "user_settings",
-  {
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    key: varchar("key", { length: 96 }).notNull(),
-    // Texte brut tel que stocké par l'interface (souvent du JSON). Colonne text
-    // et non jsonb : le pilote re-parserait les chaînes qui ressemblent à du JSON.
-    value: text("value").notNull(),
-    updatedAt: createdAt("updated_at"),
-  },
-  (table) => [uniqueIndex("user_settings_user_key_unique").on(table.userId, table.key)],
-);
+export const userProfiles = pgTable("user_profiles", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  role: varchar("role", { length: 120 }),
+  icp: varchar("icp", { length: 2000 }),
+  channel: varchar("channel", { length: 120 }),
+  sector: varchar("sector", { length: 120 }),
+  goal: varchar("goal", { length: 120 }),
+  tone: varchar("tone", { length: 120 }),
+  valueProposition: varchar("value_proposition", { length: 2000 }),
+  objections: varchar("objections", { length: 2000 }),
+  completedAt: timestamp("completed_at", { withTimezone: true, mode: "date" }),
+  skippedAt: timestamp("skipped_at", { withTimezone: true, mode: "date" }),
+  updatedAt: createdAt("updated_at"),
+});
 
-export const AI_PROVIDERS = [
-  "anthropic",
-  "openai",
-  "google",
-  "perplexity",
-  "deepseek",
-  "mistral",
-  "groq",
-] as const;
-export type AiProvider = (typeof AI_PROVIDERS)[number];
-
-// Clés API des fournisseurs IA de l'utilisateur. La clé n'est jamais stockée en
-// clair : `key_encrypted` contient un chiffrement AES-256-GCM lié à
-// l'utilisateur et au fournisseur. Seuls les 4 derniers caractères sont gardés
-// lisibles pour l'affichage. Une clé révoquée perd son chiffré (NULL) et ne
-// garde que ses métadonnées pour l'historique.
 export const userApiKeys = pgTable(
   "user_api_keys",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    provider: varchar("provider", { length: 24 }).$type<AiProvider>().notNull(),
-    label: varchar("label", { length: 40 }),
-    keyEncrypted: text("key_encrypted"),
+    provider: varchar("provider", { length: 32 }).notNull(),
+    encryptedKey: text("encrypted_key").notNull(),
     last4: varchar("last4", { length: 4 }).notNull(),
-    status: varchar("status", { length: 12 })
-      .$type<"active" | "paused" | "revoked">()
-      .notNull()
-      .default("active"),
-    createdAt: createdAt(),
     updatedAt: createdAt("updated_at"),
-    lastVerifiedAt: timestamp("last_verified_at", { withTimezone: true, mode: "date" }),
-    lastUsedAt: timestamp("last_used_at", { withTimezone: true, mode: "date" }),
-    revokedAt: timestamp("revoked_at", { withTimezone: true, mode: "date" }),
   },
-  (table) => [
-    index("user_api_keys_user_id_idx").on(table.userId),
-    check(
-      "user_api_keys_status_check",
-      sql`${table.status} in ('active', 'paused', 'revoked')`,
-    ),
-    check(
-      "user_api_keys_provider_check",
-      sql`${table.provider} in ('anthropic', 'openai', 'google', 'perplexity', 'deepseek', 'mistral', 'groq')`,
-    ),
-    check(
-      "user_api_keys_secret_check",
-      sql`(${table.status} = 'revoked') = (${table.keyEncrypted} is null)`,
-    ),
-  ],
+  (table) => [primaryKey({ columns: [table.userId, table.provider] })],
 );

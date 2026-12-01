@@ -1,5 +1,7 @@
 # Mettre LeadCortex en ligne sur Railway (version de test)
 
+> ⚠️ Ce guide date de l'ancienne version. La version actuelle demande aussi Redis, SMTP et les rôles Postgres : suis [DEPLOIEMENT-GRATUIT.md](./DEPLOIEMENT-GRATUIT.md) et adapte-le à Railway.
+>
 > Pas de carte bancaire ? Suis plutôt [DEPLOIEMENT-GRATUIT.md](./DEPLOIEMENT-GRATUIT.md) (Neon + Render, gratuits). Ce guide-ci sert pour plus tard, si on passe sur Railway.
 
 But : faire tourner LeadCortex sur un serveur allumé en permanence, avec une adresse Railway que toi seul connais. Le nom de domaine `app.leadcortex.io` sera branché plus tard, au lancement.
@@ -9,7 +11,7 @@ L'interface de Railway est en anglais : les noms des boutons sont donnés tels q
 Le dépôt contient déjà tout ce qu'il faut :
 
 - `railway.json` : construction (`npm run build`), migrations de la base avant chaque mise à jour (`npm run db:migrate`), démarrage (`npm start`).
-- `scripts/start.mjs` : le serveur de production.
+- `scripts/serve.mjs` : le serveur de production.
 
 ---
 

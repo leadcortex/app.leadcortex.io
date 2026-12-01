@@ -27,7 +27,7 @@ import {
 } from "@/components/ai-assistant/model-selector-types";
 import { ProviderLogo } from "@/components/ai-assistant/provider-logos";
 import { LoadingButton } from "../loading-button";
-import { Field, SELECT_Z, inputCls } from "./primitives";
+import { Field, SELECT_Z, fakeRequest, inputCls } from "./primitives";
 
 export const PROVIDER_ORDER: ApiProvider[] = [
   "anthropic",
@@ -50,7 +50,6 @@ export type ApiKeyDialogSubmit = {
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Rejeter la promesse avec un message affiche l'erreur dans la fenêtre. */
   mode: "add" | "replace";
   target?: StoredApiKey | null;
   onSubmit: (value: ApiKeyDialogSubmit) => void | Promise<void>;
@@ -84,19 +83,14 @@ export function ApiKeyDialog({ open, onOpenChange, mode, target, onSubmit }: Pro
       return;
     }
     setSubmitting(true);
-    try {
-      await onSubmit({ provider, apiKey: value, label: label.trim() || undefined });
-      setSecret("");
-      onOpenChange(false);
-    } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : "Impossible d'enregistrer la clé.");
-    } finally {
-      setSubmitting(false);
-    }
+    await fakeRequest(400);
+    await onSubmit({ provider, apiKey: value, label: label.trim() || undefined });
+    setSubmitting(false);
+    onOpenChange(false);
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !submitting && onOpenChange(v)}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="z-[70]">
         <DialogHeader>
           <DialogTitle>
@@ -104,7 +98,7 @@ export function ApiKeyDialog({ open, onOpenChange, mode, target, onSubmit }: Pro
           </DialogTitle>
           <DialogDescription>
             {mode === "replace"
-              ? "La nouvelle clé est vérifiée auprès du fournisseur, puis remplace l'ancienne."
+              ? "L'ancienne clé est effacée de ce navigateur dès l'enregistrement."
               : "Collez la clé d'un fournisseur pour utiliser ses modèles avec votre propre compte."}
           </DialogDescription>
         </DialogHeader>
@@ -182,8 +176,7 @@ export function ApiKeyDialog({ open, onOpenChange, mode, target, onSubmit }: Pro
           <div className="flex items-start gap-2 rounded-lg bg-surface/50 p-3 text-[11px] leading-snug text-muted-foreground">
             <LockKeyhole className="mt-px size-3.5 shrink-0 text-primary" />
             <span>
-              La clé est testée auprès du fournisseur, puis chiffrée (AES-256) sur nos serveurs.
-              Elle n'est plus jamais affichée ni renvoyée au navigateur.{" "}
+              La clé est stockée uniquement dans ce navigateur et n'est jamais affichée en entier.{" "}
               <a
                 href={console_.url}
                 target="_blank"
@@ -203,7 +196,7 @@ export function ApiKeyDialog({ open, onOpenChange, mode, target, onSubmit }: Pro
           </Button>
           <LoadingButton
             loading={submitting}
-            loadingText="Vérification…"
+            loadingText="Enregistrement…"
             onClick={() => void submit()}
             disabled={!secret.trim()}
           >

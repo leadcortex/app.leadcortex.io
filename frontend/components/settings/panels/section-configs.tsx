@@ -7,7 +7,6 @@ import {
   List as ListIcon,
   Maximize2,
   Radio,
-  Sparkles,
   Star,
   Tag as TagIcon,
   UserRound,
@@ -15,6 +14,7 @@ import {
   Sun,
   Snowflake,
 } from "@/components/icons";
+import { SectionsCustomizer } from "@/components/dashboard/sections-customizer";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/core/utils";
 import {
@@ -24,13 +24,11 @@ import {
   type PeoplePreferences,
 } from "@/lib/people/preferences";
 import {
-  readCompaniesPrefs,
-  writeCompaniesPrefs,
-  readDashboardPrefs,
-  writeDashboardPrefs,
-  type CompaniesSectionPrefs,
-  type DashboardSectionPrefs,
-} from "@/lib/section-display/preferences";
+  readCompanyPreferences,
+  writeCompanyPreferences,
+  PAGE_SIZE_OPTIONS as COMPANY_PAGE_SIZE_OPTIONS,
+  type CompanyPreferences,
+} from "@/lib/companies/preferences";
 import { PanelGroup, SettingsCard, RowsCard, Row } from "./primitives";
 
 function SegmentedControl<T extends string>({
@@ -64,7 +62,7 @@ function SegmentedControl<T extends string>({
             className={cn(
               "px-2 py-1.5 text-[11px] rounded-md transition-colors inline-flex items-center justify-center gap-1",
               active
-                ? "bg-background shadow-sm text-foreground font-medium"
+                ? "bg-background text-foreground font-medium"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -95,7 +93,7 @@ export function PeopleSectionConfig() {
         >
           <div className="space-y-4">
             <div>
-              <p className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">
                 Densité
               </p>
               <SegmentedControl
@@ -109,7 +107,7 @@ export function PeopleSectionConfig() {
             </div>
 
             <div>
-              <p className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">
                 Lignes par page
               </p>
               <SegmentedControl
@@ -124,7 +122,7 @@ export function PeopleSectionConfig() {
             </div>
 
             <div>
-              <p className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">
                 Vue par défaut
               </p>
               <SegmentedControl
@@ -212,13 +210,11 @@ export function PeopleSectionConfig() {
 }
 
 export function CompaniesSectionConfig() {
-  const [prefs, setPrefs] = useState<CompaniesSectionPrefs>(() => readCompaniesPrefs());
-  const update = (patch: Partial<CompaniesSectionPrefs>) => {
-    setPrefs((prev) => {
-      const next = { ...prev, ...patch };
-      writeCompaniesPrefs(next);
-      return next;
-    });
+  const [prefs, setPrefs] = useState<CompanyPreferences>(() => readCompanyPreferences());
+  const update = (patch: Partial<CompanyPreferences>) => {
+    const next = { ...readCompanyPreferences(), ...patch };
+    writeCompanyPreferences(next);
+    setPrefs(next);
   };
 
   return (
@@ -229,7 +225,7 @@ export function CompaniesSectionConfig() {
         >
           <div className="space-y-4">
             <div>
-              <p className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">
                 Densité
               </p>
               <SegmentedControl
@@ -243,13 +239,13 @@ export function CompaniesSectionConfig() {
             </div>
 
             <div>
-              <p className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">
                 Lignes par page
               </p>
               <SegmentedControl
                 value={String(prefs.pageSize)}
                 onChange={(v) => update({ pageSize: Number(v) })}
-                options={PAGE_SIZE_OPTIONS.map((n) => ({
+                options={COMPANY_PAGE_SIZE_OPTIONS.map((n) => ({
                   value: String(n),
                   label: String(n),
                 }))}
@@ -258,7 +254,7 @@ export function CompaniesSectionConfig() {
             </div>
 
             <div>
-              <p className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">
                 Vue par défaut
               </p>
               <SegmentedControl
@@ -274,15 +270,67 @@ export function CompaniesSectionConfig() {
         </SettingsCard>
       </PanelGroup>
 
+      <PanelGroup label="Colonnes visibles">
+        <RowsCard>
+          <Row title="Intention">
+            <Switch
+              checked={prefs.showIntent}
+              onCheckedChange={(v) => update({ showIntent: v })}
+              aria-label="Intention"
+            />
+          </Row>
+          <Row title="Effectif">
+            <Switch
+              checked={prefs.showEmployees}
+              onCheckedChange={(v) => update({ showEmployees: v })}
+              aria-label="Effectif"
+            />
+          </Row>
+          <Row title="Chiffre d'affaires">
+            <Switch
+              checked={prefs.showRevenue}
+              onCheckedChange={(v) => update({ showRevenue: v })}
+              aria-label="Chiffre d'affaires"
+            />
+          </Row>
+          <Row title="Contacts liés">
+            <Switch
+              checked={prefs.showContacts}
+              onCheckedChange={(v) => update({ showContacts: v })}
+              aria-label="Contacts liés"
+            />
+          </Row>
+        </RowsCard>
+      </PanelGroup>
+
+      <PanelGroup label="Affichage avancé">
+        <RowsCard>
+          <Row title="Masquer les suggestions d'entreprises">
+            <Switch
+              checked={prefs.hideKnownCompanies}
+              onCheckedChange={(v) => update({ hideKnownCompanies: v })}
+              aria-label="Masquer les suggestions d'entreprises"
+            />
+          </Row>
+          <Row title="Encadrer chaque tableau">
+            <Switch
+              checked={prefs.tablesInOwnContainer}
+              onCheckedChange={(v) => update({ tablesInOwnContainer: v })}
+              aria-label="Encadrer chaque tableau"
+            />
+          </Row>
+        </RowsCard>
+      </PanelGroup>
+
       <PanelGroup label="Filtres">
         <SettingsCard
           title="Intention par défaut"
         >
           <SegmentedControl
-            value={prefs.defaultIntent}
-            onChange={(v) => update({ defaultIntent: v })}
+            value={prefs.intent}
+            onChange={(v) => update({ intent: v })}
             options={[
-              { value: "all", label: "Toutes" },
+              { value: "Tous", label: "Toutes" },
               { value: "hot", label: "Chaudes", icon: Flame },
               { value: "warm", label: "Tièdes", icon: Sun },
               { value: "cold", label: "Froides", icon: Snowflake },
@@ -296,85 +344,7 @@ export function CompaniesSectionConfig() {
 }
 
 export function DashboardSectionConfig() {
-  const [prefs, setPrefs] = useState<DashboardSectionPrefs>(() => readDashboardPrefs());
-  const update = (patch: Partial<DashboardSectionPrefs>) => {
-    setPrefs((prev) => {
-      const next = { ...prev, ...patch };
-      writeDashboardPrefs(next);
-      return next;
-    });
-  };
-
-  return (
-    <div className="space-y-6">
-      <PanelGroup label="Blocs visibles">
-        <RowsCard>
-          <Row title="Pipeline rapide" description="Répartition des prospects par étape.">
-            <Switch
-              checked={prefs.showPipeline}
-              onCheckedChange={(v) => update({ showPipeline: v })}
-              aria-label="Afficher le pipeline"
-            />
-          </Row>
-          <Row title="Priorités du jour" description="Prospects à haut score à contacter.">
-            <Switch
-              checked={prefs.showPriorities}
-              onCheckedChange={(v) => update({ showPriorities: v })}
-              aria-label="Afficher les priorités"
-            />
-          </Row>
-          <Row title="Signaux chauds" description="Regroupement des signaux détectés.">
-            <Switch
-              checked={prefs.showSignals}
-              onCheckedChange={(v) => update({ showSignals: v })}
-              aria-label="Afficher les signaux chauds"
-            />
-          </Row>
-          <Row title="Derniers enrichis" description="Grid des 5 dernières fiches enrichies.">
-            <Switch
-              checked={prefs.showRecent}
-              onCheckedChange={(v) => update({ showRecent: v })}
-              aria-label="Afficher les derniers enrichis"
-            />
-          </Row>
-          <Row title="Tâches du jour" description="Actions à réaliser aujourd'hui.">
-            <Switch
-              checked={prefs.showTasks}
-              onCheckedChange={(v) => update({ showTasks: v })}
-              aria-label="Afficher les tâches"
-            />
-          </Row>
-          <Row title="Rendez-vous du jour" description="Meetings planifiés aujourd'hui.">
-            <Switch
-              checked={prefs.showMeetings}
-              onCheckedChange={(v) => update({ showMeetings: v })}
-              aria-label="Afficher les rendez-vous"
-            />
-          </Row>
-          <Row
-            title="Décideurs connus"
-            description="Section suggestions (masquée si ≥ 20 prospects)."
-          >
-            <Switch
-              checked={prefs.showKnown}
-              onCheckedChange={(v) => update({ showKnown: v })}
-              aria-label="Afficher les décideurs connus"
-            />
-          </Row>
-        </RowsCard>
-      </PanelGroup>
-
-      <div className="rounded-xl border border-primary/20 bg-primary/[0.04] p-3 text-[11px] text-muted-foreground">
-        <p className="inline-flex items-start gap-1.5">
-          <Sparkles className="mt-px size-3.5 shrink-0 text-primary" />
-          <span>
-            Ces réglages contrôlent uniquement quels <b>blocs</b> apparaissent sur le dashboard.
-            Chaque bloc reste cliquable et vous amène vers les fiches correspondantes.
-          </span>
-        </p>
-      </div>
-    </div>
-  );
+  return <SectionsCustomizer />;
 }
 
 export function SectionConfigDispatcher({ section }: { section: string }) {

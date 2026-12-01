@@ -13,7 +13,6 @@ import {
   Plus,
   RefreshCw,
   ShieldAlert,
-  CheckCircle2,
   ShieldCheck,
   Trash2,
 } from "@/components/icons";
@@ -43,7 +42,7 @@ const dateFmt = new Intl.DateTimeFormat("fr-FR", {
   year: "numeric",
 });
 
-function formatDate(ts?: number | null) {
+function formatDate(ts?: number) {
   return ts ? dateFmt.format(ts) : null;
 }
 
@@ -100,7 +99,7 @@ function StatusBadge({ status }: { status: "active" | "paused" }) {
   return (
     <span
       className={cn(
-        "rounded-full px-2 py-0.5 text-[9px] font-medium",
+        "rounded-full px-2 py-0.5 text-[11px] font-medium",
         status === "active" ? "bg-success/10 text-success" : "bg-warning/15 text-warning",
       )}
     >
@@ -112,15 +111,11 @@ function StatusBadge({ status }: { status: "active" | "paused" }) {
 function KeyCard({
   apiKey,
   onTogglePause,
-  onTest,
-  testing,
   onReplace,
   onRevoke,
 }: {
   apiKey: StoredApiKey;
   onTogglePause: () => void;
-  onTest: () => void;
-  testing: boolean;
   onReplace: () => void;
   onRevoke: () => void;
 }) {
@@ -128,13 +123,12 @@ function KeyCard({
   const unlocked = brandsForProvider(apiKey.provider);
   const added = formatDate(apiKey.createdAt);
   const lastUsed = formatDate(apiKey.lastUsedAt);
-  const verified = formatDate(apiKey.lastVerifiedAt);
 
   return (
     <li
       className={cn(
         glassCard,
-        "flex flex-col gap-3 p-3.5 transition-colors hover:border-primary/25 sm:flex-row sm:items-center",
+        "flex flex-col gap-3 p-3.5 transition-colors sm:flex-row sm:items-center",
         status === "paused" && "opacity-80",
       )}
     >
@@ -147,22 +141,18 @@ function KeyCard({
             <p className="truncate text-sm font-medium">{keyTitle(apiKey)}</p>
             <StatusBadge status={status} />
           </div>
-          <p className="mt-0.5 font-mono text-[10.5px] text-muted-foreground">
+          <p className="mt-0.5 font-mono text-xs text-muted-foreground">
             {getProviderLabel(apiKey.provider)} · •••• {keyLast4(apiKey)}
           </p>
-          <p className="mt-1 text-[10.5px] leading-snug text-muted-foreground">
+          <p className="mt-1 text-xs leading-snug text-muted-foreground">
             Débloque {unlocked.map((b) => b.name).join(", ")}
             {added && <> · Ajoutée le {added}</>}
-            {verified && <> · Vérifiée le {verified}</>}
             {lastUsed && <> · Utilisée le {lastUsed}</>}
           </p>
         </div>
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-1 sm:justify-end">
-        <Button variant="ghost" size="sm" onClick={onTest} disabled={testing}>
-          <CheckCircle2 /> {testing ? "Test…" : "Tester"}
-        </Button>
         <Button variant="ghost" size="sm" onClick={onTogglePause}>
           {status === "paused" ? <Play /> : <Pause />}
           {status === "paused" ? "Réactiver" : "Mettre en pause"}
@@ -189,13 +179,9 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
     revokedKeys,
     activeCount,
     pausedCount,
-    loaded,
-    loadError,
-    encryptionReady,
     addKey,
     replaceKey,
     setStatus,
-    testKey,
     revokeKey,
     revokeAll,
     forgetKey,
@@ -207,83 +193,48 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
   const [toRevoke, setToRevoke] = useState<StoredApiKey | null>(null);
   const [revokeAllOpen, setRevokeAllOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [testingId, setTestingId] = useState<string | null>(null);
-
-  const fail = (error: unknown) =>
-    toast.error(
-      error instanceof Error && error.message ? error.message : "Une erreur est survenue.",
-    );
 
   const isEmpty = liveKeys.length === 0;
   const liveProviders = Array.from(new Set(liveKeys.map((k) => k.provider)));
 
-  // Les erreurs d'ajout/remplacement remontent dans la fenêtre (ApiKeyDialog).
-  const handleAdd = async (v: ApiKeyDialogSubmit) => {
-    const { warning } = await addKey(v);
-    toast.success(`Clé ${getProviderLabel(v.provider)} vérifiée et enregistrée`, {
-      description: warning,
-    });
+  const handleAdd = (v: ApiKeyDialogSubmit) => {
+    addKey(v);
+    toast.success(`Clé ${getProviderLabel(v.provider)} ajoutée`);
   };
 
-  const handleReplace = async (v: ApiKeyDialogSubmit) => {
+  const handleReplace = (v: ApiKeyDialogSubmit) => {
     if (!toReplace) return;
-    const { warning } = await replaceKey(toReplace.id, { apiKey: v.apiKey, label: v.label });
+    replaceKey(toReplace.id, { apiKey: v.apiKey, label: v.label });
     toast.success("Clé remplacée", {
-      description: warning ?? "Pensez à supprimer l'ancienne clé dans la console du fournisseur.",
+      description: "Pensez à supprimer l'ancienne clé dans la console du fournisseur.",
     });
   };
 
-  const handleTest = async (k: StoredApiKey) => {
-    setTestingId(k.id);
-    try {
-      const { warning } = await testKey(k.id);
-      toast.success(`Connexion à ${getProviderLabel(k.provider)} réussie`, {
-        description: warning,
-      });
-    } catch (error) {
-      fail(error);
-    } finally {
-      setTestingId(null);
-    }
-  };
-
-  const handleTogglePause = async (k: StoredApiKey) => {
+  const handleTogglePause = (k: StoredApiKey) => {
     const next = getKeyStatus(k) === "paused" ? "active" : "paused";
-    try {
-      await setStatus(k.id, next);
-      toast.success(next === "paused" ? "Clé mise en pause" : "Clé réactivée");
-    } catch (error) {
-      fail(error);
-    }
+    setStatus(k.id, next);
+    toast.success(next === "paused" ? "Clé mise en pause" : "Clé réactivée");
   };
 
-  const confirmRevoke = async () => {
+  const confirmRevoke = () => {
     if (!toRevoke) return;
     const provider = toRevoke.provider;
+    revokeKey(toRevoke.id);
     setToRevoke(null);
-    try {
-      await revokeKey(toRevoke.id);
-      toast.success(`Clé ${getProviderLabel(provider)} révoquée`, {
-        description: "Supprimez-la aussi côté fournisseur pour l'invalider complètement.",
-        action: { label: "Ouvrir la console", onClick: () => openConsole(provider) },
-      });
-    } catch (error) {
-      fail(error);
-    }
+    toast.success(`Clé ${getProviderLabel(provider)} révoquée`, {
+      description: "Supprimez-la aussi côté fournisseur pour l'invalider complètement.",
+      action: { label: "Ouvrir la console", onClick: () => openConsole(provider) },
+    });
   };
 
-  const confirmRevokeAll = async () => {
+  const confirmRevokeAll = () => {
+    revokeAll();
     setRevokeAllOpen(false);
-    try {
-      await revokeAll();
-      toast.success("Toutes les clés ont été révoquées");
-    } catch (error) {
-      fail(error);
-    }
+    toast.success("Toutes les clés ont été révoquées");
   };
 
   const revokeDescription = toRevoke
-    ? `La clé « ${keyTitle(toRevoke)} » (${getProviderLabel(toRevoke.provider)} •••• ${keyLast4(toRevoke)}) sera définitivement effacée de nos serveurs. ${brandsForProvider(
+    ? `La clé « ${keyTitle(toRevoke)} » (${getProviderLabel(toRevoke.provider)} •••• ${keyLast4(toRevoke)}) sera effacée de ce navigateur. ${brandsForProvider(
         toRevoke.provider,
       )
         .map((b) => b.name)
@@ -308,7 +259,10 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
 
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
-              <PanelIntro icon={KeyRound} title="Mes clés API" />
+              <PanelIntro
+                title="Mes clés API"
+                description="Vos clés restent chiffrées. Vous pouvez les mettre en pause ou les révoquer à tout moment."
+              />
             </div>
             {!isEmpty && (
               <Button size="sm" onClick={() => setAddOpen(true)}>
@@ -318,24 +272,8 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
           </div>
         </div>
 
-        {(loadError || !encryptionReady) && (
-          <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-warning">
-            <ShieldAlert className="mt-0.5 size-3.5 shrink-0" />
-            <span>
-              {loadError ??
-                "L'enregistrement des clés API n'est pas encore activé sur ce serveur. Réessayez plus tard."}
-            </span>
-          </div>
-        )}
-
         {isEmpty ? (
-          !loaded ? (
-            <p className="py-10 text-center text-xs text-muted-foreground">
-              Chargement de vos clés…
-            </p>
-          ) : (
-            <EmptyState onAdd={() => setAddOpen(true)} />
-          )
+          <EmptyState onAdd={() => setAddOpen(true)} />
         ) : (
           <>
             <div className="grid grid-cols-3 gap-2.5">
@@ -346,7 +284,7 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
               ].map((s) => (
                 <div key={s.label} className={cn(glassCard, "px-3.5 py-3")}>
                   <p className={cn("text-xl font-semibold tabular-nums", s.tone)}>{s.value}</p>
-                  <p className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                  <p className="mt-0.5 text-xs font-medium text-muted-foreground">
                     {s.label}
                   </p>
                 </div>
@@ -355,7 +293,7 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
 
             <section className="space-y-3">
               <div className="border-b border-border/50 pb-2">
-                <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em]">
+                <h3 className="text-[11px] font-semibold">
                   Clés enregistrées
                 </h3>
               </div>
@@ -364,9 +302,7 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
                   <KeyCard
                     key={k.id}
                     apiKey={k}
-                    onTogglePause={() => void handleTogglePause(k)}
-                    onTest={() => void handleTest(k)}
-                    testing={testingId === k.id}
+                    onTogglePause={() => handleTogglePause(k)}
                     onReplace={() => setToReplace(k)}
                     onRevoke={() => setToRevoke(k)}
                   />
@@ -376,7 +312,7 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
 
             <section className="space-y-3">
               <div className="border-b border-border/50 pb-2">
-                <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em]">
+                <h3 className="text-[11px] font-semibold">
                   Révocation & sécurité
                 </h3>
               </div>
@@ -384,10 +320,9 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
                 <div className="flex items-start gap-2.5">
                   <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    Vos clés sont chiffrées sur nos serveurs et ne sont jamais renvoyées au
-                    navigateur. <b className="font-medium text-foreground">Révoquer</b> efface
-                    immédiatement la clé chiffrée. Pour qu'elle soit aussi invalidée chez le
-                    fournisseur, supprimez-la dans sa console :
+                    <b className="font-medium text-foreground">Révoquer</b> efface immédiatement la
+                    clé de ce navigateur. Pour qu'elle soit aussi invalidée chez le fournisseur,
+                    supprimez-la dans sa console :
                   </p>
                 </div>
 
@@ -398,7 +333,7 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
                         href={PROVIDER_CONSOLES[p].url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background/80 px-2.5 py-1.5 text-[11px] font-medium transition-colors hover:border-primary/40 hover:text-primary"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background/80 px-2.5 py-1.5 text-[11px] font-medium transition-colors hover:text-primary"
                       >
                         <ProviderLogo provider={p} size={14} />
                         {PROVIDER_CONSOLES[p].label}
@@ -435,10 +370,10 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
               aria-expanded={historyOpen}
               className="flex w-full items-center justify-between gap-2 border-b border-border/50 pb-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em]">
+              <span className="inline-flex items-center gap-2 text-[11px] font-semibold">
                 <History className="size-3.5 text-muted-foreground" />
                 Historique des révocations
-                <span className="rounded-full bg-surface px-1.5 py-0.5 text-[9px] font-medium normal-case tracking-normal text-muted-foreground">
+                <span className="rounded-full bg-surface px-1.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-muted-foreground">
                   {revokedKeys.length}
                 </span>
               </span>
@@ -460,7 +395,7 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{keyTitle(k)}</p>
-                        <p className="mt-0.5 font-mono text-[10.5px] text-muted-foreground">
+                        <p className="mt-0.5 font-mono text-xs text-muted-foreground">
                           •••• {keyLast4(k)}
                           {formatDate(k.revokedAt) && <> · Révoquée le {formatDate(k.revokedAt)}</>}
                         </p>
@@ -469,9 +404,8 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
                         variant="ghost"
                         size="sm"
                         onClick={() => {
-                          forgetKey(k.id)
-                            .then(() => toast.success("Retirée de l'historique"))
-                            .catch(fail);
+                          forgetKey(k.id);
+                          toast.success("Retirée de l'historique");
                         }}
                       >
                         Retirer
@@ -485,12 +419,9 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
                     size="sm"
                     className="text-muted-foreground"
                     onClick={() => {
-                      clearHistory()
-                        .then(() => {
-                          setHistoryOpen(false);
-                          toast.success("Historique vidé");
-                        })
-                        .catch(fail);
+                      clearHistory();
+                      setHistoryOpen(false);
+                      toast.success("Historique vidé");
                     }}
                   >
                     Vider l'historique
@@ -526,7 +457,7 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
       <ConfirmDialog
         open={!!toRevoke}
         onOpenChange={(v) => !v && setToRevoke(null)}
-        onConfirm={() => void confirmRevoke()}
+        onConfirm={confirmRevoke}
         title={`Révoquer la clé ${toRevoke ? getProviderLabel(toRevoke.provider) : ""} ?`}
         description={revokeDescription}
         confirmLabel="Révoquer"
@@ -537,9 +468,9 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
       <ConfirmDialog
         open={revokeAllOpen}
         onOpenChange={setRevokeAllOpen}
-        onConfirm={() => void confirmRevokeAll()}
+        onConfirm={confirmRevokeAll}
         title="Révoquer toutes les clés ?"
-        description="Toutes vos clés API seront effacées de nos serveurs et l'assistant repassera sur les modèles inclus. Pensez à les supprimer aussi dans les consoles des fournisseurs."
+        description="Toutes vos clés API seront effacées de ce navigateur et l'assistant repassera sur les modèles inclus. Pensez à les supprimer aussi dans les consoles des fournisseurs."
         confirmLabel="Tout révoquer"
         cancelLabel="Annuler"
         variant="destructive"

@@ -59,12 +59,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const stored = readStored();
     setModeState(stored);
-    // Thème changé ailleurs (autre onglet, ou préférences du compte chargées).
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === null || e.key === STORAGE_KEY) setModeState(readStored());
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   useEffect(() => {

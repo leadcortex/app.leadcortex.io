@@ -1,36 +1,20 @@
 // frontend/hooks/use-api-keys.ts
-//
-// Clés API des fournisseurs IA de l'utilisateur. Les clés sont vérifiées,
-// chiffrées et enregistrées côté serveur ; le navigateur ne garde qu'une liste
-// masquée (fournisseur, nom, 4 derniers caractères, statut).
-//
-// L'état est partagé entre tous les composants (une seule requête réseau) et
-// rechargé après chaque modification.
 
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
-
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  addApiKey,
-  clearRevokedApiKeys,
-  forgetApiKey,
-  listApiKeys,
-  replaceApiKey,
-  revokeAllApiKeys,
-  revokeApiKey,
-  setApiKeyStatus,
-  testApiKey,
-  type ApiKeyDto,
-  type ApiKeyMutationResult,
-} from "@server/ai/api-keys.functions";
-import {
-  clearLegacyApiKeys,
+  API_KEYS_STORAGE_KEY,
   getKeyStatus,
   isKeyUsable,
-  loadLegacyApiKeys,
+  loadApiKeys,
+  saveApiKeys,
   usableProviders,
+  type ApiKeyStatus,
   type ApiProvider,
   type StoredApiKey,
 } from "@/components/ai-assistant/model-selector-types";
+
+const KEYS_CHANGED_EVENT = "lc:api-keys-changed";
+const MAX_REVOKED_HISTORY = 10;
 
 export type NewApiKeyInput = {
   provider: ApiProvider;
@@ -38,168 +22,121 @@ export type NewApiKeyInput = {
   label?: string;
 };
 
-type State = {
-  keys: StoredApiKey[];
-  loaded: boolean;
-  loading: boolean;
-  encryptionReady: boolean;
-  error: string | null;
-};
-
-let state: State = {
-  keys: [],
-  loaded: false,
-  loading: false,
-  encryptionReady: true,
-  error: null,
-};
-const listeners = new Set<() => void>();
-let inflight: Promise<void> | null = null;
-let legacyMigrated = false;
-
-const SERVER_SNAPSHOT: State = state;
-
-function setState(patch: Partial<State>) {
-  state = { ...state, ...patch };
-  listeners.forEach((l) => l());
+function makeId() {
+  return `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+function revokeOne(k: StoredApiKey): StoredApiKey {
+  if (getKeyStatus(k) === "revoked") return k;
+  return {
+    ...k,
+    apiKey: "",
+    status: "revoked",
+    revokedAt: Date.now(),
+    hint: k.apiKey.slice(-4) || k.hint,
+  };
 }
 
-function toStored(dto: ApiKeyDto): StoredApiKey {
-  return { ...dto, label: dto.label ?? undefined };
-}
-
-export function errorMessage(error: unknown, fallback = "Une erreur est survenue."): string {
-  if (error instanceof Error && error.message) {
-    // Les erreurs de validation zod arrivent sous forme de JSON : on garde le
-    // premier message lisible.
-    try {
-      const parsed = JSON.parse(error.message) as { message?: string }[];
-      if (Array.isArray(parsed) && parsed[0]?.message) return parsed[0].message;
-    } catch {
-      // Message simple, pas du JSON.
-    }
-    return error.message;
-  }
-  return fallback;
-}
-
-/**
- * Anciennes versions : les clés étaient gardées en clair dans le navigateur.
- * On les envoie au serveur (vérifiées puis chiffrées) et on les efface du
- * navigateur, qu'elles soient acceptées ou non.
- */
-async function migrateLegacyKeys(): Promise<string[]> {
-  if (legacyMigrated) return [];
-  legacyMigrated = true;
-  const legacy = loadLegacyApiKeys();
-  if (legacy.length === 0) return [];
-  const rejected: string[] = [];
-  for (const key of legacy.slice(0, 20)) {
-    try {
-      const result = await addApiKey({
-        data: { provider: key.provider, apiKey: key.apiKey, label: key.label },
-      });
-      if (!result.ok) rejected.push(key.provider);
-    } catch {
-      rejected.push(key.provider);
-    }
-  }
-  clearLegacyApiKeys();
-  return rejected;
-}
-
-export function refreshApiKeys(): Promise<void> {
-  if (inflight) return inflight;
-  setState({ loading: true });
-  inflight = (async () => {
-    try {
-      const snapshot = await listApiKeys();
-      setState({
-        keys: snapshot.keys.map(toStored),
-        encryptionReady: snapshot.encryptionReady,
-        loaded: true,
-        error: null,
-      });
-      if (snapshot.encryptionReady && loadLegacyApiKeys().length > 0) {
-        const rejected = await migrateLegacyKeys();
-        const after = await listApiKeys();
-        setState({ keys: after.keys.map(toStored) });
-        if (rejected.length > 0) {
-          const { toast } = await import("sonner");
-          toast.warning("Certaines anciennes clés n'ont pas été reprises", {
-            description:
-              "Elles ont été refusées par le fournisseur et retirées de ce navigateur. Ajoutez-les à nouveau si besoin.",
-          });
-        }
-      }
-    } catch (error) {
-      setState({ loaded: true, error: errorMessage(error, "Impossible de charger vos clés.") });
-    } finally {
-      inflight = null;
-      setState({ loading: false });
-    }
-  })();
-  return inflight;
-}
-
-async function run(action: () => Promise<ApiKeyMutationResult>): Promise<{ warning?: string }> {
-  let result: ApiKeyMutationResult;
-  try {
-    result = await action();
-  } catch (error) {
-    throw new Error(errorMessage(error));
-  }
-  await refreshApiKeys();
-  if (!result.ok) throw new Error(result.error);
-  return { warning: result.warning };
+function trimHistory(list: StoredApiKey[]): StoredApiKey[] {
+  const revoked = list
+    .filter((k) => getKeyStatus(k) === "revoked")
+    .sort((a, b) => (b.revokedAt ?? 0) - (a.revokedAt ?? 0));
+  const keep = new Set(revoked.slice(0, MAX_REVOKED_HISTORY).map((k) => k.id));
+  return list.filter((k) => getKeyStatus(k) !== "revoked" || keep.has(k.id));
 }
 
 export function useApiKeys() {
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    () => state,
-    () => SERVER_SNAPSHOT,
-  );
+  const [keys, setKeys] = useState<StoredApiKey[]>(() => loadApiKeys());
 
   useEffect(() => {
-    if (!state.loaded && !inflight) void refreshApiKeys();
+    const refresh = () => setKeys(loadApiKeys());
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === API_KEYS_STORAGE_KEY) refresh();
+    };
+    window.addEventListener(KEYS_CHANGED_EVENT, refresh);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(KEYS_CHANGED_EVENT, refresh);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
+  const commit = useCallback((updater: (current: StoredApiKey[]) => StoredApiKey[]) => {
+    const next = updater(loadApiKeys());
+    saveApiKeys(next);
+    setKeys(next);
+    window.dispatchEvent(new Event(KEYS_CHANGED_EVENT));
   }, []);
 
   const addKey = useCallback(
-    (input: NewApiKeyInput) =>
-      run(() =>
-        addApiKey({
-          data: { provider: input.provider, apiKey: input.apiKey.trim(), label: input.label },
-        }),
-      ),
-    [],
+    (input: NewApiKeyInput) => {
+      commit((cur) => [
+        ...cur,
+        {
+          id: makeId(),
+          provider: input.provider,
+          apiKey: input.apiKey.trim(),
+          label: input.label?.trim() || undefined,
+          status: "active",
+          createdAt: Date.now(),
+        },
+      ]);
+    },
+    [commit],
   );
 
   const replaceKey = useCallback(
-    (id: string, input: { apiKey: string; label?: string }) =>
-      run(() => replaceApiKey({ data: { id, apiKey: input.apiKey.trim(), label: input.label } })),
-    [],
+    (id: string, input: { apiKey: string; label?: string }) => {
+      commit((cur) =>
+        cur.map((k) =>
+          k.id === id
+            ? {
+                ...k,
+                apiKey: input.apiKey.trim(),
+                label: input.label?.trim() || undefined,
+                status: "active" as ApiKeyStatus,
+                createdAt: Date.now(),
+                lastUsedAt: undefined,
+                revokedAt: undefined,
+                hint: undefined,
+              }
+            : k,
+        ),
+      );
+    },
+    [commit],
   );
 
   const setStatus = useCallback(
-    (id: string, status: "active" | "paused") =>
-      run(() => setApiKeyStatus({ data: { id, status } })),
-    [],
+    (id: string, status: Exclude<ApiKeyStatus, "revoked">) => {
+      commit((cur) => cur.map((k) => (k.id === id ? { ...k, status } : k)));
+    },
+    [commit],
   );
 
-  const testKey = useCallback((id: string) => run(() => testApiKey({ data: { id } })), []);
-  const revokeKey = useCallback((id: string) => run(() => revokeApiKey({ data: { id } })), []);
-  const revokeAll = useCallback(() => run(() => revokeAllApiKeys()), []);
-  const forgetKey = useCallback((id: string) => run(() => forgetApiKey({ data: { id } })), []);
-  const clearHistory = useCallback(() => run(() => clearRevokedApiKeys()), []);
+  const revokeKey = useCallback(
+    (id: string) => {
+      commit((cur) => trimHistory(cur.map((k) => (k.id === id ? revokeOne(k) : k))));
+    },
+    [commit],
+  );
+
+  const revokeAll = useCallback(() => {
+    commit((cur) => trimHistory(cur.map(revokeOne)));
+  }, [commit]);
+
+  const forgetKey = useCallback(
+    (id: string) => {
+      commit((cur) => cur.filter((k) => k.id !== id));
+    },
+    [commit],
+  );
+
+  const clearHistory = useCallback(() => {
+    commit((cur) => cur.filter((k) => getKeyStatus(k) !== "revoked"));
+  }, [commit]);
 
   const derived = useMemo(() => {
-    const keys = snapshot.keys;
     const live = keys.filter((k) => getKeyStatus(k) !== "revoked");
     const revoked = keys
       .filter((k) => getKeyStatus(k) === "revoked")
@@ -211,25 +148,19 @@ export function useApiKeys() {
       pausedCount: live.filter((k) => getKeyStatus(k) === "paused").length,
       providers: usableProviders(keys),
     };
-  }, [snapshot.keys]);
+  }, [keys]);
 
   return {
-    keys: snapshot.keys,
-    loaded: snapshot.loaded,
-    loading: snapshot.loading,
-    loadError: snapshot.error,
-    encryptionReady: snapshot.encryptionReady,
+    keys,
     liveKeys: derived.live,
     revokedKeys: derived.revoked,
     activeCount: derived.activeCount,
     pausedCount: derived.pausedCount,
     usableProviders: derived.providers,
     hasUsableKey: derived.activeCount > 0,
-    refresh: refreshApiKeys,
     addKey,
     replaceKey,
     setStatus,
-    testKey,
     revokeKey,
     revokeAll,
     forgetKey,

@@ -1,24 +1,19 @@
 // frontend/components/settings/panels/TimePanel.tsx
 
-import { useUserSetting } from "@/lib/settings/user-setting";
+import { useState } from "react";
 import { Clock } from "@/components/icons";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/core/utils";
 import { PanelIntro, PanelGroup, SettingsCard, RowsCard, Row } from "./primitives";
 
-const RESPONSE_DEFAULTS = { length: "concise", examples: true, summary: false };
-
 export function TimePanel() {
-  const [settings, setSettings] = useUserSetting("responses", RESPONSE_DEFAULTS);
-  const { length } = settings;
-  const setLength = (value: string) => setSettings((cur) => ({ ...cur, length: value }));
+  const [length, setLength] = useState("concise");
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 md:space-y-12">
       <PanelIntro
-        icon={Clock}
         title="Temps et concision"
-        description="Définissez la longueur et le niveau de détail des réponses générées."
+        description="Longueur et niveau de détail des réponses."
       />
 
       <PanelGroup label="Longueur des réponses">
@@ -37,10 +32,10 @@ export function TimePanel() {
                   onClick={() => setLength(opt.value)}
                   aria-pressed={active}
                   className={cn(
-                    "rounded-xl border p-3 text-center text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "rounded-xl border p-3 text-center text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     active
                       ? "border-primary bg-primary/5 font-medium text-primary"
-                      : "border-border hover:border-primary/30 hover:bg-surface/50",
+                      : "border-border hover:bg-surface/50",
                   )}
                 >
                   {opt.label}
@@ -57,21 +52,13 @@ export function TimePanel() {
             title="Inclure des exemples"
             description="Ajouter des illustrations concrètes dans les réponses."
           >
-            <Switch
-              checked={settings.examples}
-              onCheckedChange={(v) => setSettings((cur) => ({ ...cur, examples: v }))}
-              aria-label="Inclure des exemples"
-            />
+            <Switch defaultChecked aria-label="Inclure des exemples" />
           </Row>
           <Row
             title="Résumer en fin de message"
             description="Ajouter un TL;DR à la fin des réponses longues."
           >
-            <Switch
-              checked={settings.summary}
-              onCheckedChange={(v) => setSettings((cur) => ({ ...cur, summary: v }))}
-              aria-label="Résumer en fin de message"
-            />
+            <Switch aria-label="Résumer en fin de message" />
           </Row>
         </RowsCard>
       </PanelGroup>

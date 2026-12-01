@@ -26,15 +26,50 @@
     {
       "idx": 3,
       "version": "7",
-      "when": 1795957393608,
-      "tag": "0003_add_crm_records",
+      "when": 1795875508918,
+      "tag": "0003_securite_roles_rls",
       "breakpoints": true
     },
     {
       "idx": 4,
       "version": "7",
-      "when": 1796011297534,
-      "tag": "0004_add_user_settings_and_api_keys",
+      "when": 1795881475049,
+      "tag": "0004_odd_darkhawk",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795895062470,
+      "tag": "0005_amusing_dagger",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795895069490,
+      "tag": "0006_arrivee_droits_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795899479725,
+      "tag": "0007_prospects_lead_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795900405475,
+      "tag": "0008_add_companies",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795900409131,
+      "tag": "0009_companies_droits_rls",
       "breakpoints": true
     }
   ]

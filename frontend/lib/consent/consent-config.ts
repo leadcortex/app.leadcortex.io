@@ -45,18 +45,6 @@ export type CookieInventoryItem = {
 
 export const NECESSARY_INVENTORY: CookieInventoryItem[] = [
   {
-    name: "lc_session",
-    kind: "cookie",
-    purpose: "Maintient votre session connectée (cookie HttpOnly, inaccessible aux scripts).",
-    duration: "30 jours maximum, ou jusqu'à la déconnexion",
-  },
-  {
-    name: "lc_google_oauth_tx",
-    kind: "cookie",
-    purpose: "Sécurise la connexion avec Google (protection contre la falsification de requête).",
-    duration: "10 minutes",
-  },
-  {
     name: "better-auth.*",
     kind: "cookie",
     purpose: "Cookies techniques du module d'authentification (session et connexion Google).",

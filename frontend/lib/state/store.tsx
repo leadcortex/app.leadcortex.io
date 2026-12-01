@@ -316,33 +316,12 @@ type Actions = {
   setLeads: (leads: Lead[]) => void;
   setCompanies: (companies: Company[]) => void;
 
-  replaceCrmCollections: (collections: CrmCollections) => void;
-  setCrmSyncMode: (mode: CrmSyncMode) => void;
-
   pushUndo: (entry: UndoEntry) => void;
   undoLastAction: () => void;
   clearUndo: () => void;
 };
 
-export type CrmCollections = {
-  leads: Lead[];
-  companies: Company[];
-  deals: Deal[];
-  tasks: Task[];
-  sequences: Sequence[];
-};
-
-/**
- * idle    : pas encore chargé depuis le serveur
- * loading : chargement en cours
- * server  : les données CRM viennent de la base et y sont synchronisées
- * local   : le serveur est injoignable, on reste sur le stockage du navigateur
- */
-export type CrmSyncMode = "idle" | "loading" | "server" | "local";
-
-const CRM_COLLECTION_KEYS = ["leads", "companies", "deals", "tasks", "sequences"] as const;
-
-type Runtime = { hydrated: boolean; crmSyncMode: CrmSyncMode };
+type Runtime = { hydrated: boolean };
 
 const STORAGE_KEY = "leadcortex-state-v1";
 const CURRENT_VERSION = 3;
@@ -389,10 +368,7 @@ function findCompanyByName(companies: Company[], name: string): Company | undefi
 }
 
 function uniqueId(prefix: string): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `${prefix}${crypto.randomUUID()}`;
-  }
-  return `${prefix}${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  return `${prefix}${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 function buildCompanyFromLead(lead: Lead): Company {
@@ -430,7 +406,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(initialState);
   const [hydrated, setHydrated] = useState(false);
   const [undoEntry, setUndoEntry] = useState<UndoEntry | null>(null);
-  const [crmSyncMode, setCrmSyncModeState] = useState<CrmSyncMode>("idle");
 
   useEffect(() => {
     try {
@@ -488,15 +463,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     if (!hydrated) return;
     try {
       const { user: _user, ...persistedState } = state;
-      // Quand la base est la source de vérité, les données CRM ne sont plus
-      // copiées dans le navigateur (ordinateurs partagés, fuite entre comptes).
-      if (crmSyncMode === "server" || crmSyncMode === "loading") {
-        for (const key of CRM_COLLECTION_KEYS) delete (persistedState as Partial<State>)[key];
-      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(persistedState));
     } catch {
     }
-  }, [state, hydrated, crmSyncMode]);
+  }, [state, hydrated]);
 
   useEffect(() => {
     if (!undoEntry) return;
@@ -521,20 +491,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const clearUser = useCallback(() => {
     setState((s) => ({ ...s, user: initialState.user }));
-    setCrmSyncModeState((mode) => {
-      if (mode === "server") {
-        setState((s) => ({ ...s, leads: [], companies: [], deals: [], tasks: [], sequences: [] }));
-        return "idle";
-      }
-      return mode;
-    });
   }, []);
-
-  const replaceCrmCollections = useCallback((collections: CrmCollections) => {
-    setState((s) => ({ ...s, ...collections }));
-  }, []);
-
-  const setCrmSyncMode = useCallback((mode: CrmSyncMode) => setCrmSyncModeState(mode), []);
 
   const addActivity = useCallback((label: string, detail: string) => {
     setState((s) => ({
@@ -600,7 +557,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
               : t,
           ),
         ),
-      addTask: (t) => update("tasks", (ts) => [{ id: uniqueId("t"), done: false, ...t }, ...ts]),
+      addTask: (t) => update("tasks", (ts) => [{ id: `t${Date.now()}`, done: false, ...t }, ...ts]),
       updateTask: (id, patch) =>
         update("tasks", (ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t))),
       toggleSubtask: (taskId, subtaskId) =>
@@ -760,7 +717,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
       addSequence: (input) => {
         const newSequence: Sequence = {
-          id: uniqueId("seq"),
+          id: `seq${Date.now()}`,
           name: input.name,
           steps: input.stepsDetail.length,
           leads: 0,
@@ -795,7 +752,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           return [
             {
               ...src,
-              id: uniqueId("seq"),
+              id: `seq${Date.now()}`,
               name: `${src.name} (copie)`,
               status: "draft" as const,
               leads: 0,
@@ -835,7 +792,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           }),
         );
       },
-      addDeal: (d) => update("deals", (ds) => [{ id: uniqueId("d"), ...d }, ...ds]),
+      addDeal: (d) => update("deals", (ds) => [{ id: `d${Date.now()}`, ...d }, ...ds]),
 
       markEmailRead: (id) =>
         update("emails", (es) => es.map((e) => (e.id === id ? { ...e, unread: false } : e))),
@@ -985,9 +942,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         }),
       deleteWorkflow: (id) => update("workflows", (ws) => ws.filter((w) => w.id !== id)),
       reset: () => {
-        // Réinitialise uniquement l'état du navigateur : la synchronisation est
-        // coupée avant, pour ne pas effacer les données enregistrées en base.
-        setCrmSyncModeState("idle");
         setState(initialState);
         setUndoEntry(null);
         try {
@@ -999,8 +953,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       setSyncStatus,
       setLeads: (leads) => setState((s) => ({ ...s, leads })),
       setCompanies: (companies) => setState((s) => ({ ...s, companies })),
-      replaceCrmCollections,
-      setCrmSyncMode,
 
       pushUndo,
       undoLastAction,
@@ -1013,8 +965,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       setSyncStatus,
       setUser,
       clearUser,
-      replaceCrmCollections,
-      setCrmSyncMode,
       pushUndo,
       undoLastAction,
       clearUndo,
@@ -1022,8 +972,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ ...state, ...actions, hydrated, crmSyncMode, lastUndo: undoEntry }),
-    [state, actions, hydrated, crmSyncMode, undoEntry],
+    () => ({ ...state, ...actions, hydrated, lastUndo: undoEntry }),
+    [state, actions, hydrated, undoEntry],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

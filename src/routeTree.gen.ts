@@ -14,14 +14,17 @@ import { Route as rootRouteImport } from './../frontend/routes/__root'
 import { Route as IndexRouteImport } from './../frontend/routes/index'
 import { Route as AppRouteImport } from './../frontend/routes/app'
 import { Route as DocsRouteImport } from './../frontend/routes/docs'
+import { Route as ForgotPasswordRouteImport } from './../frontend/routes/forgot-password'
 import { Route as LoginRouteImport } from './../frontend/routes/login'
 import { Route as ManifestRouteImport } from './../frontend/routes/manifest'
 import { Route as OnboardingRouteImport } from './../frontend/routes/onboarding'
 import { Route as PricingRouteImport } from './../frontend/routes/pricing'
 import { Route as ProductRouteImport } from './../frontend/routes/product'
+import { Route as ResetPasswordRouteImport } from './../frontend/routes/reset-password'
 import { Route as SecurityRouteImport } from './../frontend/routes/security'
 import { Route as SignupRouteImport } from './../frontend/routes/signup'
 import { Route as SupportRouteImport } from './../frontend/routes/support'
+import { Route as VerifyEmailRouteImport } from './../frontend/routes/verify-email'
 import { Route as ApiMeRouteImport } from './../frontend/routes/api/me'
 import { Route as AppIndexRouteImport } from './../frontend/routes/app/index'
 import { Route as AppAcademyRouteRouteImport } from './../frontend/routes/app/academy/route'
@@ -29,10 +32,7 @@ import { Route as AppCompaniesRouteRouteImport } from './../frontend/routes/app/
 import { Route as AppLeadexIaRouteRouteImport } from './../frontend/routes/app/leadex-ia/route'
 import { Route as AppPeopleRouteRouteImport } from './../frontend/routes/app/people/route'
 import { Route as AppSequencesRouteRouteImport } from './../frontend/routes/app/sequences/route'
-import { Route as AuthDevLoginRouteImport } from './../frontend/routes/auth.dev-login'
 import { Route as AuthGmailRouteImport } from './../frontend/routes/auth.gmail'
-import { Route as AuthGoogleRouteImport } from './../frontend/routes/auth.google'
-import { Route as AuthLogoutRouteImport } from './../frontend/routes/auth.logout'
 import { Route as DocsDemarrageRapideRouteImport } from './../frontend/routes/docs.demarrage-rapide'
 import { Route as DocsEnrichissementRouteImport } from './../frontend/routes/docs.enrichissement'
 import { Route as DocsIntegrationsIaRouteImport } from './../frontend/routes/docs.integrations-ia'
@@ -45,6 +45,7 @@ import { Route as LegalConfidentialiteRouteImport } from './../frontend/routes/l
 import { Route as LegalCookiesRouteImport } from './../frontend/routes/legal.cookies'
 import { Route as LegalDpaRouteImport } from './../frontend/routes/legal.dpa'
 import { Route as LegalMentionsLegalesRouteImport } from './../frontend/routes/legal.mentions-legales'
+import { Route as LegalPaiementRouteImport } from './../frontend/routes/legal.paiement'
 import { Route as ApiAuthSplatRouteImport } from './../frontend/routes/api/auth/$'
 import { Route as ApiMailAccountsRouteImport } from './../frontend/routes/api/mail/accounts'
 import { Route as ApiMailMessagesRouteImport } from './../frontend/routes/api/mail/messages'
@@ -80,7 +81,6 @@ import { Route as AppWorkflowsIndexRouteImport } from './../frontend/routes/app/
 import { Route as AppWorkflowsWorkflowIdRouteImport } from './../frontend/routes/app/workflows/$workflowId'
 import { Route as AppWorkflowsNewRouteImport } from './../frontend/routes/app/workflows/new'
 import { Route as AuthGmailCallbackRouteImport } from './../frontend/routes/auth.gmail.callback'
-import { Route as AuthGoogleCallbackRouteImport } from './../frontend/routes/auth.google.callback'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -95,6 +95,11 @@ const AppRoute = AppRouteImport.update({
 const DocsRoute = DocsRouteImport.update({
   id: '/docs',
   path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -122,6 +127,11 @@ const ProductRoute = ProductRouteImport.update({
   path: '/product',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SecurityRoute = SecurityRouteImport.update({
   id: '/security',
   path: '/security',
@@ -135,6 +145,11 @@ const SignupRoute = SignupRouteImport.update({
 const SupportRoute = SupportRouteImport.update({
   id: '/support',
   path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMeRoute = ApiMeRouteImport.update({
@@ -172,24 +187,9 @@ const AppSequencesRouteRoute = AppSequencesRouteRouteImport.update({
   path: '/sequences',
   getParentRoute: () => AppRoute,
 } as any)
-const AuthDevLoginRoute = AuthDevLoginRouteImport.update({
-  id: '/auth/dev-login',
-  path: '/auth/dev-login',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthGmailRoute = AuthGmailRouteImport.update({
   id: '/auth/gmail',
   path: '/auth/gmail',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthGoogleRoute = AuthGoogleRouteImport.update({
-  id: '/auth/google',
-  path: '/auth/google',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthLogoutRoute = AuthLogoutRouteImport.update({
-  id: '/auth/logout',
-  path: '/auth/logout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocsDemarrageRapideRoute = DocsDemarrageRapideRouteImport.update({
@@ -250,6 +250,11 @@ const LegalDpaRoute = LegalDpaRouteImport.update({
 const LegalMentionsLegalesRoute = LegalMentionsLegalesRouteImport.update({
   id: '/legal/mentions-legales',
   path: '/legal/mentions-legales',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalPaiementRoute = LegalPaiementRouteImport.update({
+  id: '/legal/paiement',
+  path: '/legal/paiement',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -427,34 +432,29 @@ const AuthGmailCallbackRoute = AuthGmailCallbackRouteImport.update({
   path: '/callback',
   getParentRoute: () => AuthGmailRoute,
 } as any)
-const AuthGoogleCallbackRoute = AuthGoogleCallbackRouteImport.update({
-  id: '/callback',
-  path: '/callback',
-  getParentRoute: () => AuthGoogleRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/docs': typeof DocsRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/manifest': typeof ManifestRoute
   '/onboarding': typeof OnboardingRoute
   '/pricing': typeof PricingRoute
   '/product': typeof ProductRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/security': typeof SecurityRoute
   '/signup': typeof SignupRoute
   '/support': typeof SupportRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/app/academy': typeof AppAcademyRouteRouteWithChildren
   '/app/companies': typeof AppCompaniesRouteRouteWithChildren
   '/app/leadex-ia': typeof AppLeadexIaRouteRoute
   '/app/people': typeof AppPeopleRouteRouteWithChildren
   '/app/sequences': typeof AppSequencesRouteRouteWithChildren
   '/api/me': typeof ApiMeRoute
-  '/auth/dev-login': typeof AuthDevLoginRoute
   '/auth/gmail': typeof AuthGmailRouteWithChildren
-  '/auth/google': typeof AuthGoogleRouteWithChildren
-  '/auth/logout': typeof AuthLogoutRoute
   '/docs/demarrage-rapide': typeof DocsDemarrageRapideRoute
   '/docs/enrichissement': typeof DocsEnrichissementRoute
   '/docs/integrations-ia': typeof DocsIntegrationsIaRoute
@@ -467,6 +467,7 @@ export interface FileRoutesByFullPath {
   '/legal/cookies': typeof LegalCookiesRoute
   '/legal/dpa': typeof LegalDpaRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
+  '/legal/paiement': typeof LegalPaiementRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
@@ -486,7 +487,6 @@ export interface FileRoutesByFullPath {
   '/app/workflows/$workflowId': typeof AppWorkflowsWorkflowIdRoute
   '/app/workflows/new': typeof AppWorkflowsNewRoute
   '/auth/gmail/callback': typeof AuthGmailCallbackRoute
-  '/auth/google/callback': typeof AuthGoogleCallbackRoute
   '/app/academy/': typeof AppAcademyIndexRoute
   '/app/analytics/': typeof AppAnalyticsIndexRoute
   '/app/calls/': typeof AppCallsIndexRoute
@@ -508,22 +508,22 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/docs': typeof DocsRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/manifest': typeof ManifestRoute
   '/onboarding': typeof OnboardingRoute
   '/pricing': typeof PricingRoute
   '/product': typeof ProductRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/security': typeof SecurityRoute
   '/signup': typeof SignupRoute
   '/support': typeof SupportRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/app/companies': typeof AppCompaniesRouteRouteWithChildren
   '/app/leadex-ia': typeof AppLeadexIaRouteRoute
   '/app/people': typeof AppPeopleRouteRouteWithChildren
   '/api/me': typeof ApiMeRoute
-  '/auth/dev-login': typeof AuthDevLoginRoute
   '/auth/gmail': typeof AuthGmailRouteWithChildren
-  '/auth/google': typeof AuthGoogleRouteWithChildren
-  '/auth/logout': typeof AuthLogoutRoute
   '/docs/demarrage-rapide': typeof DocsDemarrageRapideRoute
   '/docs/enrichissement': typeof DocsEnrichissementRoute
   '/docs/integrations-ia': typeof DocsIntegrationsIaRoute
@@ -536,6 +536,7 @@ export interface FileRoutesByTo {
   '/legal/cookies': typeof LegalCookiesRoute
   '/legal/dpa': typeof LegalDpaRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
+  '/legal/paiement': typeof LegalPaiementRoute
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
@@ -555,7 +556,6 @@ export interface FileRoutesByTo {
   '/app/workflows/$workflowId': typeof AppWorkflowsWorkflowIdRoute
   '/app/workflows/new': typeof AppWorkflowsNewRoute
   '/auth/gmail/callback': typeof AuthGmailCallbackRoute
-  '/auth/google/callback': typeof AuthGoogleCallbackRoute
   '/app/academy': typeof AppAcademyIndexRoute
   '/app/analytics': typeof AppAnalyticsIndexRoute
   '/app/calls': typeof AppCallsIndexRoute
@@ -579,24 +579,24 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/docs': typeof DocsRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/manifest': typeof ManifestRoute
   '/onboarding': typeof OnboardingRoute
   '/pricing': typeof PricingRoute
   '/product': typeof ProductRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/security': typeof SecurityRoute
   '/signup': typeof SignupRoute
   '/support': typeof SupportRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/app/academy': typeof AppAcademyRouteRouteWithChildren
   '/app/companies': typeof AppCompaniesRouteRouteWithChildren
   '/app/leadex-ia': typeof AppLeadexIaRouteRoute
   '/app/people': typeof AppPeopleRouteRouteWithChildren
   '/app/sequences': typeof AppSequencesRouteRouteWithChildren
   '/api/me': typeof ApiMeRoute
-  '/auth/dev-login': typeof AuthDevLoginRoute
   '/auth/gmail': typeof AuthGmailRouteWithChildren
-  '/auth/google': typeof AuthGoogleRouteWithChildren
-  '/auth/logout': typeof AuthLogoutRoute
   '/docs/demarrage-rapide': typeof DocsDemarrageRapideRoute
   '/docs/enrichissement': typeof DocsEnrichissementRoute
   '/docs/integrations-ia': typeof DocsIntegrationsIaRoute
@@ -609,6 +609,7 @@ export interface FileRoutesById {
   '/legal/cookies': typeof LegalCookiesRoute
   '/legal/dpa': typeof LegalDpaRoute
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
+  '/legal/paiement': typeof LegalPaiementRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
@@ -628,7 +629,6 @@ export interface FileRoutesById {
   '/app/workflows/$workflowId': typeof AppWorkflowsWorkflowIdRoute
   '/app/workflows/new': typeof AppWorkflowsNewRoute
   '/auth/gmail/callback': typeof AuthGmailCallbackRoute
-  '/auth/google/callback': typeof AuthGoogleCallbackRoute
   '/app/academy/': typeof AppAcademyIndexRoute
   '/app/analytics/': typeof AppAnalyticsIndexRoute
   '/app/calls/': typeof AppCallsIndexRoute
@@ -653,24 +653,24 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/docs'
+    | '/forgot-password'
     | '/login'
     | '/manifest'
     | '/onboarding'
     | '/pricing'
     | '/product'
+    | '/reset-password'
     | '/security'
     | '/signup'
     | '/support'
+    | '/verify-email'
     | '/app/academy'
     | '/app/companies'
     | '/app/leadex-ia'
     | '/app/people'
     | '/app/sequences'
     | '/api/me'
-    | '/auth/dev-login'
     | '/auth/gmail'
-    | '/auth/google'
-    | '/auth/logout'
     | '/docs/demarrage-rapide'
     | '/docs/enrichissement'
     | '/docs/integrations-ia'
@@ -683,6 +683,7 @@ export interface FileRouteTypes {
     | '/legal/cookies'
     | '/legal/dpa'
     | '/legal/mentions-legales'
+    | '/legal/paiement'
     | '/app/'
     | '/api/auth/$'
     | '/api/mail/accounts'
@@ -702,7 +703,6 @@ export interface FileRouteTypes {
     | '/app/workflows/$workflowId'
     | '/app/workflows/new'
     | '/auth/gmail/callback'
-    | '/auth/google/callback'
     | '/app/academy/'
     | '/app/analytics/'
     | '/app/calls/'
@@ -724,22 +724,22 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/docs'
+    | '/forgot-password'
     | '/login'
     | '/manifest'
     | '/onboarding'
     | '/pricing'
     | '/product'
+    | '/reset-password'
     | '/security'
     | '/signup'
     | '/support'
+    | '/verify-email'
     | '/app/companies'
     | '/app/leadex-ia'
     | '/app/people'
     | '/api/me'
-    | '/auth/dev-login'
     | '/auth/gmail'
-    | '/auth/google'
-    | '/auth/logout'
     | '/docs/demarrage-rapide'
     | '/docs/enrichissement'
     | '/docs/integrations-ia'
@@ -752,6 +752,7 @@ export interface FileRouteTypes {
     | '/legal/cookies'
     | '/legal/dpa'
     | '/legal/mentions-legales'
+    | '/legal/paiement'
     | '/app'
     | '/api/auth/$'
     | '/api/mail/accounts'
@@ -771,7 +772,6 @@ export interface FileRouteTypes {
     | '/app/workflows/$workflowId'
     | '/app/workflows/new'
     | '/auth/gmail/callback'
-    | '/auth/google/callback'
     | '/app/academy'
     | '/app/analytics'
     | '/app/calls'
@@ -794,24 +794,24 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/docs'
+    | '/forgot-password'
     | '/login'
     | '/manifest'
     | '/onboarding'
     | '/pricing'
     | '/product'
+    | '/reset-password'
     | '/security'
     | '/signup'
     | '/support'
+    | '/verify-email'
     | '/app/academy'
     | '/app/companies'
     | '/app/leadex-ia'
     | '/app/people'
     | '/app/sequences'
     | '/api/me'
-    | '/auth/dev-login'
     | '/auth/gmail'
-    | '/auth/google'
-    | '/auth/logout'
     | '/docs/demarrage-rapide'
     | '/docs/enrichissement'
     | '/docs/integrations-ia'
@@ -824,6 +824,7 @@ export interface FileRouteTypes {
     | '/legal/cookies'
     | '/legal/dpa'
     | '/legal/mentions-legales'
+    | '/legal/paiement'
     | '/app/'
     | '/api/auth/$'
     | '/api/mail/accounts'
@@ -843,7 +844,6 @@ export interface FileRouteTypes {
     | '/app/workflows/$workflowId'
     | '/app/workflows/new'
     | '/auth/gmail/callback'
-    | '/auth/google/callback'
     | '/app/academy/'
     | '/app/analytics/'
     | '/app/calls/'
@@ -867,25 +867,26 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   DocsRoute: typeof DocsRouteWithChildren
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   ManifestRoute: typeof ManifestRoute
   OnboardingRoute: typeof OnboardingRoute
   PricingRoute: typeof PricingRoute
   ProductRoute: typeof ProductRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SecurityRoute: typeof SecurityRoute
   SignupRoute: typeof SignupRoute
   SupportRoute: typeof SupportRoute
+  VerifyEmailRoute: typeof VerifyEmailRoute
   ApiMeRoute: typeof ApiMeRoute
-  AuthDevLoginRoute: typeof AuthDevLoginRoute
   AuthGmailRoute: typeof AuthGmailRouteWithChildren
-  AuthGoogleRoute: typeof AuthGoogleRouteWithChildren
-  AuthLogoutRoute: typeof AuthLogoutRoute
   LegalCguRoute: typeof LegalCguRoute
   LegalCgvRoute: typeof LegalCgvRoute
   LegalConfidentialiteRoute: typeof LegalConfidentialiteRoute
   LegalCookiesRoute: typeof LegalCookiesRoute
   LegalDpaRoute: typeof LegalDpaRoute
   LegalMentionsLegalesRoute: typeof LegalMentionsLegalesRoute
+  LegalPaiementRoute: typeof LegalPaiementRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiMailAccountsRoute: typeof ApiMailAccountsRoute
   ApiMailMessagesRoute: typeof ApiMailMessagesRoute
@@ -912,6 +913,13 @@ declare module '@tanstack/react-router' {
       path: '/docs'
       fullPath: '/docs'
       preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -949,6 +957,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/security': {
       id: '/security'
       path: '/security'
@@ -968,6 +983,13 @@ declare module '@tanstack/react-router' {
       path: '/support'
       fullPath: '/support'
       preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/me': {
@@ -1019,32 +1041,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSequencesRouteRouteImport
       parentRoute: typeof AppRoute
     }
-    '/auth/dev-login': {
-      id: '/auth/dev-login'
-      path: '/auth/dev-login'
-      fullPath: '/auth/dev-login'
-      preLoaderRoute: typeof AuthDevLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/auth/gmail': {
       id: '/auth/gmail'
       path: '/auth/gmail'
       fullPath: '/auth/gmail'
       preLoaderRoute: typeof AuthGmailRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/google': {
-      id: '/auth/google'
-      path: '/auth/google'
-      fullPath: '/auth/google'
-      preLoaderRoute: typeof AuthGoogleRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/logout': {
-      id: '/auth/logout'
-      path: '/auth/logout'
-      fullPath: '/auth/logout'
-      preLoaderRoute: typeof AuthLogoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs/demarrage-rapide': {
@@ -1129,6 +1130,13 @@ declare module '@tanstack/react-router' {
       path: '/legal/mentions-legales'
       fullPath: '/legal/mentions-legales'
       preLoaderRoute: typeof LegalMentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/paiement': {
+      id: '/legal/paiement'
+      path: '/legal/paiement'
+      fullPath: '/legal/paiement'
+      preLoaderRoute: typeof LegalPaiementRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/auth/$': {
@@ -1376,13 +1384,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthGmailCallbackRouteImport
       parentRoute: typeof AuthGmailRoute
     }
-    '/auth/google/callback': {
-      id: '/auth/google/callback'
-      path: '/callback'
-      fullPath: '/auth/google/callback'
-      preLoaderRoute: typeof AuthGoogleCallbackRouteImport
-      parentRoute: typeof AuthGoogleRoute
-    }
   }
 }
 
@@ -1538,41 +1539,30 @@ const AuthGmailRouteWithChildren = AuthGmailRoute._addFileChildren(
   AuthGmailRouteChildren,
 )
 
-interface AuthGoogleRouteChildren {
-  AuthGoogleCallbackRoute: typeof AuthGoogleCallbackRoute
-}
-
-const AuthGoogleRouteChildren: AuthGoogleRouteChildren = {
-  AuthGoogleCallbackRoute: AuthGoogleCallbackRoute,
-}
-
-const AuthGoogleRouteWithChildren = AuthGoogleRoute._addFileChildren(
-  AuthGoogleRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   DocsRoute: DocsRouteWithChildren,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   ManifestRoute: ManifestRoute,
   OnboardingRoute: OnboardingRoute,
   PricingRoute: PricingRoute,
   ProductRoute: ProductRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SecurityRoute: SecurityRoute,
   SignupRoute: SignupRoute,
   SupportRoute: SupportRoute,
+  VerifyEmailRoute: VerifyEmailRoute,
   ApiMeRoute: ApiMeRoute,
-  AuthDevLoginRoute: AuthDevLoginRoute,
   AuthGmailRoute: AuthGmailRouteWithChildren,
-  AuthGoogleRoute: AuthGoogleRouteWithChildren,
-  AuthLogoutRoute: AuthLogoutRoute,
   LegalCguRoute: LegalCguRoute,
   LegalCgvRoute: LegalCgvRoute,
   LegalConfidentialiteRoute: LegalConfidentialiteRoute,
   LegalCookiesRoute: LegalCookiesRoute,
   LegalDpaRoute: LegalDpaRoute,
   LegalMentionsLegalesRoute: LegalMentionsLegalesRoute,
+  LegalPaiementRoute: LegalPaiementRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiMailAccountsRoute: ApiMailAccountsRoute,
   ApiMailMessagesRoute: ApiMailMessagesRoute,

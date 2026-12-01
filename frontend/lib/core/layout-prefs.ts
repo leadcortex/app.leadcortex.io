@@ -1,6 +1,11 @@
 // frontend/lib/core/layout-prefs.ts
 
 import { useEffect, useState } from "react";
+import {
+  DEFAULT_NAV_LAYOUT,
+  normalizeLayout,
+  type MobileNavLayout,
+} from "@/lib/mobile/nav-layout";
 
 export type SidebarSide = "left" | "right";
 
@@ -110,50 +115,55 @@ export function useMobileNavSide(): MobileNavSide {
   return side;
 }
 
-export const HIDE_ACADEMY_MOBILE_KEY = "lc.layout.hideAcademyMobile";
-export const HIDE_ACADEMY_MOBILE_EVENT = "lc:layout-hide-academy-mobile";
+/** Ancien réglage « masquer Academy en mobile », remplacé par la barre personnalisable.
+ *  Lu une seule fois pour reprendre le choix de l'utilisateur (voir readMobileNavLayout). */
+const HIDE_ACADEMY_MOBILE_KEY = "lc.layout.hideAcademyMobile";
 
-const DEFAULT_HIDE_ACADEMY_MOBILE = false;
+export const MOBILE_NAV_LAYOUT_KEY = "lc.layout.mobileNav";
+export const MOBILE_NAV_LAYOUT_EVENT = "lc:layout-mobile-nav";
 
-export function readHideAcademyFromMobile(): boolean {
-  if (typeof window === "undefined") return DEFAULT_HIDE_ACADEMY_MOBILE;
+/** Sections de la barre mobile. Sans réglage enregistré, reprend l'ancien « masquer Academy ». */
+export function readMobileNavLayout(): MobileNavLayout {
+  if (typeof window === "undefined") return DEFAULT_NAV_LAYOUT;
   try {
-    return window.localStorage.getItem(HIDE_ACADEMY_MOBILE_KEY) === "1";
+    const stored = window.localStorage.getItem(MOBILE_NAV_LAYOUT_KEY);
+    if (stored) return normalizeLayout(JSON.parse(stored));
+    if (window.localStorage.getItem(HIDE_ACADEMY_MOBILE_KEY) === "1") {
+      return { ...DEFAULT_NAV_LAYOUT, keys: DEFAULT_NAV_LAYOUT.keys.filter((k) => k !== "academy") };
+    }
   } catch {
   }
-  return DEFAULT_HIDE_ACADEMY_MOBILE;
+  return DEFAULT_NAV_LAYOUT;
 }
 
-export function writeHideAcademyFromMobile(hidden: boolean) {
+export function writeMobileNavLayout(layout: MobileNavLayout) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(HIDE_ACADEMY_MOBILE_KEY, hidden ? "1" : "0");
+    window.localStorage.setItem(MOBILE_NAV_LAYOUT_KEY, JSON.stringify(layout));
   } catch {
   }
   try {
-    window.dispatchEvent(new CustomEvent(HIDE_ACADEMY_MOBILE_EVENT, { detail: hidden }));
+    window.dispatchEvent(new CustomEvent(MOBILE_NAV_LAYOUT_EVENT));
   } catch {
   }
 }
 
-export function useHideAcademyFromMobile(): boolean {
-  const [hidden, setHidden] = useState<boolean>(() => readHideAcademyFromMobile());
+/** Réglage courant de la barre mobile, mis à jour en direct (même onglet et autres onglets). */
+export function useMobileNavLayout(): MobileNavLayout {
+  const [layout, setLayout] = useState<MobileNavLayout>(() => readMobileNavLayout());
 
   useEffect(() => {
-    const onCustom = (e: Event) => {
-      const detail = (e as CustomEvent).detail;
-      setHidden(typeof detail === "boolean" ? detail : readHideAcademyFromMobile());
-    };
+    const refresh = () => setLayout(readMobileNavLayout());
     const onStorage = (e: StorageEvent) => {
-      if (e.key === HIDE_ACADEMY_MOBILE_KEY) setHidden(readHideAcademyFromMobile());
+      if (e.key === MOBILE_NAV_LAYOUT_KEY || e.key === null) refresh();
     };
-    window.addEventListener(HIDE_ACADEMY_MOBILE_EVENT, onCustom);
+    window.addEventListener(MOBILE_NAV_LAYOUT_EVENT, refresh);
     window.addEventListener("storage", onStorage);
     return () => {
-      window.removeEventListener(HIDE_ACADEMY_MOBILE_EVENT, onCustom);
+      window.removeEventListener(MOBILE_NAV_LAYOUT_EVENT, refresh);
       window.removeEventListener("storage", onStorage);
     };
   }, []);
 
-  return hidden;
+  return layout;
 }

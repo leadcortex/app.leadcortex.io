@@ -5,6 +5,9 @@ import "../frontend/lib/core/error-capture";
 
 import { consumeLastCapturedError } from "../frontend/lib/core/error-capture";
 import { renderErrorPage } from "../frontend/lib/core/error-page";
+import { secureResponse } from "./server/security/headers.server";
+import { logServerError } from "./server/security/log-error.server";
+import { isEmptyServerFnPath, unknownServerFnResponse } from "./server/security/server-fn.server";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -29,7 +32,7 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   const body = await response.clone().text();
   if (!isH3SwallowedErrorBody(body)) return response;
 
-  console.error(consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`));
+  logServerError("serveur", consumeLastCapturedError() ?? new Error("h3 swallowed SSR error"));
   return new Response(renderErrorPage(), {
     status: 500,
     headers: { "content-type": "text/html; charset=utf-8" },
@@ -45,42 +48,33 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
-// Plafond de taille pour les appels de fonctions serveur (protège la mémoire et
-// le coût des appels IA). Les schémas zod appliquent ensuite des limites par champ.
-const SERVER_FN_PATH_PREFIX = "/_serverFn";
-const SERVER_FN_MAX_BODY_BYTES = 64 * 1024;
-
-function isOversizedServerFnRequest(request: Request): boolean {
-  if (request.method === "GET" || request.method === "HEAD") return false;
-  let pathname: string;
+function pathnameOf(request: Request): string | undefined {
   try {
-    pathname = new URL(request.url).pathname;
+    return new URL(request.url).pathname;
   } catch {
-    return false;
+    return undefined;
   }
-  if (!pathname.startsWith(SERVER_FN_PATH_PREFIX)) return false;
-  const declaredLength = Number(request.headers.get("content-length"));
-  return Number.isFinite(declaredLength) && declaredLength > SERVER_FN_MAX_BODY_BYTES;
 }
+
+export { secureResponse };
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
-    if (isOversizedServerFnRequest(request)) {
-      return new Response("Requête trop volumineuse.", {
-        status: 413,
-        headers: { "content-type": "text/plain; charset=utf-8" },
-      });
-    }
+    const pathname = pathnameOf(request);
+    if (isEmptyServerFnPath(pathname)) return secureResponse(unknownServerFnResponse(), pathname);
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      return secureResponse(await normalizeCatastrophicSsrResponse(response), pathnameOf(request));
     } catch (error) {
-      console.error(error);
-      return new Response(renderErrorPage(), {
-        status: 500,
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
+      logServerError("serveur", error);
+      return secureResponse(
+        new Response(renderErrorPage(), {
+          status: 500,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        }),
+        pathnameOf(request),
+      );
     }
   },
 };

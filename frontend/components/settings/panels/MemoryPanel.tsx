@@ -1,7 +1,6 @@
 // frontend/components/settings/panels/MemoryPanel.tsx
 
 import { useState } from "react";
-import { useUserSetting } from "@/lib/settings/user-setting";
 import { Brain, Trash2 } from "@/components/icons";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,13 +8,25 @@ import { Switch } from "@/components/ui/switch";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { PanelIntro, PanelGroup, SettingsCard, RowsCard, Row } from "./primitives";
 
-type Memory = { id: string; text: string; date: string };
-const NO_MEMORIES: Memory[] = [];
-
 export function MemoryPanel() {
-  const [enabled, setEnabled] = useUserSetting("memory-enabled", true);
-  // Les souvenirs sont créés par l'assistant ; la liste démarre vide.
-  const [memories, setMemories] = useUserSetting("memories", NO_MEMORIES);
+  const [enabled, setEnabled] = useState(true);
+  const [memories, setMemories] = useState([
+    {
+      id: "1",
+      text: "Préfère les réponses courtes et directes, sans formule de politesse.",
+      date: "il y a 2 jours",
+    },
+    {
+      id: "2",
+      text: "Cible principalement des fondateurs SaaS B2B en France.",
+      date: "il y a 5 jours",
+    },
+    {
+      id: "3",
+      text: "Utilise le tutoiement dans les emails de prospection.",
+      date: "il y a 1 semaine",
+    },
+  ]);
   const [toDelete, setToDelete] = useState<string | null>(null);
   const [clearAll, setClearAll] = useState(false);
 
@@ -33,11 +44,10 @@ export function MemoryPanel() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 md:space-y-12">
       <PanelIntro
-        icon={Brain}
         title="Mémoire"
-        description="LeadCortex peut retenir des informations entre les sessions pour personnaliser ses réponses."
+        description="LeadCortex retient certaines informations d'une session à l'autre pour adapter ses réponses."
       />
 
       <PanelGroup label="Activation">
@@ -83,7 +93,7 @@ export function MemoryPanel() {
                 >
                   <div className="min-w-0">
                     <p className="text-sm">{m.text}</p>
-                    <p className="mt-1 text-[10px] text-muted-foreground">{m.date}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{m.date}</p>
                   </div>
                   <Button
                     variant="ghost"

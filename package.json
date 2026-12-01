@@ -6,14 +6,20 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
+    "start": "node scripts/serve.mjs",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
-    "start": "node scripts/start.mjs",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "node scripts/prepare-db.mjs && drizzle-kit migrate",
+    "db:up": "docker compose --env-file .env.docker.local up -d --wait",
+    "db:down": "docker compose --env-file .env.docker.local down",
+    "app:up": "docker compose --env-file .env.docker.local --env-file .env --profile complet up -d --build --wait",
+    "app:down": "docker compose --env-file .env.docker.local --env-file .env --profile complet stop app",
+    "env:setup": "node scripts/setup-env.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:db": "vitest run -c vitest.db.config.ts"
   },
   "engines": {
     "node": ">=22"
@@ -76,6 +82,9 @@
     "framer-motion": "^14.6.0",
     "html-to-image": "^1.11.13",
     "input-otp": "^1.4.2",
+    "ioredis": "^5.11.1",
+    "nodemailer": "^10.6.1",
+    "pdf-lib": "^1.17.1",
     "postgres": "^3.4.9",
     "react": "^19.2.0",
     "react-day-picker": "^9.14.0",
@@ -96,7 +105,9 @@
   "devDependencies": {
     "@eslint/js": "^9.32.0",
     "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^22.16.5",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.2.0",
@@ -108,7 +119,9 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
     "happy-dom": "^21.0.4",
+    "jsdom": "^31.0.1",
     "nitro": "3.0.260603-beta",
+    "playwright-core": "^1.65.1",
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.74.0",
