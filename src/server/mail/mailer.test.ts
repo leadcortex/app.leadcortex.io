@@ -61,3 +61,33 @@ describe.each([
     expect(send).not.toHaveBeenCalled();
   });
 });
+
+describe("SMTP hébergé", () => {
+  test("transmet les identifiants et exige le chiffrement hors du poste local", async () => {
+    vi.stubEnv("SMTP_HOST", "smtp-relay.brevo.com");
+    vi.stubEnv("SMTP_PORT", "587");
+    vi.stubEnv("SMTP_USER", "user@smtp-brevo.com");
+    vi.stubEnv("SMTP_PASS", "cle-smtp");
+    await sendMail({ to: "a@x.test", ...message });
+    expect(createTransport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        requireTLS: true,
+        auth: { user: "user@smtp-brevo.com", pass: "cle-smtp" },
+      }),
+    );
+  });
+
+  test("refuse un identifiant sans mot de passe", async () => {
+    vi.stubEnv("SMTP_USER", "user@smtp-brevo.com");
+    vi.stubEnv("SMTP_PASS", "");
+    await expect(sendMail({ to: "a@x.test", ...message })).rejects.toThrow(/SMTP_USER/);
+    expect(createTransport).not.toHaveBeenCalled();
+  });
+
+  test("reste sans chiffrement ni identifiants en local", async () => {
+    await sendMail({ to: "a@x.test", ...message });
+    const options = (createTransport.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
+    expect(options.requireTLS).toBe(false);
+    expect(options).not.toHaveProperty("auth");
+  });
+});

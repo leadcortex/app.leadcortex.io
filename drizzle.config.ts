@@ -8,14 +8,26 @@ if (!databaseUrl) {
   throw new Error("Set MIGRATION_DATABASE_URL before running Drizzle Kit.");
 }
 const parsedUrl = URL.canParse(databaseUrl) ? new URL(databaseUrl) : undefined;
+// Base distante (ex. Neon en production) : seulement sur demande explicite,
+// et toujours en TLS.
+const allowRemote = process.env.MIGRATION_ALLOW_REMOTE === "true";
+const isLoopback = !!parsedUrl && ["localhost", "127.0.0.1"].includes(parsedUrl.hostname);
+if (
+  allowRemote &&
+  parsedUrl &&
+  !isLoopback &&
+  parsedUrl.searchParams.get("sslmode") !== "require"
+) {
+  throw new Error("A remote MIGRATION_DATABASE_URL must use sslmode=require.");
+}
 if (
   !parsedUrl ||
-  !["localhost", "127.0.0.1"].includes(parsedUrl.hostname) ||
-  [...parsedUrl.searchParams.keys()].some((key) =>
-    ["host", "hostaddr"].includes(key.toLowerCase()),
-  )
+  (!isLoopback && !allowRemote) ||
+  [...parsedUrl.searchParams.keys()].some((key) => ["host", "hostaddr"].includes(key.toLowerCase()))
 ) {
-  throw new Error("MIGRATION_DATABASE_URL must target localhost or 127.0.0.1.");
+  throw new Error(
+    "MIGRATION_DATABASE_URL must target localhost or 127.0.0.1 (set MIGRATION_ALLOW_REMOTE=true for a remote database).",
+  );
 }
 
 export default defineConfig({

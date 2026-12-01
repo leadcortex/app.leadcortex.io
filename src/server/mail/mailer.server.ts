@@ -24,10 +24,20 @@ export async function sendMail(message: {
     throw new Error("Invalid e-mail recipient.");
   }
   const port = Number(required("SMTP_PORT"));
+  const host = required("SMTP_HOST");
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  if (!!user !== !!pass) {
+    throw new Error("SMTP_USER and SMTP_PASS must be set together.");
+  }
+  const isLocal = ["localhost", "127.0.0.1", "mailpit"].includes(host);
   const transport = createTransport({
-    host: required("SMTP_HOST"),
+    host,
     port,
     secure: port === 465,
+    // Hors du poste local : chiffrement obligatoire (STARTTLS sur 587).
+    requireTLS: !isLocal && port !== 465,
+    ...(user && pass ? { auth: { user, pass } } : {}),
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,
     socketTimeout: 20_000,
