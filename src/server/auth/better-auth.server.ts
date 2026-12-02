@@ -10,6 +10,7 @@ import { sendMail } from "../mail/mailer.server";
 import { CLIENT_IP_HEADER, withClientIp } from "../security/client-ip.server";
 import { getRateLimitStorage } from "../security/rate-limit.server";
 import { assertHttpsAvatar } from "./avatar-url.server";
+import { isLocalApp } from "./local-app.server";
 import { existingAccountEmail, resetPasswordEmail, verificationEmail } from "./auth-emails";
 
 function requiredEnv(name: string): string {
@@ -146,7 +147,8 @@ function createAuth() {
       },
     },
     rateLimit: {
-      enabled: true,
+      // Sur l'ordinateur (localhost), pas de limite : évite « Trop de tentatives ».
+      enabled: !isLocalApp(),
       window: 60,
       max: 100,
       customStorage: getRateLimitStorage(),

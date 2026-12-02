@@ -15,6 +15,7 @@ import {
   PasswordField,
   PasswordLength,
   PENDING_EMAIL_KEY,
+  LocalQuickSignIn,
   SocialSignIn,
   useSubmitLock,
   VERIFIED_CALLBACK,
@@ -94,6 +95,7 @@ function SignupPage() {
   return (
     <AuthShell title="Créez votre workspace." subtitle="50 crédits offerts, sans carte bancaire.">
       <SocialSignIn onGoogle={handleGoogleSignIn} busy={busy} />
+      <LocalQuickSignIn />
       <AuthDivider />
       <form method="post" onSubmit={handleSubmit} className="space-y-4" noValidate>
         <AuthField label="Nom complet" type="text" name="fullName" autoComplete="name" />

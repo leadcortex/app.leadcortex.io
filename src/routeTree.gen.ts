@@ -26,6 +26,7 @@ import { Route as SignupRouteImport } from './../frontend/routes/signup'
 import { Route as SupportRouteImport } from './../frontend/routes/support'
 import { Route as VerifyEmailRouteImport } from './../frontend/routes/verify-email'
 import { Route as ApiAssistantRouteImport } from './../frontend/routes/api/assistant'
+import { Route as ApiDevLoginRouteImport } from './../frontend/routes/api/dev-login'
 import { Route as ApiMeRouteImport } from './../frontend/routes/api/me'
 import { Route as AppIndexRouteImport } from './../frontend/routes/app/index'
 import { Route as AppCompaniesRouteRouteImport } from './../frontend/routes/app/companies/route'
@@ -133,6 +134,11 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
 const ApiAssistantRoute = ApiAssistantRouteImport.update({
   id: '/api/assistant',
   path: '/api/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDevLoginRoute = ApiDevLoginRouteImport.update({
+  id: '/api/dev-login',
+  path: '/api/dev-login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMeRoute = ApiMeRouteImport.update({
@@ -320,6 +326,7 @@ export interface FileRoutesByFullPath {
   '/app/people': typeof AppPeopleRouteRouteWithChildren
   '/app/sequences': typeof AppSequencesRouteRouteWithChildren
   '/api/assistant': typeof ApiAssistantRoute
+  '/api/dev-login': typeof ApiDevLoginRoute
   '/api/me': typeof ApiMeRoute
   '/auth/gmail': typeof AuthGmailRouteWithChildren
   '/docs/demarrage-rapide': typeof DocsDemarrageRapideRoute
@@ -368,6 +375,7 @@ export interface FileRoutesByTo {
   '/app/companies': typeof AppCompaniesRouteRouteWithChildren
   '/app/people': typeof AppPeopleRouteRouteWithChildren
   '/api/assistant': typeof ApiAssistantRoute
+  '/api/dev-login': typeof ApiDevLoginRoute
   '/api/me': typeof ApiMeRoute
   '/auth/gmail': typeof AuthGmailRouteWithChildren
   '/docs/demarrage-rapide': typeof DocsDemarrageRapideRoute
@@ -419,6 +427,7 @@ export interface FileRoutesById {
   '/app/people': typeof AppPeopleRouteRouteWithChildren
   '/app/sequences': typeof AppSequencesRouteRouteWithChildren
   '/api/assistant': typeof ApiAssistantRoute
+  '/api/dev-login': typeof ApiDevLoginRoute
   '/api/me': typeof ApiMeRoute
   '/auth/gmail': typeof AuthGmailRouteWithChildren
   '/docs/demarrage-rapide': typeof DocsDemarrageRapideRoute
@@ -471,6 +480,7 @@ export interface FileRouteTypes {
     | '/app/people'
     | '/app/sequences'
     | '/api/assistant'
+    | '/api/dev-login'
     | '/api/me'
     | '/auth/gmail'
     | '/docs/demarrage-rapide'
@@ -519,6 +529,7 @@ export interface FileRouteTypes {
     | '/app/companies'
     | '/app/people'
     | '/api/assistant'
+    | '/api/dev-login'
     | '/api/me'
     | '/auth/gmail'
     | '/docs/demarrage-rapide'
@@ -569,6 +580,7 @@ export interface FileRouteTypes {
     | '/app/people'
     | '/app/sequences'
     | '/api/assistant'
+    | '/api/dev-login'
     | '/api/me'
     | '/auth/gmail'
     | '/docs/demarrage-rapide'
@@ -617,6 +629,7 @@ export interface RootRouteChildren {
   SupportRoute: typeof SupportRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   ApiAssistantRoute: typeof ApiAssistantRoute
+  ApiDevLoginRoute: typeof ApiDevLoginRoute
   ApiMeRoute: typeof ApiMeRoute
   AuthGmailRoute: typeof AuthGmailRouteWithChildren
   LegalCguRoute: typeof LegalCguRoute
@@ -736,6 +749,13 @@ declare module '@tanstack/react-router' {
       path: '/api/assistant'
       fullPath: '/api/assistant'
       preLoaderRoute: typeof ApiAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/dev-login': {
+      id: '/api/dev-login'
+      path: '/api/dev-login'
+      fullPath: '/api/dev-login'
+      preLoaderRoute: typeof ApiDevLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/me': {
@@ -1084,6 +1104,7 @@ const rootRouteChildren: RootRouteChildren = {
   SupportRoute: SupportRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   ApiAssistantRoute: ApiAssistantRoute,
+  ApiDevLoginRoute: ApiDevLoginRoute,
   ApiMeRoute: ApiMeRoute,
   AuthGmailRoute: AuthGmailRouteWithChildren,
   LegalCguRoute: LegalCguRoute,
