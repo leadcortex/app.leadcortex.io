@@ -142,6 +142,22 @@ export function SocialSignIn({ onGoogle, busy }: { onGoogle: () => void; busy: b
   );
 }
 
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** Bouton visible seulement sur l'ordinateur (localhost) : connexion sans Google ni e-mail. */
+export function LocalQuickSignIn() {
+  const [local, setLocal] = useState(false);
+  useEffect(() => {
+    setLocal(LOCAL_HOSTS.has(window.location.hostname));
+  }, []);
+  if (!local) return null;
+  return (
+    <a href="/api/dev-login" className={cn(SECONDARY_BUTTON, "mt-3")}>
+      Connexion rapide (local)
+    </a>
+  );
+}
+
 export function AuthDivider() {
   return (
     <div className="my-6 flex items-center gap-4" role="separator">

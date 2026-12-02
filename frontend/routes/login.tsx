@@ -14,6 +14,7 @@ import {
   AuthSubmit,
   googleSignIn,
   PasswordField,
+  LocalQuickSignIn,
   SocialSignIn,
   useSubmitLock,
   VERIFIED_CALLBACK,
@@ -112,6 +113,7 @@ function LoginPage() {
   return (
     <AuthShell title="Bon retour.">
       <SocialSignIn onGoogle={handleGoogleSignIn} busy={busy} />
+      <LocalQuickSignIn />
       <AuthDivider />
       <form method="post" onSubmit={handleEmailSubmit} className="space-y-4" noValidate>
         <AuthField
