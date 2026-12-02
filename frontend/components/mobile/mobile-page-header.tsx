@@ -15,6 +15,8 @@ export type MobilePageHeaderProps = {
 
   sticky?: boolean;
   className?: string;
+  /** Classes de la ligne du titre seulement (ex. place pour des boutons flottants). */
+  titleRowClassName?: string;
 };
 
 export function MobilePageHeader({
@@ -25,6 +27,7 @@ export function MobilePageHeader({
   actions,
   sticky = false,
   className,
+  titleRowClassName,
 }: MobilePageHeaderProps) {
   return (
     <header
@@ -34,7 +37,7 @@ export function MobilePageHeader({
         className,
       )}
     >
-      <div className="flex min-w-0 items-center gap-2">
+      <div className={cn("flex min-w-0 items-center gap-2", titleRowClassName)}>
         {onBack && (
           <button
             type="button"
@@ -63,11 +66,7 @@ export function MobilePageHeader({
         {action && <div className="flex shrink-0 items-center gap-1">{action}</div>}
       </div>
 
-      {actions && (
-        <div className="mt-3 flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto overscroll-x-contain scrollbar-hide">
-          {actions}
-        </div>
-      )}
+      {actions && <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }

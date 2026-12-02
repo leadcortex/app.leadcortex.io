@@ -98,7 +98,20 @@ function PeoplePage() {
   return <PeopleListContent />;
 }
 
+// Essai « style Render » : angles droits sur les éléments de la page Prospects
+// uniquement (le cadre de la page garde ses arrondis). Voir `data-ui-shape` dans styles.css.
+function useStraightShapes() {
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.uiShape = "droit";
+    return () => {
+      delete root.dataset.uiShape;
+    };
+  }, []);
+}
+
 function PeopleListContent() {
+  useStraightShapes();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const store = useAppStore();
@@ -509,7 +522,7 @@ function PeopleListContent() {
               </button>
             </>
           }
-          className="pr-24"
+          titleRowClassName="pr-24"
         />
 
         <MobileSheet

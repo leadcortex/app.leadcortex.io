@@ -22,7 +22,6 @@ import { NotificationCenter } from "@/components/layout/notification-center";
 import { BrandLogoMark } from "@/components/brand/brand-logo-mark";
 import { openAssistant } from "@/components/ai-assistant/assistant-bus";
 import { FEATURES } from "@/lib/core/feature-flags";
-import { useAssistantDocked } from "@/components/ai-assistant/assistant-dock";
 
 export function MobileTopBar() {
   const navigate = useNavigate();
@@ -31,7 +30,6 @@ export function MobileTopBar() {
   const store = useAppStore();
 
   const [profileOpen, setProfileOpen] = useState(false);
-  const assistantDocked = useAssistantDocked();
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -198,7 +196,7 @@ export function MobileTopBar() {
           )}
         </button>
 
-        {FEATURES.assistant && assistantDocked && (
+        {FEATURES.assistant && (
           <button
             type="button"
             onClick={() => openAssistant()}

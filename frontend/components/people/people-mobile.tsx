@@ -90,7 +90,7 @@ function MobileNotificationCard({
       const distance = Math.abs(cardCenter - viewportCenter);
       const maxDistance = parentRect.height / 2;
       const t = Math.min(1, distance / maxDistance);
-      const scale = 1 - t * 0.12;
+      const scale = 1 - t * 0.04;
       const opacity = 1 - t * 0.35;
       el.style.transform = `scale(${scale})`;
       el.style.opacity = `${Math.max(0.5, opacity)}`;
@@ -165,12 +165,14 @@ function MobileNotificationCard({
           avatarUrl={lead.avatarUrl}
           company={lead.company}
           companyLogoUrl={lead.companyLogoUrl}
-          size={48}
+          size={44}
         />
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <span className="truncate text-sm font-medium">{lead.name}</span>
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <span className="min-w-0 break-words text-sm font-medium leading-snug">
+              {lead.name}
+            </span>
             {typeof lead.score === "number" && (
               <span
                 className={cn(
@@ -186,7 +188,7 @@ function MobileNotificationCard({
               </span>
             )}
           </div>
-          <div className="truncate text-[11px] text-muted-foreground">
+          <div className="line-clamp-2 break-words text-[11px] text-muted-foreground">
             {lead.title} · {lead.company}
           </div>
           {lead.signal && (

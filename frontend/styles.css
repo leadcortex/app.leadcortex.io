@@ -2129,3 +2129,34 @@ body {
 .scroll-x-bar::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* Essai « style Render » (page Prospects) : angles quasi droits sur tous les
+   éléments de la page, de ses menus et de ses feuilles, mais pas sur le cadre
+   de la page (<main>). Les ronds (avatars, pastilles) restent ronds.
+   Activé par useStraightShapes() dans routes/app/people/route.tsx. */
+html[data-ui-shape="droit"] {
+  --ui-shape-radius: 3px;
+}
+html[data-ui-shape="droit"]
+  :is(main, [role="dialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper], [data-sonner-toaster])
+  :is(.rounded-xs, .rounded-sm, .rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, [class*="rounded-["], .table-tactile, .coverage-row, .coverage-row__icon, .chart-shell, .kpi-tactile, .section-atelier, .section-atelier__link, .list-item-atelier, .date-badge, .stat-tile, .block-tag, .counter-pill, :is(button, input, a, select).rounded-full:not([class*="size-"]):not([role="switch"])),
+html[data-ui-shape="droit"]
+  :is([role="dialog"], [role="menu"], [role="listbox"]):is(.rounded-xs, .rounded-sm, .rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, [class*="rounded-["]) {
+  border-radius: var(--ui-shape-radius);
+}
+html[data-ui-shape="droit"] :is(main, [role="dialog"]) [class*="rounded-t-"],
+html[data-ui-shape="droit"] [role="dialog"][class*="rounded-t-"] {
+  border-top-left-radius: var(--ui-shape-radius);
+  border-top-right-radius: var(--ui-shape-radius);
+}
+html[data-ui-shape="droit"] :is(main, [role="dialog"]) [class*="rounded-b-"] {
+  border-bottom-left-radius: var(--ui-shape-radius);
+  border-bottom-right-radius: var(--ui-shape-radius);
+}
+
+/* Champs trop étroits (petits téléphones) : le texte indicatif finit par « … »
+   au lieu d'être coupé au milieu d'une lettre. */
+input:not([type="checkbox"]):not([type="radio"]),
+input::placeholder {
+  text-overflow: ellipsis;
+}

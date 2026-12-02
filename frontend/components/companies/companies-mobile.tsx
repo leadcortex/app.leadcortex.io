@@ -95,7 +95,7 @@ function MobileCompanyCard({
       const distance = Math.abs(cardCenter - viewportCenter);
       const maxDistance = parentRect.height / 2;
       const t = Math.min(1, distance / maxDistance);
-      const scale = 1 - t * 0.12;
+      const scale = 1 - t * 0.04;
       const opacity = 1 - t * 0.35;
       el.style.transform = `scale(${scale})`;
       el.style.opacity = `${Math.max(0.5, opacity)}`;
@@ -172,13 +172,15 @@ function MobileCompanyCard({
           name={company.name}
           domain={company.domain}
           logoUrl={company.companyLogoUrl}
-          size={48}
+          size={44}
           shape="rounded"
         />
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="truncate text-sm font-medium">{company.name}</span>
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <span className="min-w-0 break-words text-sm font-medium leading-snug">
+              {company.name}
+            </span>
             {intent && (
             <span
               className={cn(

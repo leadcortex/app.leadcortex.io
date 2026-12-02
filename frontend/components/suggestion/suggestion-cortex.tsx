@@ -39,7 +39,6 @@ import { openAssistant } from "@/components/ai-assistant/assistant-bus";
 import { BrandLogoMark } from "@/components/brand/brand-logo-mark";
 import { useAppStore } from "@/lib/state/store";
 import { getOnboardingSnapshot, type OnboardingSnapshot } from "@/lib/onboarding";
-import { LeadMascot } from "@/components/ui/lead-mascot";
 import { useSidebarSide, oppositeSide } from "@/lib/core/layout-prefs";
 
 const STORAGE_KEY = "cortex.suggestion.width";
@@ -357,9 +356,12 @@ function OnboardingChecklist({ snapshot }: { snapshot: OnboardingSnapshot }) {
   return (
     <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-3">
       <div className="mb-3 flex min-w-0 items-center gap-2.5 rounded-xl bg-primary/[0.07] p-2.5">
-        <LeadMascot
-          pose={completedCount === 0 ? "curious" : "happy"}
-          className="h-14 w-auto shrink-0"
+        <img
+          src={`/images/dashboard/mascottes/mascotte-${
+            !nextStep ? "amoureux" : completedCount === 0 ? "travailleur" : "motive"
+          }.svg`}
+          alt=""
+          className="h-14 w-12 shrink-0 object-contain"
         />
         <div className="min-w-0">
           <p className="text-pretty break-words text-[13px] font-semibold leading-snug">
