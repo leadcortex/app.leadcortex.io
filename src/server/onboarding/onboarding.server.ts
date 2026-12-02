@@ -56,7 +56,13 @@ const DeleteApiKeyInput = z.strictObject({
   provider: z.enum(ONBOARDING_PROVIDERS),
 });
 
+const SaveApiKeyInput = z.strictObject({
+  provider: z.enum(ONBOARDING_PROVIDERS),
+  apiKey: apiKeyValue,
+});
+
 export type OnboardingAnswers = z.infer<typeof OnboardingAnswers>;
+export type SaveApiKeyInput = z.infer<typeof SaveApiKeyInput>;
 export type SaveOnboardingInput = z.infer<typeof SaveOnboardingInput>;
 export type DeleteApiKeyInput = z.infer<typeof DeleteApiKeyInput>;
 
@@ -85,6 +91,12 @@ function parseOrRefuse<T>(schema: z.ZodType<T>, data: unknown): T {
 
 export function parseSaveOnboarding(data: unknown): SaveOnboardingInput {
   return parseOrRefuse(SaveOnboardingInput, data);
+}
+
+export function parseSaveApiKey(data: unknown): SaveApiKeyInput {
+  const result = SaveApiKeyInput.safeParse(data);
+  if (!result.success) throw new Error("Clé API invalide.");
+  return result.data;
 }
 
 export function parseDeleteApiKey(data: unknown): DeleteApiKeyInput {
@@ -205,6 +217,34 @@ export async function saveOnboardingForRequest(
             set: { encryptedKey: sealed.encryptedKey, last4: sealed.last4, updatedAt: now },
           });
       }
+      return readState(tx, user.id);
+    });
+  });
+}
+
+/** Enregistre (chiffrée) la clé d'un fournisseur, depuis les Paramètres. */
+export async function saveApiKeyForRequest(
+  request: Request,
+  data: SaveApiKeyInput,
+): Promise<OnboardingState> {
+  const user = await requireUser(request, true);
+  const now = new Date();
+  return guarded(() => {
+    const sealed = {
+      userId: user.id,
+      provider: data.provider,
+      encryptedKey: sealSecret(data.apiKey, `${user.id}:${data.provider}`),
+      last4: keyHint(data.apiKey),
+      updatedAt: now,
+    };
+    return withUser(user.id, async (tx) => {
+      await tx
+        .insert(userApiKeys)
+        .values(sealed)
+        .onConflictDoUpdate({
+          target: [userApiKeys.userId, userApiKeys.provider],
+          set: { encryptedKey: sealed.encryptedKey, last4: sealed.last4, updatedAt: now },
+        });
       return readState(tx, user.id);
     });
   });

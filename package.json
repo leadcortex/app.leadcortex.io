@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.96",
+    "@anthropic-ai/sdk": "^1.15.0",
     "@better-auth/drizzle-adapter": "^1.7.15",
     "@codemirror/lang-css": "^6.3.1",
     "@codemirror/lang-html": "^6.4.12",

@@ -1,5 +1,6 @@
 // frontend/hooks/use-global-search.ts
 
+import { isPausedRoute } from "@/lib/core/feature-flags";
 import { useMemo } from "react";
 import { Users, Building2, Send, Target } from "@/components/icons";
 import { useAppStore } from "@/lib/state/store";
@@ -203,12 +204,13 @@ export function useGlobalSearchResults(query: string) {
         return result ? [result] : [];
       });
 
+    // Aucun résultat ne doit mener vers un module en pause (voir mis-de-cote/README.md).
     const all = [
       ...searchInLeads(),
       ...searchInCompanies(),
       ...searchInSequences(),
       ...searchInDeals(),
-    ];
+    ].filter((result) => !isPausedRoute(result.url));
 
     return all.sort((a, b) => {
       if (a.searchRank !== b.searchRank) return b.searchRank - a.searchRank;

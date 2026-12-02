@@ -25,11 +25,10 @@ import { Route as SecurityRouteImport } from './../frontend/routes/security'
 import { Route as SignupRouteImport } from './../frontend/routes/signup'
 import { Route as SupportRouteImport } from './../frontend/routes/support'
 import { Route as VerifyEmailRouteImport } from './../frontend/routes/verify-email'
+import { Route as ApiAssistantRouteImport } from './../frontend/routes/api/assistant'
 import { Route as ApiMeRouteImport } from './../frontend/routes/api/me'
 import { Route as AppIndexRouteImport } from './../frontend/routes/app/index'
-import { Route as AppAcademyRouteRouteImport } from './../frontend/routes/app/academy/route'
 import { Route as AppCompaniesRouteRouteImport } from './../frontend/routes/app/companies/route'
-import { Route as AppLeadexIaRouteRouteImport } from './../frontend/routes/app/leadex-ia/route'
 import { Route as AppPeopleRouteRouteImport } from './../frontend/routes/app/people/route'
 import { Route as AppSequencesRouteRouteImport } from './../frontend/routes/app/sequences/route'
 import { Route as AuthGmailRouteImport } from './../frontend/routes/auth.gmail'
@@ -49,37 +48,16 @@ import { Route as LegalPaiementRouteImport } from './../frontend/routes/legal.pa
 import { Route as ApiAuthSplatRouteImport } from './../frontend/routes/api/auth/$'
 import { Route as ApiMailAccountsRouteImport } from './../frontend/routes/api/mail/accounts'
 import { Route as ApiMailMessagesRouteImport } from './../frontend/routes/api/mail/messages'
-import { Route as AppAcademyIndexRouteImport } from './../frontend/routes/app/academy/index'
-import { Route as AppAcademyProfileRouteImport } from './../frontend/routes/app/academy/profile'
-import { Route as AppAcademyReviewRouteImport } from './../frontend/routes/app/academy/review'
-import { Route as AppAcademyRewardsRouteImport } from './../frontend/routes/app/academy/rewards'
-import { Route as AppAnalyticsIndexRouteImport } from './../frontend/routes/app/analytics/index'
-import { Route as AppCallsIndexRouteImport } from './../frontend/routes/app/calls/index'
 import { Route as AppCompaniesIdRouteImport } from './../frontend/routes/app/companies/$id'
 import { Route as AppCompaniesNewRouteImport } from './../frontend/routes/app/companies/new'
-import { Route as AppConversationsIndexRouteImport } from './../frontend/routes/app/conversations/index'
-import { Route as AppDealsIndexRouteImport } from './../frontend/routes/app/deals/index'
-import { Route as AppDealsIdRouteImport } from './../frontend/routes/app/deals/$id'
 import { Route as AppEmailsIndexRouteImport } from './../frontend/routes/app/emails/index'
-import { Route as AppEnrichmentIndexRouteImport } from './../frontend/routes/app/enrichment/index'
-import { Route as AppFormsIndexRouteImport } from './../frontend/routes/app/forms/index'
-import { Route as AppHubIndexRouteImport } from './../frontend/routes/app/hub/index'
-import { Route as AppListsIndexRouteImport } from './../frontend/routes/app/lists/index'
-import { Route as AppMeetingsIndexRouteImport } from './../frontend/routes/app/meetings/index'
 import { Route as AppPeopleIdRouteImport } from './../frontend/routes/app/people/$id'
 import { Route as AppPeopleNewRouteImport } from './../frontend/routes/app/people/new'
-import { Route as AppSavedIndexRouteImport } from './../frontend/routes/app/saved/index'
 import { Route as AppSequencesIndexRouteImport } from './../frontend/routes/app/sequences/index'
 import { Route as AppSequencesIdRouteImport } from './../frontend/routes/app/sequences/$id'
 import { Route as AppSequencesNewRouteImport } from './../frontend/routes/app/sequences/new'
 import { Route as AppSettingsIndexRouteImport } from './../frontend/routes/app/settings/index'
 import { Route as AppSettingsBillingRouteImport } from './../frontend/routes/app/settings/billing'
-import { Route as AppTasksIndexRouteImport } from './../frontend/routes/app/tasks/index'
-import { Route as AppTasksIdRouteImport } from './../frontend/routes/app/tasks/$id'
-import { Route as AppVisitorsIndexRouteImport } from './../frontend/routes/app/visitors/index'
-import { Route as AppWorkflowsIndexRouteImport } from './../frontend/routes/app/workflows/index'
-import { Route as AppWorkflowsWorkflowIdRouteImport } from './../frontend/routes/app/workflows/$workflowId'
-import { Route as AppWorkflowsNewRouteImport } from './../frontend/routes/app/workflows/new'
 import { Route as AuthGmailCallbackRouteImport } from './../frontend/routes/auth.gmail.callback'
 
 const IndexRoute = IndexRouteImport.update({
@@ -152,6 +130,11 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
   path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAssistantRoute = ApiAssistantRouteImport.update({
+  id: '/api/assistant',
+  path: '/api/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMeRoute = ApiMeRouteImport.update({
   id: '/api/me',
   path: '/api/me',
@@ -162,19 +145,9 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppAcademyRouteRoute = AppAcademyRouteRouteImport.update({
-  id: '/academy',
-  path: '/academy',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppCompaniesRouteRoute = AppCompaniesRouteRouteImport.update({
   id: '/companies',
   path: '/companies',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppLeadexIaRouteRoute = AppLeadexIaRouteRouteImport.update({
-  id: '/leadex-ia',
-  path: '/leadex-ia',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPeopleRouteRoute = AppPeopleRouteRouteImport.update({
@@ -272,36 +245,6 @@ const ApiMailMessagesRoute = ApiMailMessagesRouteImport.update({
   path: '/api/mail/messages',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAcademyIndexRoute = AppAcademyIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppAcademyRouteRoute,
-} as any)
-const AppAcademyProfileRoute = AppAcademyProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => AppAcademyRouteRoute,
-} as any)
-const AppAcademyReviewRoute = AppAcademyReviewRouteImport.update({
-  id: '/review',
-  path: '/review',
-  getParentRoute: () => AppAcademyRouteRoute,
-} as any)
-const AppAcademyRewardsRoute = AppAcademyRewardsRouteImport.update({
-  id: '/rewards',
-  path: '/rewards',
-  getParentRoute: () => AppAcademyRouteRoute,
-} as any)
-const AppAnalyticsIndexRoute = AppAnalyticsIndexRouteImport.update({
-  id: '/analytics/',
-  path: '/analytics/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCallsIndexRoute = AppCallsIndexRouteImport.update({
-  id: '/calls/',
-  path: '/calls/',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppCompaniesIdRoute = AppCompaniesIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -312,49 +255,9 @@ const AppCompaniesNewRoute = AppCompaniesNewRouteImport.update({
   path: '/new',
   getParentRoute: () => AppCompaniesRouteRoute,
 } as any)
-const AppConversationsIndexRoute = AppConversationsIndexRouteImport.update({
-  id: '/conversations/',
-  path: '/conversations/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDealsIndexRoute = AppDealsIndexRouteImport.update({
-  id: '/deals/',
-  path: '/deals/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDealsIdRoute = AppDealsIdRouteImport.update({
-  id: '/deals/$id',
-  path: '/deals/$id',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppEmailsIndexRoute = AppEmailsIndexRouteImport.update({
   id: '/emails/',
   path: '/emails/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppEnrichmentIndexRoute = AppEnrichmentIndexRouteImport.update({
-  id: '/enrichment/',
-  path: '/enrichment/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppFormsIndexRoute = AppFormsIndexRouteImport.update({
-  id: '/forms/',
-  path: '/forms/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppHubIndexRoute = AppHubIndexRouteImport.update({
-  id: '/hub/',
-  path: '/hub/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppListsIndexRoute = AppListsIndexRouteImport.update({
-  id: '/lists/',
-  path: '/lists/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppMeetingsIndexRoute = AppMeetingsIndexRouteImport.update({
-  id: '/meetings/',
-  path: '/meetings/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPeopleIdRoute = AppPeopleIdRouteImport.update({
@@ -366,11 +269,6 @@ const AppPeopleNewRoute = AppPeopleNewRouteImport.update({
   id: '/new',
   path: '/new',
   getParentRoute: () => AppPeopleRouteRoute,
-} as any)
-const AppSavedIndexRoute = AppSavedIndexRouteImport.update({
-  id: '/saved/',
-  path: '/saved/',
-  getParentRoute: () => AppRoute,
 } as any)
 const AppSequencesIndexRoute = AppSequencesIndexRouteImport.update({
   id: '/',
@@ -397,36 +295,6 @@ const AppSettingsBillingRoute = AppSettingsBillingRouteImport.update({
   path: '/settings/billing',
   getParentRoute: () => AppRoute,
 } as any)
-const AppTasksIndexRoute = AppTasksIndexRouteImport.update({
-  id: '/tasks/',
-  path: '/tasks/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppTasksIdRoute = AppTasksIdRouteImport.update({
-  id: '/tasks/$id',
-  path: '/tasks/$id',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppVisitorsIndexRoute = AppVisitorsIndexRouteImport.update({
-  id: '/visitors/',
-  path: '/visitors/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppWorkflowsIndexRoute = AppWorkflowsIndexRouteImport.update({
-  id: '/workflows/',
-  path: '/workflows/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppWorkflowsWorkflowIdRoute = AppWorkflowsWorkflowIdRouteImport.update({
-  id: '/workflows/$workflowId',
-  path: '/workflows/$workflowId',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppWorkflowsNewRoute = AppWorkflowsNewRouteImport.update({
-  id: '/workflows/new',
-  path: '/workflows/new',
-  getParentRoute: () => AppRoute,
-} as any)
 const AuthGmailCallbackRoute = AuthGmailCallbackRouteImport.update({
   id: '/callback',
   path: '/callback',
@@ -448,11 +316,10 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/support': typeof SupportRoute
   '/verify-email': typeof VerifyEmailRoute
-  '/app/academy': typeof AppAcademyRouteRouteWithChildren
   '/app/companies': typeof AppCompaniesRouteRouteWithChildren
-  '/app/leadex-ia': typeof AppLeadexIaRouteRoute
   '/app/people': typeof AppPeopleRouteRouteWithChildren
   '/app/sequences': typeof AppSequencesRouteRouteWithChildren
+  '/api/assistant': typeof ApiAssistantRoute
   '/api/me': typeof ApiMeRoute
   '/auth/gmail': typeof AuthGmailRouteWithChildren
   '/docs/demarrage-rapide': typeof DocsDemarrageRapideRoute
@@ -472,38 +339,17 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
   '/api/mail/messages': typeof ApiMailMessagesRoute
-  '/app/academy/profile': typeof AppAcademyProfileRoute
-  '/app/academy/review': typeof AppAcademyReviewRoute
-  '/app/academy/rewards': typeof AppAcademyRewardsRoute
   '/app/companies/$id': typeof AppCompaniesIdRoute
   '/app/companies/new': typeof AppCompaniesNewRoute
-  '/app/deals/$id': typeof AppDealsIdRoute
   '/app/people/$id': typeof AppPeopleIdRoute
   '/app/people/new': typeof AppPeopleNewRoute
   '/app/sequences/$id': typeof AppSequencesIdRoute
   '/app/sequences/new': typeof AppSequencesNewRoute
   '/app/settings/billing': typeof AppSettingsBillingRoute
-  '/app/tasks/$id': typeof AppTasksIdRoute
-  '/app/workflows/$workflowId': typeof AppWorkflowsWorkflowIdRoute
-  '/app/workflows/new': typeof AppWorkflowsNewRoute
   '/auth/gmail/callback': typeof AuthGmailCallbackRoute
-  '/app/academy/': typeof AppAcademyIndexRoute
-  '/app/analytics/': typeof AppAnalyticsIndexRoute
-  '/app/calls/': typeof AppCallsIndexRoute
-  '/app/conversations/': typeof AppConversationsIndexRoute
-  '/app/deals/': typeof AppDealsIndexRoute
   '/app/emails/': typeof AppEmailsIndexRoute
-  '/app/enrichment/': typeof AppEnrichmentIndexRoute
-  '/app/forms/': typeof AppFormsIndexRoute
-  '/app/hub/': typeof AppHubIndexRoute
-  '/app/lists/': typeof AppListsIndexRoute
-  '/app/meetings/': typeof AppMeetingsIndexRoute
-  '/app/saved/': typeof AppSavedIndexRoute
   '/app/sequences/': typeof AppSequencesIndexRoute
   '/app/settings/': typeof AppSettingsIndexRoute
-  '/app/tasks/': typeof AppTasksIndexRoute
-  '/app/visitors/': typeof AppVisitorsIndexRoute
-  '/app/workflows/': typeof AppWorkflowsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -520,8 +366,8 @@ export interface FileRoutesByTo {
   '/support': typeof SupportRoute
   '/verify-email': typeof VerifyEmailRoute
   '/app/companies': typeof AppCompaniesRouteRouteWithChildren
-  '/app/leadex-ia': typeof AppLeadexIaRouteRoute
   '/app/people': typeof AppPeopleRouteRouteWithChildren
+  '/api/assistant': typeof ApiAssistantRoute
   '/api/me': typeof ApiMeRoute
   '/auth/gmail': typeof AuthGmailRouteWithChildren
   '/docs/demarrage-rapide': typeof DocsDemarrageRapideRoute
@@ -541,38 +387,17 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
   '/api/mail/messages': typeof ApiMailMessagesRoute
-  '/app/academy/profile': typeof AppAcademyProfileRoute
-  '/app/academy/review': typeof AppAcademyReviewRoute
-  '/app/academy/rewards': typeof AppAcademyRewardsRoute
   '/app/companies/$id': typeof AppCompaniesIdRoute
   '/app/companies/new': typeof AppCompaniesNewRoute
-  '/app/deals/$id': typeof AppDealsIdRoute
   '/app/people/$id': typeof AppPeopleIdRoute
   '/app/people/new': typeof AppPeopleNewRoute
   '/app/sequences/$id': typeof AppSequencesIdRoute
   '/app/sequences/new': typeof AppSequencesNewRoute
   '/app/settings/billing': typeof AppSettingsBillingRoute
-  '/app/tasks/$id': typeof AppTasksIdRoute
-  '/app/workflows/$workflowId': typeof AppWorkflowsWorkflowIdRoute
-  '/app/workflows/new': typeof AppWorkflowsNewRoute
   '/auth/gmail/callback': typeof AuthGmailCallbackRoute
-  '/app/academy': typeof AppAcademyIndexRoute
-  '/app/analytics': typeof AppAnalyticsIndexRoute
-  '/app/calls': typeof AppCallsIndexRoute
-  '/app/conversations': typeof AppConversationsIndexRoute
-  '/app/deals': typeof AppDealsIndexRoute
   '/app/emails': typeof AppEmailsIndexRoute
-  '/app/enrichment': typeof AppEnrichmentIndexRoute
-  '/app/forms': typeof AppFormsIndexRoute
-  '/app/hub': typeof AppHubIndexRoute
-  '/app/lists': typeof AppListsIndexRoute
-  '/app/meetings': typeof AppMeetingsIndexRoute
-  '/app/saved': typeof AppSavedIndexRoute
   '/app/sequences': typeof AppSequencesIndexRoute
   '/app/settings': typeof AppSettingsIndexRoute
-  '/app/tasks': typeof AppTasksIndexRoute
-  '/app/visitors': typeof AppVisitorsIndexRoute
-  '/app/workflows': typeof AppWorkflowsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -590,11 +415,10 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/support': typeof SupportRoute
   '/verify-email': typeof VerifyEmailRoute
-  '/app/academy': typeof AppAcademyRouteRouteWithChildren
   '/app/companies': typeof AppCompaniesRouteRouteWithChildren
-  '/app/leadex-ia': typeof AppLeadexIaRouteRoute
   '/app/people': typeof AppPeopleRouteRouteWithChildren
   '/app/sequences': typeof AppSequencesRouteRouteWithChildren
+  '/api/assistant': typeof ApiAssistantRoute
   '/api/me': typeof ApiMeRoute
   '/auth/gmail': typeof AuthGmailRouteWithChildren
   '/docs/demarrage-rapide': typeof DocsDemarrageRapideRoute
@@ -614,38 +438,17 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
   '/api/mail/messages': typeof ApiMailMessagesRoute
-  '/app/academy/profile': typeof AppAcademyProfileRoute
-  '/app/academy/review': typeof AppAcademyReviewRoute
-  '/app/academy/rewards': typeof AppAcademyRewardsRoute
   '/app/companies/$id': typeof AppCompaniesIdRoute
   '/app/companies/new': typeof AppCompaniesNewRoute
-  '/app/deals/$id': typeof AppDealsIdRoute
   '/app/people/$id': typeof AppPeopleIdRoute
   '/app/people/new': typeof AppPeopleNewRoute
   '/app/sequences/$id': typeof AppSequencesIdRoute
   '/app/sequences/new': typeof AppSequencesNewRoute
   '/app/settings/billing': typeof AppSettingsBillingRoute
-  '/app/tasks/$id': typeof AppTasksIdRoute
-  '/app/workflows/$workflowId': typeof AppWorkflowsWorkflowIdRoute
-  '/app/workflows/new': typeof AppWorkflowsNewRoute
   '/auth/gmail/callback': typeof AuthGmailCallbackRoute
-  '/app/academy/': typeof AppAcademyIndexRoute
-  '/app/analytics/': typeof AppAnalyticsIndexRoute
-  '/app/calls/': typeof AppCallsIndexRoute
-  '/app/conversations/': typeof AppConversationsIndexRoute
-  '/app/deals/': typeof AppDealsIndexRoute
   '/app/emails/': typeof AppEmailsIndexRoute
-  '/app/enrichment/': typeof AppEnrichmentIndexRoute
-  '/app/forms/': typeof AppFormsIndexRoute
-  '/app/hub/': typeof AppHubIndexRoute
-  '/app/lists/': typeof AppListsIndexRoute
-  '/app/meetings/': typeof AppMeetingsIndexRoute
-  '/app/saved/': typeof AppSavedIndexRoute
   '/app/sequences/': typeof AppSequencesIndexRoute
   '/app/settings/': typeof AppSettingsIndexRoute
-  '/app/tasks/': typeof AppTasksIndexRoute
-  '/app/visitors/': typeof AppVisitorsIndexRoute
-  '/app/workflows/': typeof AppWorkflowsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -664,11 +467,10 @@ export interface FileRouteTypes {
     | '/signup'
     | '/support'
     | '/verify-email'
-    | '/app/academy'
     | '/app/companies'
-    | '/app/leadex-ia'
     | '/app/people'
     | '/app/sequences'
+    | '/api/assistant'
     | '/api/me'
     | '/auth/gmail'
     | '/docs/demarrage-rapide'
@@ -688,38 +490,17 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/mail/accounts'
     | '/api/mail/messages'
-    | '/app/academy/profile'
-    | '/app/academy/review'
-    | '/app/academy/rewards'
     | '/app/companies/$id'
     | '/app/companies/new'
-    | '/app/deals/$id'
     | '/app/people/$id'
     | '/app/people/new'
     | '/app/sequences/$id'
     | '/app/sequences/new'
     | '/app/settings/billing'
-    | '/app/tasks/$id'
-    | '/app/workflows/$workflowId'
-    | '/app/workflows/new'
     | '/auth/gmail/callback'
-    | '/app/academy/'
-    | '/app/analytics/'
-    | '/app/calls/'
-    | '/app/conversations/'
-    | '/app/deals/'
     | '/app/emails/'
-    | '/app/enrichment/'
-    | '/app/forms/'
-    | '/app/hub/'
-    | '/app/lists/'
-    | '/app/meetings/'
-    | '/app/saved/'
     | '/app/sequences/'
     | '/app/settings/'
-    | '/app/tasks/'
-    | '/app/visitors/'
-    | '/app/workflows/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -736,8 +517,8 @@ export interface FileRouteTypes {
     | '/support'
     | '/verify-email'
     | '/app/companies'
-    | '/app/leadex-ia'
     | '/app/people'
+    | '/api/assistant'
     | '/api/me'
     | '/auth/gmail'
     | '/docs/demarrage-rapide'
@@ -757,38 +538,17 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/mail/accounts'
     | '/api/mail/messages'
-    | '/app/academy/profile'
-    | '/app/academy/review'
-    | '/app/academy/rewards'
     | '/app/companies/$id'
     | '/app/companies/new'
-    | '/app/deals/$id'
     | '/app/people/$id'
     | '/app/people/new'
     | '/app/sequences/$id'
     | '/app/sequences/new'
     | '/app/settings/billing'
-    | '/app/tasks/$id'
-    | '/app/workflows/$workflowId'
-    | '/app/workflows/new'
     | '/auth/gmail/callback'
-    | '/app/academy'
-    | '/app/analytics'
-    | '/app/calls'
-    | '/app/conversations'
-    | '/app/deals'
     | '/app/emails'
-    | '/app/enrichment'
-    | '/app/forms'
-    | '/app/hub'
-    | '/app/lists'
-    | '/app/meetings'
-    | '/app/saved'
     | '/app/sequences'
     | '/app/settings'
-    | '/app/tasks'
-    | '/app/visitors'
-    | '/app/workflows'
   id:
     | '__root__'
     | '/'
@@ -805,11 +565,10 @@ export interface FileRouteTypes {
     | '/signup'
     | '/support'
     | '/verify-email'
-    | '/app/academy'
     | '/app/companies'
-    | '/app/leadex-ia'
     | '/app/people'
     | '/app/sequences'
+    | '/api/assistant'
     | '/api/me'
     | '/auth/gmail'
     | '/docs/demarrage-rapide'
@@ -829,38 +588,17 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/mail/accounts'
     | '/api/mail/messages'
-    | '/app/academy/profile'
-    | '/app/academy/review'
-    | '/app/academy/rewards'
     | '/app/companies/$id'
     | '/app/companies/new'
-    | '/app/deals/$id'
     | '/app/people/$id'
     | '/app/people/new'
     | '/app/sequences/$id'
     | '/app/sequences/new'
     | '/app/settings/billing'
-    | '/app/tasks/$id'
-    | '/app/workflows/$workflowId'
-    | '/app/workflows/new'
     | '/auth/gmail/callback'
-    | '/app/academy/'
-    | '/app/analytics/'
-    | '/app/calls/'
-    | '/app/conversations/'
-    | '/app/deals/'
     | '/app/emails/'
-    | '/app/enrichment/'
-    | '/app/forms/'
-    | '/app/hub/'
-    | '/app/lists/'
-    | '/app/meetings/'
-    | '/app/saved/'
     | '/app/sequences/'
     | '/app/settings/'
-    | '/app/tasks/'
-    | '/app/visitors/'
-    | '/app/workflows/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -878,6 +616,7 @@ export interface RootRouteChildren {
   SignupRoute: typeof SignupRoute
   SupportRoute: typeof SupportRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  ApiAssistantRoute: typeof ApiAssistantRoute
   ApiMeRoute: typeof ApiMeRoute
   AuthGmailRoute: typeof AuthGmailRouteWithChildren
   LegalCguRoute: typeof LegalCguRoute
@@ -992,6 +731,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/assistant': {
+      id: '/api/assistant'
+      path: '/api/assistant'
+      fullPath: '/api/assistant'
+      preLoaderRoute: typeof ApiAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/me': {
       id: '/api/me'
       path: '/api/me'
@@ -1006,25 +752,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/academy': {
-      id: '/app/academy'
-      path: '/academy'
-      fullPath: '/app/academy'
-      preLoaderRoute: typeof AppAcademyRouteRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/app/companies': {
       id: '/app/companies'
       path: '/companies'
       fullPath: '/app/companies'
       preLoaderRoute: typeof AppCompaniesRouteRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/leadex-ia': {
-      id: '/app/leadex-ia'
-      path: '/leadex-ia'
-      fullPath: '/app/leadex-ia'
-      preLoaderRoute: typeof AppLeadexIaRouteRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/people': {
@@ -1160,48 +892,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMailMessagesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/academy/': {
-      id: '/app/academy/'
-      path: '/'
-      fullPath: '/app/academy/'
-      preLoaderRoute: typeof AppAcademyIndexRouteImport
-      parentRoute: typeof AppAcademyRouteRoute
-    }
-    '/app/academy/profile': {
-      id: '/app/academy/profile'
-      path: '/profile'
-      fullPath: '/app/academy/profile'
-      preLoaderRoute: typeof AppAcademyProfileRouteImport
-      parentRoute: typeof AppAcademyRouteRoute
-    }
-    '/app/academy/review': {
-      id: '/app/academy/review'
-      path: '/review'
-      fullPath: '/app/academy/review'
-      preLoaderRoute: typeof AppAcademyReviewRouteImport
-      parentRoute: typeof AppAcademyRouteRoute
-    }
-    '/app/academy/rewards': {
-      id: '/app/academy/rewards'
-      path: '/rewards'
-      fullPath: '/app/academy/rewards'
-      preLoaderRoute: typeof AppAcademyRewardsRouteImport
-      parentRoute: typeof AppAcademyRouteRoute
-    }
-    '/app/analytics/': {
-      id: '/app/analytics/'
-      path: '/analytics'
-      fullPath: '/app/analytics/'
-      preLoaderRoute: typeof AppAnalyticsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/calls/': {
-      id: '/app/calls/'
-      path: '/calls'
-      fullPath: '/app/calls/'
-      preLoaderRoute: typeof AppCallsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/app/companies/$id': {
       id: '/app/companies/$id'
       path: '/$id'
@@ -1216,67 +906,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCompaniesNewRouteImport
       parentRoute: typeof AppCompaniesRouteRoute
     }
-    '/app/conversations/': {
-      id: '/app/conversations/'
-      path: '/conversations'
-      fullPath: '/app/conversations/'
-      preLoaderRoute: typeof AppConversationsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/deals/': {
-      id: '/app/deals/'
-      path: '/deals'
-      fullPath: '/app/deals/'
-      preLoaderRoute: typeof AppDealsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/deals/$id': {
-      id: '/app/deals/$id'
-      path: '/deals/$id'
-      fullPath: '/app/deals/$id'
-      preLoaderRoute: typeof AppDealsIdRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/app/emails/': {
       id: '/app/emails/'
       path: '/emails'
       fullPath: '/app/emails/'
       preLoaderRoute: typeof AppEmailsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/enrichment/': {
-      id: '/app/enrichment/'
-      path: '/enrichment'
-      fullPath: '/app/enrichment/'
-      preLoaderRoute: typeof AppEnrichmentIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/forms/': {
-      id: '/app/forms/'
-      path: '/forms'
-      fullPath: '/app/forms/'
-      preLoaderRoute: typeof AppFormsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/hub/': {
-      id: '/app/hub/'
-      path: '/hub'
-      fullPath: '/app/hub/'
-      preLoaderRoute: typeof AppHubIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/lists/': {
-      id: '/app/lists/'
-      path: '/lists'
-      fullPath: '/app/lists/'
-      preLoaderRoute: typeof AppListsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/meetings/': {
-      id: '/app/meetings/'
-      path: '/meetings'
-      fullPath: '/app/meetings/'
-      preLoaderRoute: typeof AppMeetingsIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/people/$id': {
@@ -1292,13 +926,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/people/new'
       preLoaderRoute: typeof AppPeopleNewRouteImport
       parentRoute: typeof AppPeopleRouteRoute
-    }
-    '/app/saved/': {
-      id: '/app/saved/'
-      path: '/saved'
-      fullPath: '/app/saved/'
-      preLoaderRoute: typeof AppSavedIndexRouteImport
-      parentRoute: typeof AppRoute
     }
     '/app/sequences/': {
       id: '/app/sequences/'
@@ -1335,48 +962,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsBillingRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/tasks/': {
-      id: '/app/tasks/'
-      path: '/tasks'
-      fullPath: '/app/tasks/'
-      preLoaderRoute: typeof AppTasksIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/tasks/$id': {
-      id: '/app/tasks/$id'
-      path: '/tasks/$id'
-      fullPath: '/app/tasks/$id'
-      preLoaderRoute: typeof AppTasksIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/visitors/': {
-      id: '/app/visitors/'
-      path: '/visitors'
-      fullPath: '/app/visitors/'
-      preLoaderRoute: typeof AppVisitorsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/workflows/': {
-      id: '/app/workflows/'
-      path: '/workflows'
-      fullPath: '/app/workflows/'
-      preLoaderRoute: typeof AppWorkflowsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/workflows/$workflowId': {
-      id: '/app/workflows/$workflowId'
-      path: '/workflows/$workflowId'
-      fullPath: '/app/workflows/$workflowId'
-      preLoaderRoute: typeof AppWorkflowsWorkflowIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/workflows/new': {
-      id: '/app/workflows/new'
-      path: '/workflows/new'
-      fullPath: '/app/workflows/new'
-      preLoaderRoute: typeof AppWorkflowsNewRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/auth/gmail/callback': {
       id: '/auth/gmail/callback'
       path: '/callback'
@@ -1386,24 +971,6 @@ declare module '@tanstack/react-router' {
     }
   }
 }
-
-interface AppAcademyRouteRouteChildren {
-  AppAcademyProfileRoute: typeof AppAcademyProfileRoute
-  AppAcademyReviewRoute: typeof AppAcademyReviewRoute
-  AppAcademyRewardsRoute: typeof AppAcademyRewardsRoute
-  AppAcademyIndexRoute: typeof AppAcademyIndexRoute
-}
-
-const AppAcademyRouteRouteChildren: AppAcademyRouteRouteChildren = {
-  AppAcademyProfileRoute: AppAcademyProfileRoute,
-  AppAcademyReviewRoute: AppAcademyReviewRoute,
-  AppAcademyRewardsRoute: AppAcademyRewardsRoute,
-  AppAcademyIndexRoute: AppAcademyIndexRoute,
-}
-
-const AppAcademyRouteRouteWithChildren = AppAcademyRouteRoute._addFileChildren(
-  AppAcademyRouteRouteChildren,
-)
 
 interface AppCompaniesRouteRouteChildren {
   AppCompaniesIdRoute: typeof AppCompaniesIdRoute
@@ -1448,61 +1015,23 @@ const AppSequencesRouteRouteWithChildren =
   AppSequencesRouteRoute._addFileChildren(AppSequencesRouteRouteChildren)
 
 interface AppRouteChildren {
-  AppAcademyRouteRoute: typeof AppAcademyRouteRouteWithChildren
   AppCompaniesRouteRoute: typeof AppCompaniesRouteRouteWithChildren
-  AppLeadexIaRouteRoute: typeof AppLeadexIaRouteRoute
   AppPeopleRouteRoute: typeof AppPeopleRouteRouteWithChildren
   AppSequencesRouteRoute: typeof AppSequencesRouteRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
-  AppDealsIdRoute: typeof AppDealsIdRoute
   AppSettingsBillingRoute: typeof AppSettingsBillingRoute
-  AppTasksIdRoute: typeof AppTasksIdRoute
-  AppWorkflowsWorkflowIdRoute: typeof AppWorkflowsWorkflowIdRoute
-  AppWorkflowsNewRoute: typeof AppWorkflowsNewRoute
-  AppAnalyticsIndexRoute: typeof AppAnalyticsIndexRoute
-  AppCallsIndexRoute: typeof AppCallsIndexRoute
-  AppConversationsIndexRoute: typeof AppConversationsIndexRoute
-  AppDealsIndexRoute: typeof AppDealsIndexRoute
   AppEmailsIndexRoute: typeof AppEmailsIndexRoute
-  AppEnrichmentIndexRoute: typeof AppEnrichmentIndexRoute
-  AppFormsIndexRoute: typeof AppFormsIndexRoute
-  AppHubIndexRoute: typeof AppHubIndexRoute
-  AppListsIndexRoute: typeof AppListsIndexRoute
-  AppMeetingsIndexRoute: typeof AppMeetingsIndexRoute
-  AppSavedIndexRoute: typeof AppSavedIndexRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
-  AppTasksIndexRoute: typeof AppTasksIndexRoute
-  AppVisitorsIndexRoute: typeof AppVisitorsIndexRoute
-  AppWorkflowsIndexRoute: typeof AppWorkflowsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppAcademyRouteRoute: AppAcademyRouteRouteWithChildren,
   AppCompaniesRouteRoute: AppCompaniesRouteRouteWithChildren,
-  AppLeadexIaRouteRoute: AppLeadexIaRouteRoute,
   AppPeopleRouteRoute: AppPeopleRouteRouteWithChildren,
   AppSequencesRouteRoute: AppSequencesRouteRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
-  AppDealsIdRoute: AppDealsIdRoute,
   AppSettingsBillingRoute: AppSettingsBillingRoute,
-  AppTasksIdRoute: AppTasksIdRoute,
-  AppWorkflowsWorkflowIdRoute: AppWorkflowsWorkflowIdRoute,
-  AppWorkflowsNewRoute: AppWorkflowsNewRoute,
-  AppAnalyticsIndexRoute: AppAnalyticsIndexRoute,
-  AppCallsIndexRoute: AppCallsIndexRoute,
-  AppConversationsIndexRoute: AppConversationsIndexRoute,
-  AppDealsIndexRoute: AppDealsIndexRoute,
   AppEmailsIndexRoute: AppEmailsIndexRoute,
-  AppEnrichmentIndexRoute: AppEnrichmentIndexRoute,
-  AppFormsIndexRoute: AppFormsIndexRoute,
-  AppHubIndexRoute: AppHubIndexRoute,
-  AppListsIndexRoute: AppListsIndexRoute,
-  AppMeetingsIndexRoute: AppMeetingsIndexRoute,
-  AppSavedIndexRoute: AppSavedIndexRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
-  AppTasksIndexRoute: AppTasksIndexRoute,
-  AppVisitorsIndexRoute: AppVisitorsIndexRoute,
-  AppWorkflowsIndexRoute: AppWorkflowsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -1554,6 +1083,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignupRoute: SignupRoute,
   SupportRoute: SupportRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  ApiAssistantRoute: ApiAssistantRoute,
   ApiMeRoute: ApiMeRoute,
   AuthGmailRoute: AuthGmailRouteWithChildren,
   LegalCguRoute: LegalCguRoute,

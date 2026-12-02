@@ -13,8 +13,6 @@ import { cn } from "@/lib/core/utils";
 
 const BADGE_SOURCES: Record<string, "emails" | "tasks" | "meetings"> = {
   "/app/emails": "emails",
-  "/app/hub": "tasks",
-  "/app/meetings": "meetings",
 };
 
 export function MobileBottomNav() {

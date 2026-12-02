@@ -200,7 +200,7 @@ const DEMO_NOTIFICATIONS: NotificationItem[] = [
     read: false,
     important: true,
     kind: "message",
-    href: "/app/conversations",
+    href: "/app/emails",
   },
   {
     id: "demo-new-email",

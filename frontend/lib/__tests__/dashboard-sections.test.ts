@@ -28,28 +28,24 @@ describe("préférences des sections", () => {
       expect(sanitizeSectionsPrefs(raw)).toEqual(DEFAULT_SECTIONS_PREFS);
   });
 
-  it("ajoute à la fin les sections absentes et retire les doublons", () => {
-    expect(sanitizeSectionsPrefs({ order: ["agenda", "agenda"], hidden: [] }).order).toEqual([
-      "agenda",
-      "prospects",
-      "engagement",
-      "deals",
-      "workflows",
-    ]);
+  it("ajoute à la fin les sections absentes, retire doublons et modules en pause", () => {
+    expect(
+      sanitizeSectionsPrefs({ order: ["engagement", "engagement", "agenda"], hidden: ["deals"] }),
+    ).toEqual({ order: ["engagement", "prospects"], hidden: [] });
   });
 
   it("masque et déplace une section sans sortir des bornes", () => {
     const p = DEFAULT_SECTIONS_PREFS;
-    expect(toggleSection(p, "deals").hidden).toEqual(["deals"]);
-    expect(toggleSection(toggleSection(p, "deals"), "deals").hidden).toEqual([]);
+    expect(toggleSection(p, "engagement").hidden).toEqual(["engagement"]);
+    expect(toggleSection(toggleSection(p, "engagement"), "engagement").hidden).toEqual([]);
     expect(moveSection(p, "engagement", -1).order[0]).toBe("engagement");
     expect(moveSection(p, "prospects", -1)).toEqual(p);
-    expect(moveSection(p, "agenda", 1)).toEqual(p);
+    expect(moveSection(p, "engagement", 1)).toEqual(p);
   });
 
   it("réaffiche tout sans perdre l'ordre choisi", () => {
     const moved = moveSection(DEFAULT_SECTIONS_PREFS, "engagement", -1);
-    const p = toggleSection(toggleSection(moved, "deals"), "agenda");
+    const p = toggleSection(toggleSection(moved, "prospects"), "engagement");
     expect(showAllSections(p)).toEqual({ order: moved.order, hidden: [] });
   });
 });

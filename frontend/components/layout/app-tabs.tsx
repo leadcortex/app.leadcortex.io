@@ -1,5 +1,6 @@
 // frontend/components/layout/app-tabs.tsx
 
+import { isPausedRoute } from "@/lib/core/feature-flags";
 import {
   createContext,
   useCallback,
@@ -327,7 +328,9 @@ function parsePersisted(raw: string | null): TabState | null {
           typeof t.path === "string" &&
           typeof t.label === "string" &&
           typeof t.iconKey === "string" &&
-          (t.iconKey as string) in ICONS,
+          (t.iconKey as string) in ICONS &&
+          // Onglet resté ouvert sur un module en pause : on ne le restaure pas.
+          !isPausedRoute(t.path),
       )
       .map((t) => ({
         ...t,

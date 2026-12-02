@@ -12,7 +12,6 @@ import { createPortal } from "react-dom";
 import { Check, ChevronDown, Filter, Building2, ListOrdered } from "@/components/icons";
 import { MobileFilterSheet } from "@/components/mobile/mobile-filter-sheet";
 import { SearchSelect } from "@/components/common/search-select";
-import { ReliefGlyph } from "@academy/components/academy/glyphs/relief-glyph";
 import { cn } from "@/lib/core/utils";
 import {
   PAGE_SIZE_OPTIONS,
@@ -243,7 +242,7 @@ export function MobileFilterSheetLocal({
               value: "6",
               label: (
                 <span className="inline-flex items-center gap-1.5">
-                  <ReliefGlyph kind="gte" size={14} tone="gold" />
+                  <span aria-label="au moins" className="text-muted-foreground">≥</span>
                   <span>6</span>
                 </span>
               ),
@@ -252,7 +251,7 @@ export function MobileFilterSheetLocal({
               value: "8",
               label: (
                 <span className="inline-flex items-center gap-1.5">
-                  <ReliefGlyph kind="gte" size={14} tone="gold" />
+                  <span aria-label="au moins" className="text-muted-foreground">≥</span>
                   <span>8</span>
                 </span>
               ),
@@ -261,7 +260,7 @@ export function MobileFilterSheetLocal({
               value: "9",
               label: (
                 <span className="inline-flex items-center gap-1.5">
-                  <ReliefGlyph kind="gte" size={14} tone="gold" />
+                  <span aria-label="au moins" className="text-muted-foreground">≥</span>
                   <span>9</span>
                 </span>
               ),

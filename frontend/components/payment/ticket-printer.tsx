@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BrandLogoMark } from "@/components/brand/brand-logo-mark";
+import { BrandWordmark } from "@/components/brand/brand-wordmark";
 import { cn } from "@/lib/core/utils";
 import { authCode, eur, formatDateFr, formatTimeFr, type Order } from "@/lib/payment/order";
 
@@ -105,7 +106,7 @@ function Receipt({
     >
       <header className="flex flex-col items-center text-center">
         <BrandLogoMark size={30} aria-label="" />
-        <p className="mt-2 text-[13px] font-bold tracking-[0.34em]">LEADCORTEX</p>
+        <BrandWordmark height={14} className="mt-2" />
         <p className="mt-0.5 text-[9px] tracking-[0.16em] opacity-55">app.leadcortex.io</p>
       </header>
 

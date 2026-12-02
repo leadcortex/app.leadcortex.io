@@ -45,7 +45,7 @@ export type SettingsSectionMeta = {
   badge?: "new" | "beta" | "soon";
 };
 
-export const SETTINGS_GROUPS: SettingsGroupMeta[] = [
+const ALL_SETTINGS_GROUPS: SettingsGroupMeta[] = [
   {
     key: "account",
     label: "Mon compte",
@@ -73,7 +73,7 @@ export const SETTINGS_GROUPS: SettingsGroupMeta[] = [
   },
 ];
 
-export const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
+const ALL_SETTINGS_SECTIONS: SettingsSectionMeta[] = [
   {
     key: "account",
     label: "Profil",
@@ -181,6 +181,32 @@ export const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
     keywords: "extensions modules plugins",
   },
 ];
+
+/**
+ * Paramètres gardés pour le MVP : l'essentiel (compte, facturation, sécurité,
+ * Gmail) et l'IA (modèles et clés API). Les autres panneaux sont rangés dans
+ * mis-de-cote/ (voir son README) : pour en remettre un, ajouter sa clé ici.
+ */
+const MVP_SETTINGS: ReadonlySet<SettingsSection> = new Set<SettingsSection>([
+  "account",
+  "billing",
+  "general",
+  "security",
+  "integrations",
+  "capabilities",
+]);
+
+export const SETTINGS_SECTIONS: SettingsSectionMeta[] = ALL_SETTINGS_SECTIONS.filter((section) =>
+  MVP_SETTINGS.has(section.key),
+);
+
+export const SETTINGS_GROUPS: SettingsGroupMeta[] = ALL_SETTINGS_GROUPS.filter((group) =>
+  SETTINGS_SECTIONS.some((section) => section.group === group.key),
+);
+
+export function isSettingsSectionAvailable(section: SettingsSection): boolean {
+  return MVP_SETTINGS.has(section);
+}
 
 type SettingsContextValue = {
   open: boolean;

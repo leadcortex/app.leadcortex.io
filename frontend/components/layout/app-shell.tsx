@@ -39,12 +39,12 @@ import {
 } from "@/components/settings/settings-context";
 import { SettingsModal } from "@/components/settings/settings-modal";
 import { cn } from "@/lib/core/utils";
-import { FEATURES, PAUSED_BADGE, PAUSED_ROUTES } from "@/lib/core/feature-flags";
+import { FEATURES, isPausedRoute } from "@/lib/core/feature-flags";
 
 type NavItem = { to: string; label: string; icon: typeof Users; exact?: boolean; badge?: string };
 type NavGroup = { label: string; items: NavItem[] };
 
-const staticGroups: NavGroup[] = [
+const ALL_GROUPS: NavGroup[] = [
   {
     label: "Accueil",
     items: [
@@ -93,6 +93,12 @@ const staticGroups: NavGroup[] = [
     ],
   },
 ];
+
+// Les modules en pause (voir mis-de-cote/README.md) n'apparaissent nulle part.
+const staticGroups: NavGroup[] = ALL_GROUPS.map((group) => ({
+  ...group,
+  items: group.items.filter((item) => !isPausedRoute(item.to)),
+})).filter((group) => group.items.length > 0);
 
 const RightPanelContext = createContext<(node: ReactNode) => void>(() => {});
 
@@ -146,7 +152,6 @@ function AppShellBody({ children }: { children: ReactNode }) {
   const badges = useMemo(() => {
     const map: Record<string, string> = {};
     for (const g of groups) for (const it of g.items) if (it.badge) map[it.to] = it.badge;
-    for (const to of PAUSED_ROUTES) map[to] = PAUSED_BADGE;
     return map;
   }, [groups]);
 

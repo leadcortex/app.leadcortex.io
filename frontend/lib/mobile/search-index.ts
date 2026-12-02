@@ -1,5 +1,6 @@
 // frontend/lib/mobile/search-index.ts
 
+import { isPausedRoute } from "@/lib/core/feature-flags";
 import { useMemo } from "react";
 import {
   BarChart3,
@@ -198,6 +199,7 @@ export function useMobileSearchIndex(): SearchEntry[] {
       action: { type: "navigate", to: `/app/meetings` },
     }));
 
+    // Rien ne doit mener vers un module en pause (voir mis-de-cote/README.md).
     return [
       ...navigation,
       ...settings,
@@ -207,7 +209,7 @@ export function useMobileSearchIndex(): SearchEntry[] {
       ...deals,
       ...tasks,
       ...meetings,
-    ];
+    ].filter((entry) => entry.action.type !== "navigate" || !isPausedRoute(entry.action.to));
   }, [
     store.leads,
     store.companies,

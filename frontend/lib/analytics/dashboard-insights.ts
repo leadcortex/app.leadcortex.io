@@ -1,5 +1,6 @@
 // frontend/lib/analytics/dashboard-insights.ts
 
+import { isPausedRoute } from "@/lib/core/feature-flags";
 import type { Lead } from "../data/mock-data";
 import {
   channelMix,
@@ -10,15 +11,23 @@ import {
 
 export type Tone = "primary" | "success" | "warning" | "destructive";
 
-export type AppPath =
-  | "/app/people"
+/** Pages du MVP vers lesquelles un indicateur peut mener. */
+export type AppPath = "/app/people" | "/app/emails";
+
+/** Pages des modules en pause (voir mis-de-cote/README.md) : leurs indicateurs sont masqués. */
+type PausedPath =
   | "/app/tasks"
   | "/app/workflows"
   | "/app/deals"
-  | "/app/emails"
   | "/app/enrichment"
   | "/app/meetings"
   | "/app/analytics";
+
+type Draft<T extends { href: AppPath }> = Omit<T, "href"> & { href: AppPath | PausedPath };
+
+function isLive<T extends { href: AppPath }>(item: Draft<T>): item is T {
+  return !isPausedRoute(item.href);
+}
 
 export type DashboardKpi = {
   id: string;
@@ -50,6 +59,10 @@ export function formatCompactEuroFr(amount: number): string {
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
 
 export function buildKpis(src: MetricsSource): DashboardKpi[] {
+  return allKpis(src).filter(isLive);
+}
+
+function allKpis(src: MetricsSource): Draft<DashboardKpi>[] {
   const series = volumeSeries("7j");
   const leadTrend = series.map((s) => s.leads);
   const replyRateTrend = series.map((s) => (s.leads > 0 ? (s.replies / s.leads) * 100 : 0));
@@ -204,7 +217,11 @@ export type Insight = {
 const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
 
 export function buildInsights(src: MetricsSource): Insight[] {
-  const out: Insight[] = [];
+  return allInsights(src).filter(isLive);
+}
+
+function allInsights(src: MetricsSource): Draft<Insight>[] {
+  const out: Draft<Insight>[] = [];
 
   const hotUncontacted = src.leads.filter(
     (l) => (l.stage ?? "new") === "new" && (l.score ?? 0) >= 8,

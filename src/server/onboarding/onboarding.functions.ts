@@ -7,7 +7,9 @@ import {
   deleteApiKeyForRequest,
   getOnboardingForRequest,
   parseDeleteApiKey,
+  parseSaveApiKey,
   parseSaveOnboarding,
+  saveApiKeyForRequest,
   saveOnboardingForRequest,
 } from "./onboarding.server";
 
@@ -22,3 +24,7 @@ export const saveOnboarding = createServerFn({ method: "POST" })
 export const deleteApiKey = createServerFn({ method: "POST" })
   .validator((data: unknown) => parseDeleteApiKey(data))
   .handler(async ({ data }) => deleteApiKeyForRequest(getRequest(), data));
+
+export const saveApiKey = createServerFn({ method: "POST" })
+  .validator((data: unknown) => parseSaveApiKey(data))
+  .handler(async ({ data }) => saveApiKeyForRequest(getRequest(), data));

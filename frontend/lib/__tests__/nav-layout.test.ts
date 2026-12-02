@@ -19,19 +19,19 @@ describe("normalizeLayout", () => {
     expect(normalizeLayout("n'importe quoi")).toEqual(DEFAULT_NAV_LAYOUT);
   });
 
-  it("retire inconnus et doublons, coupe à 5, force un booléen", () => {
+  it("retire inconnus, doublons et modules en pause, force un booléen", () => {
     expect(
       normalizeLayout({
-        keys: ["people", "x", "people", "emails", "home", "hub", "tasks", "calls"],
+        keys: ["people", "x", "people", "emails", "home", "hub", "tasks", "sequences"],
         forceBubble: "yes",
       }),
-    ).toEqual({ keys: ["people", "emails", "home", "hub", "tasks"], forceBubble: false });
+    ).toEqual({ keys: ["people", "emails", "home", "sequences"], forceBubble: false });
   });
 
   it("complète à 4 avec les clés du défaut absentes, dans l'ordre du défaut", () => {
-    expect(normalizeLayout({ keys: ["people"] }).keys).toEqual([
+    expect(normalizeLayout({ keys: ["emails"] }).keys).toEqual([
+      "emails",
       "people",
-      "academy",
       "companies",
       "home",
     ]);
@@ -40,35 +40,41 @@ describe("normalizeLayout", () => {
 
 describe("hasBubble", () => {
   it("bulle seulement avec 5 sections et Academy en 1re ou bulle forcée", () => {
-    const keys = ["emails", "people", "companies", "home", "hub"];
-    expect(hasBubble(DEFAULT_NAV_LAYOUT)).toBe(true);
+    const keys = ["emails", "people", "companies", "home", "sequences"];
+    expect(hasBubble(DEFAULT_NAV_LAYOUT)).toBe(false);
     expect(hasBubble({ keys, forceBubble: false })).toBe(false);
     expect(hasBubble({ keys, forceBubble: true })).toBe(true);
-    expect(hasBubble({ keys: ["academy", "people", "home", "hub"], forceBubble: true })).toBe(false);
+    expect(hasBubble({ keys: ["people", "home", "emails", "sequences"], forceBubble: true })).toBe(
+      false,
+    );
   });
 });
 
 describe("modifications", () => {
-  const four: MobileNavLayout = { keys: ["people", "companies", "home", "hub"], forceBubble: false };
+  const four: MobileNavLayout = {
+    keys: ["people", "companies", "home", "sequences"],
+    forceBubble: false,
+  };
 
   it("removeKey retire avec 5 sections mais pas sous 4", () => {
-    expect(removeKey(DEFAULT_NAV_LAYOUT, "academy").keys).toEqual(four.keys);
+    expect(removeKey(DEFAULT_NAV_LAYOUT, "emails").keys).toEqual(four.keys);
     expect(removeKey(four, "people")).toBe(four);
   });
 
-  it("addKey ajoute en fin, sans doublon et sans dépasser 5", () => {
+  it("addKey ajoute en fin, sans doublon, sans module en pause et sans dépasser 5", () => {
     expect(addKey(four, "emails").keys).toEqual([...four.keys, "emails"]);
     expect(addKey(four, "people")).toBe(four);
+    expect(addKey(four, "hub")).toBe(four);
     expect(addKey(DEFAULT_NAV_LAYOUT, "emails")).toBe(DEFAULT_NAV_LAYOUT);
   });
 
   it("moveKey déplace une section", () => {
     expect(moveKey(DEFAULT_NAV_LAYOUT, 0, 4).keys).toEqual([
-      "people",
       "companies",
       "home",
-      "hub",
-      "academy",
+      "sequences",
+      "emails",
+      "people",
     ]);
   });
 });
@@ -80,25 +86,21 @@ const allTargets = (s: Targets) => [
 ];
 
 describe("buildBar", () => {
-  it("reproduit la barre actuelle par défaut", () => {
+  it("par défaut : les 5 pages du MVP, sans bulle ni « Autre »", () => {
     const { bubble, main } = buildBar(DEFAULT_NAV_LAYOUT);
-    expect(bubble?.key).toBe("academy");
-    expect(main.map((s) => s.key)).toEqual(["people", "companies", "home", "hub", "other"]);
-    const other = main[main.length - 1]!;
-    expect(other.opensSheet).toBe(true);
-    expect(allTargets(other)).not.toContain("/app/people");
-    expect(allTargets(other)).not.toContain("/app/academy");
-    expect(allTargets(other)).toContain("/app/emails");
+    expect(bubble).toBeNull();
+    expect(main.map((s) => s.key)).toEqual(["people", "companies", "home", "sequences", "emails"]);
   });
 
-  it("pages retirées dans « Autre » (Principales en 1er), Accueil retiré sans tout activer", () => {
-    const { bubble, main } = buildBar({ keys: ["emails", "people", "hub", "tasks"], forceBubble: false });
+  it("pages retirées dans « Autre », sans module en pause", () => {
+    const { bubble, main } = buildBar({
+      keys: ["emails", "people", "sequences", "companies"],
+      forceBubble: false,
+    });
     expect(bubble).toBeNull();
     const other = main[main.length - 1]!;
-    expect(other.groups?.[0]?.label).toBe("Principales");
-    expect(other.groups?.[0]?.items.map((i) => i.to)).toEqual(["/app/academy", "/app/companies", "/app"]);
-    expect(allTargets(other)).not.toContain("/app/emails");
-    expect(isSectionActive(other, "/app/companies")).toBe(true);
+    expect(other.key).toBe("other");
+    expect(allTargets(other)).toEqual(["/app"]);
     expect(isSectionActive(other, "/app")).toBe(true);
     expect(isSectionActive(other, "/app/people")).toBe(false);
     const home = buildBar(DEFAULT_NAV_LAYOUT).main.find((x) => x.key === "home")!;

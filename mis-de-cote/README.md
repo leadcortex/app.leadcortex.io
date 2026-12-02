@@ -1,0 +1,90 @@
+# Mis de côté pour le MVP
+
+Ce dossier garde tout le code des modules qui ne sont pas prêts pour le lancement.
+**Rien n'est supprimé** : chaque fichier est rangé ici au même chemin qu'avant,
+précédé de `mis-de-cote/`. Exemple :
+
+```
+frontend/routes/app/workflows/index.tsx
+→ mis-de-cote/frontend/routes/app/workflows/index.tsx
+```
+
+Ce dossier n'est ni compilé ni vérifié par TypeScript (il n'est pas dans
+`tsconfig.json`), et le site ne le voit pas : les pages n'existent plus et aucun
+lien n'y mène (barre latérale, barre mobile, recherche, onglets, raccourcis,
+tableau de bord, notifications, assistant).
+
+## Ce qui reste dans le MVP
+
+| Section | Page |
+|---|---|
+| Dashboard | `/app` |
+| Prospects | `/app/people` |
+| Entreprises | `/app/companies` |
+| Séquences | `/app/sequences` |
+| Emails (Gmail) | `/app/emails` |
+| Paramètres | Profil, Facturation, Général, Sécurité, Intégrations, Capacités (modèles d'IA et clés API) |
+| Assistant IA | bouton « IA », branché sur `/api/assistant` |
+
+## Ce qui est rangé ici
+
+| Module | Pages (`frontend/routes/app/…`) | Code qui va avec |
+|---|---|---|
+| Académie | `academy/` | le reste de l'Académie est toujours dans `academy/` à la racine |
+| Analyses | `analytics/` | |
+| Appels | `calls/` | `components/hub/calls-view.tsx` |
+| Conversations | `conversations/` | `components/conversations/`, `lib/conversations-mock.ts` |
+| Opportunités | `deals/` | widget « Opportunités récentes » (voir plus bas) |
+| Enrichissement | `enrichment/` | `components/enrichment/`, `lib/enrichment/` |
+| Formulaires | `forms/` | |
+| Hub | `hub/` | `components/hub/` |
+| Leadex IA | `leadex-ia/` | `components/leadex-ia/` |
+| Listes | `lists/` | `components/hub/lists-view.tsx` |
+| Rendez-vous | `meetings/` | `components/meetings/`, `lib/meetings/booking-mock.ts` |
+| Éléments enregistrés | `saved/` | `components/hub/saved-view.tsx` |
+| Tâches | `tasks/` | `components/tasks/task-card.tsx` |
+| Visiteurs | `visitors/` | |
+| Workflows | `workflows/` | `components/workflow/`, `lib/workflow/`, `lib/workflow-engine/`, `data/workflow-blocks-catalog.tsx` |
+
+Paramètres rangés (`frontend/components/settings/…`) : Affichage
+(`panels/DisplayPanel.tsx`, `panels/mobile-nav-editor.tsx`, `panels/phone-preview.tsx`,
+`panels/section-configs.tsx`), Notifications, Mémoire, Réfléchir, Temps et concision,
+Compétences (`panels/SkillsPanel.tsx`, `skill-modal.tsx`, `file-drop-zone.tsx`),
+Connecteurs, Plugins.
+
+Widgets du tableau de bord rangés : Tâches, Prochains rendez-vous, Opportunités
+récentes, dans `frontend/components/dashboard/archived-widgets.tsx`.
+
+Tests qui vérifiaient ces écrans : `frontend/lib/__tests__/`
+(`companies-settings`, `display-panel-mobile-nav`, `mobile-nav-editor`).
+
+Les composants communs (boutons, tableaux, icônes, illustrations, styles) n'ont
+pas bougé : ils servent aussi aux pages du MVP.
+
+## Remettre un module (pour la V1)
+
+Exemple avec les Workflows :
+
+1. Remettre les fichiers à leur place :
+   ```
+   git mv mis-de-cote/frontend/routes/app/workflows frontend/routes/app/workflows
+   git mv mis-de-cote/frontend/components/workflow/* frontend/components/workflow/
+   git mv mis-de-cote/frontend/lib/workflow frontend/lib/workflow
+   git mv mis-de-cote/frontend/lib/workflow-engine/* frontend/lib/workflow-engine/
+   git mv mis-de-cote/frontend/data/workflow-blocks-catalog.tsx frontend/data/
+   ```
+2. Réactiver le module : mettre `VITE_FEATURE_WORKFLOWS=true` dans les variables
+   (fichier `.env` en local, onglet Environment sur Render). La liste des
+   interrupteurs est dans `frontend/lib/core/feature-flags.ts`.
+3. Lancer `npm run build` puis `npx tsc --noEmit` et corriger ce qui manque.
+
+Pour un paramètre : remettre son panneau dans `frontend/components/settings/panels/`,
+ajouter sa clé dans `MVP_SETTINGS` (`frontend/components/settings/settings-context.tsx`)
+et son `case` dans `settings-panels.tsx`.
+
+Pour un widget du tableau de bord : recoller son code à la fin de
+`frontend/components/dashboard/dashboard-widgets.tsx` et rajouter son entrée dans
+`WIDGETS` (`frontend/routes/app/index.tsx`).
+
+L'historique Git garde aussi l'état d'avant (commit de fusion de la PR #13) :
+`git show 33bda8e:<chemin>` affiche n'importe quel fichier tel qu'il était.

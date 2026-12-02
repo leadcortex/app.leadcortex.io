@@ -183,8 +183,8 @@ export function MobileTopBar() {
 
         <button
           type="button"
-          onClick={() => navigate({ to: "/app/conversations" })}
-          aria-label="Ouvrir les conversations"
+          onClick={() => navigate({ to: "/app/emails" })}
+          aria-label="Ouvrir les emails"
           className="relative grid size-11 shrink-0 place-items-center rounded-full transition-colors active:bg-surface"
         >
           <MessageSquare className="size-5" strokeWidth={1.75} />

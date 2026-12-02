@@ -127,7 +127,14 @@ export class HttpSSETransport implements AssistantTransport {
     window.clearTimeout(connectTimer);
 
     if (!response.ok) {
-      yield { type: "error", message: `HTTP ${response.status}`, retryable: response.status >= 500 };
+      let message = `HTTP ${response.status}`;
+      try {
+        const body = (await response.json()) as { error?: unknown };
+        if (typeof body.error === "string" && body.error) message = body.error;
+      } catch {
+        // Corps non JSON : on garde le code HTTP.
+      }
+      yield { type: "error", message, retryable: response.status >= 500 };
       return;
     }
     if (!response.body) {
@@ -162,8 +169,7 @@ export class HttpSSETransport implements AssistantTransport {
       req.signal.removeEventListener("abort", onOuterAbort);
       try {
         reader.releaseLock();
-      } catch {
-      }
+      } catch {}
     }
   }
 }
@@ -179,8 +185,7 @@ function parseSSEEvent(raw: string): StreamChunk | null {
     if (typeof obj.delta === "string") return { type: "text-delta", delta: obj.delta };
     if (obj.done) return { type: "done", usage: obj.usage };
     if (obj.error) return { type: "error", message: String(obj.error), retryable: !!obj.retryable };
-  } catch {
-  }
+  } catch {}
   return null;
 }
 

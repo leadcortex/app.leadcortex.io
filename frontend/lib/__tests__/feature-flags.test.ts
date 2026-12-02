@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PAUSED_ROUTES, pausedFeatureFor } from "@/lib/core/feature-flags";
+import { FEATURES, PAUSED_ROUTES, isPausedRoute, pausedFeatureFor } from "@/lib/core/feature-flags";
 
 describe("pausedFeatureFor", () => {
   it("met en pause les modules hors MVP par défaut", () => {
@@ -7,6 +7,18 @@ describe("pausedFeatureFor", () => {
     expect(pausedFeatureFor("/app/workflows/abc")).toBe("Workflows");
     expect(pausedFeatureFor("/app/conversations/")).toBe("Conversations");
     expect(PAUSED_ROUTES).toContain("/app/analytics");
+    expect(pausedFeatureFor("/app/deals/42")).toBe("Opportunités");
+    expect(pausedFeatureFor("/app/tasks")).toBe("Tâches");
+  });
+
+  it("repère les liens à masquer, même avec paramètres", () => {
+    expect(isPausedRoute("/app/hub?tab=tasks")).toBe(true);
+    expect(isPausedRoute("/app/people")).toBe(false);
+    expect(isPausedRoute(undefined)).toBe(false);
+  });
+
+  it("garde l'assistant IA actif par défaut", () => {
+    expect(FEATURES.assistant).toBe(true);
   });
 
   it("laisse passer les pages du MVP", () => {
@@ -15,8 +27,7 @@ describe("pausedFeatureFor", () => {
       "/app/people",
       "/app/sequences/new",
       "/app/emails",
-      "/app/tasks/1",
-      "/app/deals",
+      "/app/settings",
     ]) {
       expect(pausedFeatureFor(path)).toBeNull();
     }

@@ -5,18 +5,10 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   LayoutDashboard,
-  LayoutGrid,
   Users,
   Building2,
-  Layers,
   Send,
   Mail,
-  MessageSquare,
-  Briefcase,
-  Workflow,
-  BarChart3,
-  Eye,
-  FileInput,
   Settings,
   PanelLeftClose,
   PanelLeftOpen,
@@ -28,7 +20,6 @@ import {
   LogOut,
   ChevronRight,
   ChevronsUpDown,
-  GraduationCap,
 } from "@/components/icons";
 import { toast } from "sonner";
 import { cn } from "@/lib/core/utils";
@@ -48,24 +39,18 @@ const COLLAPSE_STORAGE_KEY = "leadcortex:app-sidebar-collapsed";
 type Item = { to: string; label: string; icon: typeof Users; exact?: boolean; badge?: string };
 type Group = { label: string; items: Item[] };
 
+// Sections du MVP uniquement. Les autres sont rangées dans mis-de-cote/
+// (voir mis-de-cote/README.md pour les remettre).
 const GROUPS: Group[] = [
   {
     label: "Accueil",
-    items: [
-      { to: "/app", label: "Dashboard", icon: LayoutDashboard, exact: true },
-      { to: "/app/hub", label: "Hub", icon: LayoutGrid },
-    ],
+    items: [{ to: "/app", label: "Dashboard", icon: LayoutDashboard, exact: true }],
   },
   {
-    label: "Academy",
-    items: [{ to: "/app/academy", label: "Parcours", icon: GraduationCap }],
-  },
-  {
-    label: "Prospecter & enrichir",
+    label: "Prospecter",
     items: [
       { to: "/app/people", label: "Prospects", icon: Users },
       { to: "/app/companies", label: "Entreprises", icon: Building2 },
-      { to: "/app/enrichment", label: "Enrichissement", icon: Layers },
     ],
   },
   {
@@ -73,27 +58,6 @@ const GROUPS: Group[] = [
     items: [
       { to: "/app/sequences", label: "Séquences", icon: Send },
       { to: "/app/emails", label: "Emails", icon: Mail },
-    ],
-  },
-  {
-    label: "Gagner",
-    items: [
-      { to: "/app/conversations", label: "Conversations", icon: MessageSquare },
-      { to: "/app/deals", label: "Opportunités", icon: Briefcase },
-    ],
-  },
-  {
-    label: "Outils",
-    items: [
-      { to: "/app/workflows", label: "Workflows", icon: Workflow },
-      { to: "/app/analytics", label: "Analyses", icon: BarChart3 },
-    ],
-  },
-  {
-    label: "Inbound",
-    items: [
-      { to: "/app/visitors", label: "Visiteurs", icon: Eye },
-      { to: "/app/forms", label: "Formulaires", icon: FileInput },
     ],
   },
 ];

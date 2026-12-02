@@ -1,5 +1,6 @@
 // frontend/lib/onboarding/index.ts
 
+import { isPausedRoute } from "@/lib/core/feature-flags";
 import type { Lead, Company, Workflow, Deal } from "../data/mock-data";
 import type { Sequence } from "../state/store";
 
@@ -39,7 +40,7 @@ export type OnboardingSnapshot = {
   nextStep: OnboardingStep | null;
 };
 
-export const ONBOARDING_STEPS: readonly OnboardingStepDefinition[] = [
+const ALL_ONBOARDING_STEPS: readonly OnboardingStepDefinition[] = [
   {
     id: "add-prospects",
     kind: "add",
@@ -78,6 +79,11 @@ export const ONBOARDING_STEPS: readonly OnboardingStepDefinition[] = [
     cta: "Découvrir",
   },
 ];
+
+/** Étapes affichées : celles qui mènent à un module en pause sont retirées. */
+export const ONBOARDING_STEPS: readonly OnboardingStepDefinition[] = ALL_ONBOARDING_STEPS.filter(
+  (step) => !isPausedRoute(step.href),
+);
 
 export type OnboardingStoreSlice = {
   leads: Lead[];
