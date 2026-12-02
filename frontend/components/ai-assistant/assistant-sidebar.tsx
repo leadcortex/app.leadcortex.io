@@ -106,6 +106,9 @@ const TEXTAREA_MAX_PX = 168;
 let uid = 0;
 const nextId = () => `m${Date.now()}_${uid++}`;
 
+// Onglet flottant de l'assistant sur mobile (désactivé : bouton dans la barre du haut).
+const SHOW_MOBILE_FLOATING_TAB = false;
+
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
@@ -381,10 +384,6 @@ export function AssistantSidebar() {
       : "right-0 rounded-l-xl border-l-0 border-r",
     panelPos: isLeft ? "left-0 border-r" : "right-0 border-l",
     asideRounded: isLeft ? "rounded-r-2xl" : "rounded-l-2xl",
-    mobilePanelPos: isLeft ? "left-0" : "right-0",
-    mobilePanelRounded: isLeft ? "rounded-r-2xl" : "rounded-l-2xl",
-    mobilePanelBorder: isLeft ? "border-r" : "border-l",
-    mobileHidden: isLeft ? "-translate-x-full" : "translate-x-full",
   };
 
   return (
@@ -475,13 +474,10 @@ export function AssistantSidebar() {
         <div
           onTouchStart={onPanelTouchStart}
           onTouchEnd={onPanelTouchEnd}
-          style={{ width: "clamp(280px, 75vw, 92vw)" }}
           className={cn(
-            "absolute inset-y-0 bottom-0 border-border bg-surface shadow-float transition-transform duration-200 ease-out",
-            sideClasses.mobilePanelPos,
-            sideClasses.mobilePanelRounded,
-            sideClasses.mobilePanelBorder,
-            mobileOpen ? "translate-x-0" : sideClasses.mobileHidden,
+            // Feuille du bas pleine largeur (avant : panneau sur le côté).
+            "absolute inset-x-0 bottom-0 h-[92dvh] max-h-[92dvh] overflow-hidden rounded-t-3xl border-x border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] shadow-float transition-transform duration-300 ease-out",
+            mobileOpen ? "translate-y-0" : "translate-y-full",
           )}
         >
           <AssistantErrorBoundary>
@@ -497,7 +493,9 @@ export function AssistantSidebar() {
         </div>
       </div>
 
-      {!mobileOpen && !docked && (
+      {/* Sur mobile, l'assistant s'ouvre depuis la barre du haut : l'onglet flottant
+          cachait le bord droit du contenu. Gardé ici pour pouvoir le remettre. */}
+      {SHOW_MOBILE_FLOATING_TAB && !mobileOpen && !docked && (
         <button
           ref={mobileLabelRef}
           onPointerDown={startLabelDrag}

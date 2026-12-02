@@ -661,7 +661,7 @@ function CompaniesListContent() {
               </button>
             </>
           }
-          className="pr-24"
+          titleRowClassName="pr-24"
         />
 
         <MobileSheet

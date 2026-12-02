@@ -417,7 +417,12 @@ body:has(.lc-page) {
 .lc-feature-stack {
   margin-top: 48px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
+}
+.lc-feature-card,
+.lc-feature-copy {
+  min-width: 0;
 }
 .lc-feature-inner {
   display: grid;
