@@ -1,6 +1,7 @@
 // frontend/components/settings/panels/KnowledgeLibraryDialog.tsx
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useDropTarget } from "@/hooks/use-drop-target";
 import { BookOpen, Trash2, Upload } from "@/components/icons";
 import { toast } from "sonner";
 import { FileKindIcon, getFileKind } from "@/components/ai-assistant/file-type-icons";
@@ -52,7 +53,17 @@ export function KnowledgeLibraryDialog({
     if (open) void refresh();
   }, [open, refresh]);
 
-  const uploadFiles = async (selected: FileList | null) => {
+  const uploadRef = useRef<(files: File[]) => void>(() => {});
+  const { ref: dropRef } = useDropTarget({
+    label: "dans la bibliothèque de connaissances",
+    layer: "dialog",
+    accept: KNOWLEDGE_FILE_ACCEPT,
+    enabled: open,
+    track: false,
+    onFiles: (files) => uploadRef.current(files),
+  });
+
+  const uploadFiles = async (selected: FileList | File[] | null) => {
     if (!selected?.length) return;
     setBusy(true);
     let added = 0;
@@ -75,6 +86,8 @@ export function KnowledgeLibraryDialog({
     setBusy(false);
   };
 
+  uploadRef.current = (files) => void uploadFiles(files);
+
   const removeFile = async (file: KnowledgeFileSummary) => {
     try {
       await deleteKnowledgeFile(file.id);
@@ -87,7 +100,7 @@ export function KnowledgeLibraryDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="z-[80] max-h-[85vh] overflow-hidden sm:max-w-xl">
+      <DialogContent ref={dropRef} className="z-[80] max-h-[85vh] overflow-hidden sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <BookOpen className="size-4 text-primary" />
@@ -101,6 +114,9 @@ export function KnowledgeLibraryDialog({
 
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-border bg-secondary/20 p-3">
+            <p className="text-xs text-muted-foreground">
+              Glissez vos fichiers n'importe où sur cette fenêtre.
+            </p>
             <Button
               type="button"
               size="sm"

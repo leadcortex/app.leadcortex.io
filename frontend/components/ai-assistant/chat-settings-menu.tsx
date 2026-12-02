@@ -3,20 +3,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  BookMarked,
-  Keyboard,
-  Rows3,
-  Rows4,
-  Search,
-  Settings,
-  Wand2,
-} from "@/components/icons";
+import { BookMarked, Keyboard, Rows3, Rows4, Search, Settings, Wand2 } from "@/components/icons";
 import { cn } from "@/lib/core/utils";
-import {
-  persistDensity,
-  type ChatDensity,
-} from "./density-toggle";
+import { persistDensity, type ChatDensity } from "./density-toggle";
 
 export function ChatSettingsMenu({
   density,

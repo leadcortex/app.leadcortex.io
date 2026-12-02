@@ -18,8 +18,7 @@ export function setAssistantDocked(docked: boolean): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(ASSISTANT_DOCK_KEY, docked ? "1" : "0");
-  } catch {
-  }
+  } catch {}
   window.dispatchEvent(new CustomEvent(ASSISTANT_DOCK_EVENT));
 }
 

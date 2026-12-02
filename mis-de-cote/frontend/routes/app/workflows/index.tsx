@@ -1,12 +1,12 @@
 // frontend/routes/app/workflows/index.tsx
 
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Plus, Play, Pause, Copy, Trash2, Workflow } from "@/components/icons";
+import { Plus, Play, Pause, Copy, Trash2, Zap, Filter, Send } from "@/components/icons";
+import { cn } from "@/lib/core/utils";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/state/store";
 import type { Workflow as WorkflowRecord } from "@/lib/data/mock-data";
 import { PageHeader, Badge } from "@/components/common/ui-primitives";
-import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
 import { WorkflowsSkeleton } from "@/components/skeletons";
 import { FeatureNotReady } from "@/components/common/feature-not-ready";
@@ -63,8 +63,8 @@ function WorkflowRow({ wf }: { wf: WorkflowRecord }) {
   const status = statusTone[wf.status];
 
   return (
-    <li className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4">
-      <div className="min-w-0 flex-1">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4">
+      <div className="min-w-0 flex-[1_1_16rem]">
         <div className="flex items-center gap-2">
           <Link
             to="/app/workflows/$workflowId"
@@ -86,7 +86,7 @@ function WorkflowRow({ wf }: { wf: WorkflowRecord }) {
         </p>
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1">
         <Button variant="outline" size="sm" onClick={() => toggleWorkflowStatus(wf.id)}>
           {wf.status === "active" ? <Pause /> : <Play />}
           {wf.status === "active" ? "Mettre en pause" : "Activer"}
@@ -122,6 +122,60 @@ function WorkflowRow({ wf }: { wf: WorkflowRecord }) {
   );
 }
 
+/** État vide : un petit schéma « déclencheur → condition → action » pour montrer l'idée. */
+function WorkflowsEmpty({ onCreate }: { onCreate: () => void }) {
+  const nodes = [
+    { kind: "Quand", icon: Zap, label: "Un prospect atteint 8/10" },
+    { kind: "Si", icon: Filter, label: "Il a un email" },
+    { kind: "Alors", icon: Send, label: "L'ajouter à une séquence" },
+  ];
+
+  return (
+    <section className="@container relative isolate overflow-hidden rounded-2xl border border-border bg-[radial-gradient(circle_at_1px_1px,color-mix(in_oklab,var(--foreground)_10%,transparent)_1px,transparent_0)] [background-size:20px_20px]">
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-background via-background/90 to-background/40" />
+      <div className="grid items-center gap-8 px-5 py-10 @3xl:grid-cols-[minmax(0,1fr)_minmax(260px,320px)] @3xl:gap-10 @3xl:px-12 @3xl:py-16">
+        <div className="max-w-md">
+          <p className="text-xs font-medium text-muted-foreground">Aucun workflow pour l'instant</p>
+          <h2 className="mt-2 text-balance font-display text-3xl italic leading-tight @3xl:text-4xl">
+            Laissez les tâches répétitives se faire seules.
+          </h2>
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+            Un workflow réagit à un événement, vérifie une condition, puis agit : inscrire un
+            prospect, créer une opportunité, prévenir l'équipe.
+          </p>
+          <div className="mt-6">
+            <Button onClick={onCreate}>
+              <Plus /> Créer un workflow
+            </Button>
+          </div>
+        </div>
+
+        <ol aria-label="Exemple de workflow" className="space-y-0">
+          {nodes.map(({ kind, icon: Icon, label }, i) => (
+            <li key={kind} className="flex flex-col items-center">
+              <div className="flex w-full items-center gap-3 rounded-xl border border-border bg-background p-3 shadow-sm">
+                <span
+                  className={cn(
+                    "grid size-9 shrink-0 place-items-center rounded-lg",
+                    i === 0 ? "bg-primary/10 text-primary" : "bg-surface text-muted-foreground",
+                  )}
+                >
+                  <Icon className="size-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">{kind}</p>
+                  <p className="truncate text-sm font-medium">{label}</p>
+                </div>
+              </div>
+              {i < nodes.length - 1 && <span aria-hidden className="h-6 w-px bg-border" />}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
 function WorkflowsPage() {
   const navigate = useNavigate();
   const { workflows } = useAppStore();
@@ -152,16 +206,12 @@ function WorkflowsPage() {
           ))}
         </ul>
       ) : (
-        <EmptyState
-          icon={Workflow}
-          title="Aucun workflow pour l'instant"
-          action={{ label: "Créer un workflow", onClick: create, icon: Plus }}
-        />
+        <WorkflowsEmpty onCreate={create} />
       )}
 
       <section className="mt-8 md:mt-12">
         <h2 className="text-base font-semibold">Partir d'un modèle</h2>
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]">
           {templates.map((t) => (
             <button
               key={t.name}

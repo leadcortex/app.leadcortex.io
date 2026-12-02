@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "app",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "5199"],
+      "port": 5199
+    },
+    {
+      "name": "app-connexion",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "3000", "--strictPort"],
+      "port": 3000
+    },
+    {
+      "name": "garage-3d",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["C:/Users/user/Documents/Projet/LeadCortex-3D/web/serveur.js"],
+      "port": 5321
+    }
+  ]
+}

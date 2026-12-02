@@ -2,13 +2,7 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  ArrowRight,
-  Plus,
-  RefreshCw,
-  Wand2,
-
-} from "@/components/icons";
+import { Plus, RefreshCw, Wand2 } from "@/components/icons";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/ui-primitives";
@@ -17,6 +11,7 @@ import { EnrichmentSkeleton } from "@/components/skeletons";
 import { EmptyState } from "@/components/common/empty-state";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { cn } from "@/lib/core/utils";
+import { useAppStore } from "@/lib/state/store";
 
 import {
   DEFAULT_CREDITS_TOTAL,
@@ -35,11 +30,11 @@ import {
   updateProviderApi,
 } from "@/lib/enrichment/api";
 
-import { WaterfallFlow } from "@/components/enrichment/waterfall-flow";
-import { ProviderCard, ProviderDiscoveryCard } from "@/components/enrichment/provider-card";
 import { FieldCoverage } from "@/components/enrichment/field-coverage";
 import { EnrichmentLog } from "@/components/enrichment/enrichment-log";
 import { CreditsWallet } from "@/components/enrichment/credits-wallet";
+import { EnrichLauncher, type LaunchField } from "@/components/enrichment/enrich-launcher";
+import { AvailableSources, SourceList } from "@/components/enrichment/source-list";
 import { ProviderActivateDialog } from "@/components/enrichment/provider-activate-dialog";
 
 export const Route = createFileRoute("/app/enrichment/")({
@@ -79,6 +74,7 @@ function EnrichmentPage() {
   const [activateOpen, setActivateOpen] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<EnrichmentProvider | null>(null);
   const [loadingJobs, setLoadingJobs] = useState(true);
+  const { leads, updateLead, addActivity } = useAppStore();
 
   useEffect(() => {
     let cancelled = false;
@@ -119,6 +115,13 @@ function EnrichmentPage() {
 
   const connected = useMemo(
     () => providers.filter((p) => p.status === "connected").sort((a, b) => a.priority - b.priority),
+    [providers],
+  );
+  const plugged = useMemo(
+    () =>
+      providers
+        .filter((p) => p.status === "connected" || p.status === "paused" || p.status === "error")
+        .sort((a, b) => a.priority - b.priority),
     [providers],
   );
   const available = useMemo(
@@ -188,6 +191,40 @@ function EnrichmentPage() {
     }
   }, []);
 
+  const moveProvider = useCallback(
+    async (id: string, direction: -1 | 1) => {
+      const order = plugged.map((p) => p.id);
+      const from = order.indexOf(id);
+      const to = from + direction;
+      if (from < 0 || to < 0 || to >= order.length) return;
+      [order[from], order[to]] = [order[to]!, order[from]!];
+      const previous = providers;
+      setProviders((prev) =>
+        prev.map((p) => (order.includes(p.id) ? { ...p, priority: order.indexOf(p.id) + 1 } : p)),
+      );
+      try {
+        await reorderProvidersApi(order);
+      } catch {
+        setProviders(previous);
+        toast.error("Échec du changement d'ordre");
+      }
+    },
+    [plugged, providers],
+  );
+
+  const launch = useCallback(
+    (leadIds: string[], fields: LaunchField[]) => {
+      leadIds.forEach((id) => updateLead(id, { status: "enriching" }));
+      const n = leadIds.length;
+      addActivity(
+        "Enrichissement lancé",
+        `${n} prospect${n > 1 ? "s" : ""} · ${fields.join(", ")}`,
+      );
+      toast.success(`Enrichissement lancé pour ${n} prospect${n > 1 ? "s" : ""}`);
+    },
+    [updateLead, addActivity],
+  );
+
   const recharge = useCallback(async () => {
     try {
       const res = await rechargeCreditsApi(200);
@@ -199,6 +236,7 @@ function EnrichmentPage() {
   }, []);
 
   const statsLine = `${kpis.matchRate.toFixed(0)} % des recherches aboutissent · ${kpis.totalCredits.toLocaleString("fr-FR")} crédits utilisés sur ${range}`;
+  const creditsLeft = Math.max(0, wallet.total - wallet.used);
 
   if (!hasAnyActive) {
     return (
@@ -218,15 +256,9 @@ function EnrichmentPage() {
 
         {available.length > 0 && (
           <section className="mt-8 md:mt-12">
-            <h2 className="mb-4 text-base font-semibold">Sources disponibles</h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {available.map((p) => (
-                <ProviderDiscoveryCard
-                  key={p.id}
-                  provider={p}
-                  onActivate={() => activateMany([p.id])}
-                />
-              ))}
+            <h2 className="mb-2 text-base font-semibold">Sources disponibles</h2>
+            <div>
+              <AvailableSources sources={available} onActivate={(id) => void activateMany([id])} />
             </div>
           </section>
         )}
@@ -242,114 +274,73 @@ function EnrichmentPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl pb-10">
+    <div className="mx-auto w-full max-w-[1100px] pb-10">
       <Header onActivate={() => setActivateOpen(true)} hasProviders description={statsLine} />
 
-      <div className="space-y-8 md:space-y-12">
-        <section>
-          <div className="mb-4 flex items-baseline justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold">Ordre des sources</h2>
-              <p className="mt-1 text-[13px] text-muted-foreground">
-                Si une source ne trouve rien, la suivante prend le relais.
-              </p>
-            </div>
-            <span className="hidden shrink-0 text-xs text-muted-foreground tabular-nums md:inline">
-              {connected.length} active{connected.length > 1 ? "s" : ""}
-            </span>
-          </div>
+      <div className="mt-6 flex flex-wrap items-start gap-x-12 gap-y-8">
+        <div className="min-w-0 flex-[999_1_34rem] space-y-10">
+          <EnrichLauncher
+            leads={leads}
+            providers={providers}
+            creditsLeft={creditsLeft}
+            onLaunch={launch}
+          />
 
-          <div className="rounded-xl border border-border bg-background p-4">
-            <WaterfallFlow providers={providers} onToggle={(id) => void toggleProvider(id)} />
-          </div>
-
-          <p className="mt-2 text-xs text-muted-foreground">
-            Cliquez sur une source pour l'activer ou la mettre en pause.
-          </p>
-        </section>
-
-        <section>
-          <div className="mb-4">
-            <h2 className="text-base font-semibold">Couverture par champ</h2>
-            <p className="mt-1 text-[13px] text-muted-foreground">
-              Ce que vos sources actives peuvent trouver au mieux.
-            </p>
-          </div>
-          <FieldCoverage providers={providers} coverage={coverage} />
-        </section>
-
-        <section>
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold">Sources actives</h2>
-            <Button variant="outline" size="sm" onClick={() => setActivateOpen(true)}>
-              <Plus /> Ajouter
-            </Button>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            {connected.map((p) => (
-              <ProviderCard
-                key={p.id}
-                provider={p}
-                onToggle={() => void toggleProvider(p.id)}
-                onConfigure={() => toast.info(`Réglages de ${p.name} bientôt disponibles`)}
-                onRemove={() => setConfirmRemove(p)}
-              />
-            ))}
-          </div>
-        </section>
-
-        {available.length > 0 && (
           <section>
-            <h2 className="mb-4 text-base font-semibold">Sources disponibles</h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {available.map((p) => (
-                <ProviderDiscoveryCard
-                  key={p.id}
-                  provider={p}
-                  onActivate={() => void activateMany([p.id])}
+            <div className="mb-3 flex items-end justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold">Ordre des sources</h2>
+                <p className="mt-1 text-[13px] text-muted-foreground">
+                  Interrogées de haut en bas. Si une source ne trouve rien, la suivante prend le
+                  relais.
+                </p>
+              </div>
+            </div>
+            <SourceList
+              sources={plugged}
+              onToggle={(id) => void toggleProvider(id)}
+              onMove={(id, d) => void moveProvider(id, d)}
+              onRemove={setConfirmRemove}
+            />
+            {available.length > 0 && (
+              <div className="mt-6">
+                <h3 className="text-sm font-semibold">À ajouter</h3>
+                <AvailableSources
+                  sources={available}
+                  onActivate={(id) => void activateMany([id])}
                 />
-              ))}
-            </div>
+              </div>
+            )}
           </section>
-        )}
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6">
           <section>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-semibold">Historique</h2>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <RangeToggle value={range} onChange={setRange} />
                 <StatusFilter value={statusFilter} onChange={setStatusFilter} />
               </div>
             </div>
             {loadingJobs ? (
-              <div className="flex items-center gap-2 rounded-xl border border-border p-6 text-[13px] text-muted-foreground">
+              <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
                 <RefreshCw className="size-4 animate-spin" /> Chargement…
-              </div>
+              </p>
             ) : (
               <EnrichmentLog jobs={jobs} />
             )}
           </section>
-
-          <aside className="space-y-6">
-            <CreditsWallet total={wallet.total} used={wallet.used} onRecharge={recharge} />
-
-            <div className="border-t border-border pt-6">
-              <p className="text-[13px] leading-relaxed text-muted-foreground">
-                {connected.length >= 3
-                  ? `Vos ${connected.length} sources trouvent ${coverage.email} % des e-mails. Kaspr ajouterait surtout des numéros de mobile.`
-                  : "Une deuxième source trouve souvent ce que la première a manqué, sans coût sur les prospects déjà enrichis."}
-              </p>
-              <button
-                type="button"
-                onClick={() => setActivateOpen(true)}
-                className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline"
-              >
-                Voir les sources <ArrowRight className="size-3.5" />
-              </button>
-            </div>
-          </aside>
         </div>
+
+        <aside className="space-y-6 min-w-0 flex-[1_1_18rem] self-start @container lg:sticky lg:top-4">
+          <section className="space-y-3">
+            <h2 className="text-sm font-semibold">Crédits</h2>
+            <CreditsWallet total={wallet.total} used={wallet.used} onRecharge={recharge} />
+          </section>
+          <section className="space-y-3 border-t border-border pt-6">
+            <h2 className="text-sm font-semibold">Ce que vos sources trouvent</h2>
+            <FieldCoverage providers={providers} coverage={coverage} />
+          </section>
+        </aside>
       </div>
 
       <ProviderActivateDialog
@@ -388,10 +379,10 @@ function Header({
   return (
     <PageHeader
       eyebrow="Enrichissement"
-      title="Vos sources de données."
+      title="Complétez vos fiches."
       description={description}
       actions={
-        <Button onClick={onActivate}>
+        <Button variant={hasProviders ? "outline" : "default"} onClick={onActivate}>
           <Plus />
           {hasProviders ? "Ajouter une source" : "Activer une source"}
         </Button>

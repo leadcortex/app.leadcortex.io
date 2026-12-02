@@ -270,9 +270,7 @@ export function SkillModal({ open, onOpenChange, skill, onSave, onDelete }: Skil
                 <span>
                   Nom de la compétence <span className="text-destructive">*</span>
                 </span>
-                <span className="font-mono text-xs text-muted-foreground/70">
-                  {name.length}/60
-                </span>
+                <span className="font-mono text-xs text-muted-foreground/70">{name.length}/60</span>
               </label>
               <input
                 type="text"
@@ -295,9 +293,7 @@ export function SkillModal({ open, onOpenChange, skill, onSave, onDelete }: Skil
             </div>
 
             <div>
-              <p className="mb-2 text-xs font-medium text-muted-foreground">
-                Catégorie
-              </p>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">Catégorie</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {SKILL_CATEGORIES.map((cat) => {
                   const Icon = cat.icon;

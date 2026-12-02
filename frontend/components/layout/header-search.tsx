@@ -743,7 +743,7 @@ export function HeaderSearch({ pages }: { pages: SearchPage[] }) {
         type="button"
         aria-label="Ouvrir la recherche globale"
         aria-expanded={visible}
-        title="Recherche globale (⌘K / Ctrl+P)"
+        title="Recherche globale (Ctrl + K ou Ctrl + P)"
         onClick={toggle}
         className={cn(
           "relative rounded-lg p-1.5 transition-colors hover:bg-surface md:p-2",

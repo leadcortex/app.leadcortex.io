@@ -26,7 +26,7 @@ describe("personnalisation du Dashboard", () => {
 
   it("résume le nombre de sections affichées", () => {
     expect(summarizeSections(toggleSection(DEFAULT_SECTIONS_PREFS, "engagement"))).toBe(
-      "1/2 sections affichées",
+      "2/3 sections affichées",
     );
   });
 });

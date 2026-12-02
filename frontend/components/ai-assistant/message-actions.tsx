@@ -49,11 +49,7 @@ export function MessageActions({
 
   return (
     <div
-      className={cn(
-        "ml-8 flex items-center gap-0.5",
-        "transition-opacity duration-150",
-        className,
-      )}
+      className={cn("ml-8 flex items-center gap-0.5", "transition-opacity duration-150", className)}
     >
       <CopyButton
         text={message.text}

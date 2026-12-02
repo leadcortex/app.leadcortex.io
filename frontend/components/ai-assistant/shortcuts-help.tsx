@@ -8,13 +8,15 @@ import { cn } from "@/lib/core/utils";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { MobileSheet } from "@/components/ui/mobile-sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { canUseNativeNotifications, ensureNotificationPermission } from "@/lib/ai/assistant-notifications";
+import {
+  canUseNativeNotifications,
+  ensureNotificationPermission,
+} from "@/lib/ai/assistant-notifications";
 import { toast } from "sonner";
 import { useState } from "react";
 
-const IS_MAC =
-  typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-const MOD = IS_MAC ? "⌘" : "Ctrl";
+// « Ctrl » partout : plus lisible que le symbole ⌘, et compris sur Mac.
+const MOD = "Ctrl";
 
 type Row = { keys: string; label: string };
 type Section = { title: string; rows: Row[] };
@@ -101,8 +103,8 @@ export function ShortcutsHelp({
           <div className="min-w-0 flex-1">
             <p className="text-[12px] font-medium">Notifications de fin de réponse</p>
             <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-              Recevez une alerte du navigateur quand la réponse est prête, si
-              l'onglet est en arrière-plan.
+              Recevez une alerte du navigateur quand la réponse est prête, si l'onglet est en
+              arrière-plan.
             </p>
           </div>
           <button
@@ -132,12 +134,7 @@ export function ShortcutsHelp({
 
   if (isMobile) {
     return (
-      <MobileSheet
-        open={open}
-        onOpenChange={onOpenChange}
-        title="Raccourcis clavier"
-        compact
-      >
+      <MobileSheet open={open} onOpenChange={onOpenChange} title="Raccourcis clavier" compact>
         <div className="px-4 pb-4 pt-2">{body}</div>
       </MobileSheet>
     );

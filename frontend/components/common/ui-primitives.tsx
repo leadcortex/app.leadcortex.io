@@ -17,12 +17,12 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 md:mb-8 gap-4 md:gap-6">
-      <div className="min-w-0">
-        <p className="text-[13px] font-medium text-muted-foreground">
-          {eyebrow}
-        </p>
-        <h1 className="font-display text-2xl md:text-4xl italic mt-1">{title}</h1>
+    <div className="flex flex-wrap items-end justify-between mb-6 md:mb-8 gap-x-6 gap-y-4">
+      <div className="min-w-0 flex-[1_1_20rem]">
+        <p className="text-[13px] font-medium text-muted-foreground">{eyebrow}</p>
+        <h1 className="font-display text-2xl md:text-4xl italic mt-1 text-balance break-words">
+          {title}
+        </h1>
         {description && (
           <p className="mt-2 text-sm text-muted-foreground max-w-prose">{description}</p>
         )}

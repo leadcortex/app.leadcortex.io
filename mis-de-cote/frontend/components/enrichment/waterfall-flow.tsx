@@ -126,7 +126,6 @@ function ProviderStep({
       <span className="text-[11px] tabular-nums text-muted-foreground">
         {provider.costPerLead} cr.
       </span>
-
     </button>
   );
 }

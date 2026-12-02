@@ -6,6 +6,8 @@ import { buttonVariants } from "@/components/ui/button";
 
 export interface EmptyStateProps {
   icon?: LucideIcon;
+  /** Illustration affichée à la place de l'icône. */
+  illustration?: string;
   title: string;
   description?: string;
   action?: {
@@ -39,6 +41,7 @@ const sizeMap = {
 
 export function EmptyState({
   icon: Icon,
+  illustration,
   title,
   description,
   action,
@@ -56,15 +59,26 @@ export function EmptyState({
         className,
       )}
     >
-      {Icon && (
-        <div
-          className={cn(
-            "mb-4 grid place-items-center rounded-xl bg-secondary text-muted-foreground",
-            sizes.icon,
-          )}
-        >
-          <Icon className="w-1/2 h-1/2" strokeWidth={1.5} />
-        </div>
+      {illustration ? (
+        <img
+          src={illustration}
+          alt=""
+          aria-hidden
+          loading="lazy"
+          draggable={false}
+          className="mb-6 h-auto w-full max-w-[280px] select-none"
+        />
+      ) : (
+        Icon && (
+          <div
+            className={cn(
+              "mb-4 grid place-items-center rounded-xl bg-secondary text-muted-foreground",
+              sizes.icon,
+            )}
+          >
+            <Icon className="w-1/2 h-1/2" strokeWidth={1.5} />
+          </div>
+        )
       )}
       <h3 className={cn("font-semibold text-foreground", sizes.title)}>{title}</h3>
       {description && (

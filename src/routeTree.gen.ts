@@ -60,6 +60,7 @@ import { Route as AppSequencesNewRouteImport } from './../frontend/routes/app/se
 import { Route as AppSettingsIndexRouteImport } from './../frontend/routes/app/settings/index'
 import { Route as AppSettingsBillingRouteImport } from './../frontend/routes/app/settings/billing'
 import { Route as AuthGmailCallbackRouteImport } from './../frontend/routes/auth.gmail.callback'
+import { Route as AppSequencesIdEditRouteImport } from './../frontend/routes/app/sequences/$id_.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -306,6 +307,11 @@ const AuthGmailCallbackRoute = AuthGmailCallbackRouteImport.update({
   path: '/callback',
   getParentRoute: () => AuthGmailRoute,
 } as any)
+const AppSequencesIdEditRoute = AppSequencesIdEditRouteImport.update({
+  id: '/$id_/edit',
+  path: '/$id/edit',
+  getParentRoute: () => AppSequencesRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -357,6 +363,7 @@ export interface FileRoutesByFullPath {
   '/app/emails/': typeof AppEmailsIndexRoute
   '/app/sequences/': typeof AppSequencesIndexRoute
   '/app/settings/': typeof AppSettingsIndexRoute
+  '/app/sequences/$id/edit': typeof AppSequencesIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -406,6 +413,7 @@ export interface FileRoutesByTo {
   '/app/emails': typeof AppEmailsIndexRoute
   '/app/sequences': typeof AppSequencesIndexRoute
   '/app/settings': typeof AppSettingsIndexRoute
+  '/app/sequences/$id/edit': typeof AppSequencesIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -458,6 +466,7 @@ export interface FileRoutesById {
   '/app/emails/': typeof AppEmailsIndexRoute
   '/app/sequences/': typeof AppSequencesIndexRoute
   '/app/settings/': typeof AppSettingsIndexRoute
+  '/app/sequences/$id_/edit': typeof AppSequencesIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -511,6 +520,7 @@ export interface FileRouteTypes {
     | '/app/emails/'
     | '/app/sequences/'
     | '/app/settings/'
+    | '/app/sequences/$id/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -560,6 +570,7 @@ export interface FileRouteTypes {
     | '/app/emails'
     | '/app/sequences'
     | '/app/settings'
+    | '/app/sequences/$id/edit'
   id:
     | '__root__'
     | '/'
@@ -611,6 +622,7 @@ export interface FileRouteTypes {
     | '/app/emails/'
     | '/app/sequences/'
     | '/app/settings/'
+    | '/app/sequences/$id_/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -989,6 +1001,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthGmailCallbackRouteImport
       parentRoute: typeof AuthGmailRoute
     }
+    '/app/sequences/$id_/edit': {
+      id: '/app/sequences/$id_/edit'
+      path: '/$id/edit'
+      fullPath: '/app/sequences/$id/edit'
+      preLoaderRoute: typeof AppSequencesIdEditRouteImport
+      parentRoute: typeof AppSequencesRouteRoute
+    }
   }
 }
 
@@ -1023,12 +1042,14 @@ interface AppSequencesRouteRouteChildren {
   AppSequencesIdRoute: typeof AppSequencesIdRoute
   AppSequencesNewRoute: typeof AppSequencesNewRoute
   AppSequencesIndexRoute: typeof AppSequencesIndexRoute
+  AppSequencesIdEditRoute: typeof AppSequencesIdEditRoute
 }
 
 const AppSequencesRouteRouteChildren: AppSequencesRouteRouteChildren = {
   AppSequencesIdRoute: AppSequencesIdRoute,
   AppSequencesNewRoute: AppSequencesNewRoute,
   AppSequencesIndexRoute: AppSequencesIndexRoute,
+  AppSequencesIdEditRoute: AppSequencesIdEditRoute,
 }
 
 const AppSequencesRouteRouteWithChildren =

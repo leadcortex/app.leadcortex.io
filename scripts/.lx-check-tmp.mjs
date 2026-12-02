@@ -1,0 +1,11 @@
+import { chromium } from "playwright-core";
+const b = await chromium.launch({ channel: "msedge", headless: true });
+const p = await (await b.newContext()).newPage();
+p.on("console", m => { if (m.type()==="error") console.log("console:", m.text().slice(0,300)); });
+p.on("pageerror", e => console.log("pageerror:", e.message.slice(0,300)));
+await p.goto("http://localhost:5199/auth/dev-login", { timeout: 120000 });
+const r = await p.goto("http://localhost:5199/app/leadex-ia", { timeout: 120000 });
+console.log("status", r.status());
+await p.waitForTimeout(6000);
+console.log((await p.content()).match(/Error[^<]{0,300}/g)?.slice(0,3));
+await b.close();

@@ -292,10 +292,26 @@ export function NotificationCard({ x, y, scale = 1 }: { x: number; y: number; sc
         <circle cx="2.6" cy="6.9" r="0.9" />
       </g>
 
-      <rect x="28" y="8.5" width="30" height="3.4" rx="1.7" fill="currentColor" fillOpacity="0.75" />
+      <rect
+        x="28"
+        y="8.5"
+        width="30"
+        height="3.4"
+        rx="1.7"
+        fill="currentColor"
+        fillOpacity="0.75"
+      />
       <rect x="71" y="9" width="18" height="2.6" rx="1.3" fill="currentColor" fillOpacity="0.28" />
       <rect x="28" y="15" width="58" height="2.8" rx="1.4" fill="currentColor" fillOpacity="0.4" />
-      <rect x="28" y="20.5" width="40" height="2.8" rx="1.4" fill="currentColor" fillOpacity="0.24" />
+      <rect
+        x="28"
+        y="20.5"
+        width="40"
+        height="2.8"
+        rx="1.4"
+        fill="currentColor"
+        fillOpacity="0.24"
+      />
     </g>
   );
 }

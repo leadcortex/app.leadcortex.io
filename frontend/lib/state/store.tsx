@@ -265,12 +265,18 @@ type Actions = {
   addSequence: (s: SequenceCreateInput) => Sequence;
   updateSequence: (id: string, patch: Partial<Sequence>) => void;
   deleteSequence: (id: string) => void;
+  /** Remet une séquence supprimée à sa place (bouton « Annuler »). */
+  restoreSequence: (seq: Sequence, index: number) => void;
   duplicateSequence: (id: string) => void;
   toggleSequenceStatus: (id: string) => void;
 
   toggleWorkflowStatus: (id: string) => void;
   advanceDealStage: (id: string) => void;
-  addDeal: (d: Omit<Deal, "id">) => void;
+  addDeal: (d: Omit<Deal, "id">) => Deal;
+  updateDeal: (id: string, patch: Partial<Omit<Deal, "id">>) => void;
+  deleteDeal: (id: string) => void;
+  /** Remet une opportunité supprimée à sa place (bouton « Annuler »). */
+  restoreDeal: (deal: Deal, index: number) => void;
 
   markEmailRead: (id: string) => void;
   markAllEmailsRead: () => void;
@@ -307,6 +313,12 @@ type Actions = {
   addList: (name: string, type: "people" | "company") => void;
   deleteList: (id: string) => void;
   toggleFormStatus: (id: string) => void;
+  addForm: (f: Omit<FormItem, "id" | "submissions" | "conversion">) => FormItem;
+  updateForm: (id: string, patch: Partial<Omit<FormItem, "id">>) => void;
+  deleteForm: (id: string) => void;
+  /** Remet un formulaire supprimé à sa place (bouton « Annuler »). */
+  restoreForm: (form: FormItem, index: number) => void;
+  duplicateForm: (id: string) => void;
   addWorkflow: (w: Workflow) => void;
   duplicateWorkflow: (id: string) => void;
   deleteWorkflow: (id: string) => void;
@@ -595,6 +607,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           saved: l.saved ?? false,
           avatarUrl: l.avatarUrl,
           companyLogoUrl: l.companyLogoUrl,
+          linkedin: l.linkedin,
+          website: l.website,
           tags: l.tags ?? [],
           notes: l.notes ?? "",
         };
@@ -745,6 +759,13 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           }),
         ),
       deleteSequence: (id) => update("sequences", (xs) => xs.filter((x) => x.id !== id)),
+      restoreSequence: (seq, index) =>
+        update("sequences", (xs) => {
+          if (xs.some((x) => x.id === seq.id)) return xs;
+          const next = [...xs];
+          next.splice(Math.max(0, Math.min(index, next.length)), 0, seq);
+          return next;
+        }),
       duplicateSequence: (id) =>
         update("sequences", (xs) => {
           const src = xs.find((x) => x.id === id);
@@ -792,7 +813,21 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           }),
         );
       },
-      addDeal: (d) => update("deals", (ds) => [{ id: `d${Date.now()}`, ...d }, ...ds]),
+      addDeal: (d) => {
+        const deal: Deal = { id: `d${Date.now()}`, ...d };
+        update("deals", (ds) => [deal, ...ds]);
+        return deal;
+      },
+      updateDeal: (id, patch) =>
+        update("deals", (ds) => ds.map((d) => (d.id === id ? { ...d, ...patch } : d))),
+      deleteDeal: (id) => update("deals", (ds) => ds.filter((d) => d.id !== id)),
+      restoreDeal: (deal, index) =>
+        update("deals", (ds) => {
+          if (ds.some((d) => d.id === deal.id)) return ds;
+          const next = [...ds];
+          next.splice(Math.max(0, Math.min(index, next.length)), 0, deal);
+          return next;
+        }),
 
       markEmailRead: (id) =>
         update("emails", (es) => es.map((e) => (e.id === id ? { ...e, unread: false } : e))),
@@ -927,6 +962,38 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           ...xs,
         ]),
       deleteList: (id) => update("lists", (xs) => xs.filter((x) => x.id !== id)),
+      addForm: (f) => {
+        const form: FormItem = { id: `f${Date.now()}`, submissions: 0, conversion: "—", ...f };
+        update("forms", (xs) => [form, ...xs]);
+        return form;
+      },
+      updateForm: (id, patch) =>
+        update("forms", (xs) => xs.map((x) => (x.id === id ? { ...x, ...patch } : x))),
+      deleteForm: (id) => update("forms", (xs) => xs.filter((x) => x.id !== id)),
+      restoreForm: (form, index) =>
+        update("forms", (xs) => {
+          if (xs.some((x) => x.id === form.id)) return xs;
+          const next = [...xs];
+          next.splice(Math.max(0, Math.min(index, next.length)), 0, form);
+          return next;
+        }),
+      duplicateForm: (id) =>
+        update("forms", (xs) => {
+          const src = xs.find((x) => x.id === id);
+          if (!src) return xs;
+          return [
+            {
+              ...src,
+              id: `f${Date.now()}`,
+              name: `${src.name} (copie)`,
+              status: "draft" as const,
+              submissions: 0,
+              conversion: "—",
+              fields: src.fields?.map((f) => ({ ...f, id: `${f.id}-${Date.now()}` })),
+            },
+            ...xs,
+          ];
+        }),
       toggleFormStatus: (id) =>
         update("forms", (xs) =>
           xs.map((x) =>

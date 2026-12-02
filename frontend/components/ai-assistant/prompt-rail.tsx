@@ -8,6 +8,11 @@ import type { AssistantMessage } from "./assistant-engine";
 
 type PromptTick = { id: string; preview: string };
 
+function firstWords(text: string, count: number) {
+  const words = text.replace(/\s+/g, " ").trim().split(" ");
+  return words.slice(0, count).join(" ") + (words.length > count ? "…" : "");
+}
+
 export function PromptRail({
   messages,
   scrollRef,
@@ -28,7 +33,8 @@ export function PromptRail({
         .filter((m) => m.role === "user" && m.text.trim().length > 0)
         .map((m) => ({
           id: m.id,
-          preview: m.text.replace(/\s+/g, " ").trim().slice(0, 80),
+          // Les 4 premiers mots suffisent à reconnaître un prompt.
+          preview: firstWords(m.text, 4),
         })),
     [messages],
   );
@@ -137,15 +143,12 @@ export function PromptRail({
 
       {hovered && (
         <div
-          className="pointer-events-auto absolute right-full top-1/2 mr-2 w-[280px] max-w-[80vw] -translate-y-1/2 rounded-xl border border-border bg-popover p-1.5 shadow-xl animate-in fade-in-0 slide-in-from-right-2 duration-150"
+          className="pointer-events-auto absolute right-full top-1/2 mr-2 w-max max-w-[220px] -translate-y-1/2 rounded-xl border border-border bg-popover p-1.5 shadow-xl animate-in fade-in-0 slide-in-from-right-2 duration-150"
           onMouseEnter={openSoon}
           onMouseLeave={closeSoon}
         >
-          <p className="px-2 pb-1 pt-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-            Vos prompts · {prompts.length}
-          </p>
           <ul className="max-h-[55vh] overflow-y-auto overscroll-contain scrollbar-none">
-            {prompts.map((p, i) => {
+            {prompts.map((p) => {
               const isActive = activeId === p.id;
               return (
                 <li key={p.id}>
@@ -153,18 +156,13 @@ export function PromptRail({
                     type="button"
                     onClick={() => onJump(p.id)}
                     className={cn(
-                      "flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[11.5px] transition-colors",
+                      "block w-full truncate rounded-lg px-2 py-1.5 text-left text-xs transition-colors",
                       isActive
                         ? "bg-primary/10 text-foreground"
                         : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
                     )}
                   >
-                    <span className="mt-0.5 shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground/70">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span className="min-w-0 flex-1 line-clamp-2">
-                      {p.preview || "(vide)"}
-                    </span>
+                    {p.preview}
                   </button>
                 </li>
               );

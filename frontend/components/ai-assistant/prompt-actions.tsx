@@ -58,18 +58,15 @@ export function PromptActions({
         className,
       )}
     >
-      <CopyButton
-        text={message.text}
-        label="Copier le prompt"
-        copiedLabel="Prompt copié"
-        size="sm"
-      />
-      <IconAction
-        icon={Pencil}
-        label="Modifier et relancer"
-        onClick={onEdit}
-        disabled={disabled}
-      />
+      {message.text.trim() && (
+        <CopyButton
+          text={message.text}
+          label="Copier le prompt"
+          copiedLabel="Prompt copié"
+          size="sm"
+        />
+      )}
+      <IconAction icon={Pencil} label="Modifier et relancer" onClick={onEdit} disabled={disabled} />
       <IconAction
         icon={RotateCcw}
         label="Relancer ce prompt"

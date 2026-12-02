@@ -31,6 +31,11 @@ const CAPABILITIES = [
   },
 ];
 
+// Taille du carré qui contient monitor.svg. Le centre de la dalle est décalé de
+// 3 % à gauche et 9 % au-dessus du centre de la page : le zoom vise ce point.
+const MONITOR_SIZE = "min(90vw, 85vh, 1000px)";
+const SCREEN_ORIGIN = `calc(50% - ${MONITOR_SIZE} * 0.03) calc(50% - ${MONITOR_SIZE} * 0.09)`;
+
 const FeatureCard = ({ 
   item, 
   index, 
@@ -134,11 +139,20 @@ export function LeadCortexTablet() {
     restDelta: 0.001,
   });
 
-  const monitorRotateX = useTransform(smoothProgress, [0, 0.2], [12, 0]);
-  const monitorRotateY = useTransform(smoothProgress, [0, 0.2], [-8, 0]);
-  const monitorZ = useTransform(smoothProgress, [0, 0.2], [0, 2500]);
-  const monitorScale = useTransform(smoothProgress, [0, 0.2], [1, 4]);
-  const monitorOpacity = useTransform(smoothProgress, [0.15, 0.22], [1, 0]);
+  const monitorRotateX = useTransform(smoothProgress, [0, 0.1], [12, 0]);
+  const monitorRotateY = useTransform(smoothProgress, [0, 0.1], [-8, 0]);
+  // Pas de translation en Z : au-delà de la perspective, l'écran passe derrière la
+  // caméra et disparaît d'un coup. On grossit seulement, en recentrant la dalle.
+  const monitorScale = useTransform(smoothProgress, [0, 0.2], [1, 5]);
+  const monitorX = useTransform(
+    smoothProgress,
+    (v) => `calc(${MONITOR_SIZE} * ${0.03 * Math.min(v / 0.2, 1)})`,
+  );
+  const monitorY = useTransform(
+    smoothProgress,
+    (v) => `calc(${MONITOR_SIZE} * ${0.09 * Math.min(v / 0.2, 1)})`,
+  );
+  const monitorOpacity = useTransform(smoothProgress, [0.2, 0.22], [1, 0]);
   const screenContentOpacity = useTransform(smoothProgress, [0.02, 0.1, 0.16], [0, 1, 0]);
   const screenContentScale = useTransform(smoothProgress, [0.02, 0.16], [0.92, 1]);
 
@@ -146,7 +160,7 @@ export function LeadCortexTablet() {
   const sideTextOpacity = useTransform(smoothProgress, [0, 0.1], [1, 0]);
 
   const cardsProgress = useTransform(smoothProgress, [0.2, 0.9], [0, 1]);
-  const innerOpacity = useTransform(smoothProgress, [0.18, 0.28], [0, 1]);
+  const innerOpacity = useTransform(smoothProgress, [0.14, 0.2], [0, 1]);
 
   const bgOpacity = useTransform(smoothProgress, [0.9, 1], [1, 0]);
   const contentFade = useTransform(smoothProgress, [0.85, 0.95], [1, 0]);
@@ -161,17 +175,18 @@ export function LeadCortexTablet() {
           style={{
             rotateX: monitorRotateX,
             rotateY: monitorRotateY,
-            z: monitorZ,
+            x: monitorX,
+            y: monitorY,
             scale: monitorScale,
             opacity: monitorOpacity,
-            transformOrigin: "50% 40%", 
+            transformOrigin: SCREEN_ORIGIN,
             transformStyle: "preserve-3d",
           }}
           className="absolute inset-0 flex items-center justify-center pointer-events-none z-20"
         >
           <div
             className="relative aspect-square -translate-x-[5%]"
-            style={{ width: "min(90vw, 85vh, 1000px)" }}
+            style={{ width: MONITOR_SIZE }}
           >
             <img
               src="/images/site/capabilities/monitor.svg" 
@@ -215,7 +230,7 @@ export function LeadCortexTablet() {
             style={{ opacity: contentFade }}
             className="relative z-10 w-full h-full"
           >
-            <div className="absolute top-[8vh] left-0 w-full text-center px-6 pointer-events-none z-50">
+            <div className="absolute top-[104px] left-0 w-full text-center px-6 pointer-events-none z-50">
               <h2 className="text-3xl md:text-5xl font-display text-white">
                 LeadCortex s'adapte à votre <em>workflow</em>.
               </h2>

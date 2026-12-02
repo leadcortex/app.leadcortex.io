@@ -88,3 +88,13 @@ Pour un widget du tableau de bord : recoller son code à la fin de
 
 L'historique Git garde aussi l'état d'avant (commit de fusion de la PR #13) :
 `git show 33bda8e:<chemin>` affiche n'importe quel fichier tel qu'il était.
+
+## Ajouts du 2 décembre (sauvegarde locale du 29 novembre)
+
+Rangés ici en récupérant le travail local : cartes du tableau de bord Tâches,
+Rendez-vous et Opportunités (`components/dashboard/agenda-cards.tsx` et
+`opportunity-cards.tsx`, versions complètes), carte Workflows
+(`components/dashboard/workflows-card.tsx`), éditeur de formulaires
+(`components/forms/form-builder.tsx`, `lib/forms/embed.ts`), pages
+`deals/new.tsx`, `forms/$id.tsx`, `forms/new.tsx`, et
+`components/enrichment/enrich-launcher.tsx`, `source-list.tsx`.

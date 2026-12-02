@@ -24,7 +24,6 @@ import { LetterAvatar } from "@/components/ui/letter-avatar";
 import { toast } from "sonner";
 import { cn } from "@/lib/core/utils";
 import {
-  AttachmentDropOverlay,
   AttachmentPillRow,
   AttachFilesButton,
   fileToAttachment,
@@ -344,8 +343,6 @@ export function EmailComposer({
         </div>
 
         <div {...drop.bind} className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
-          {drop.dragging && <AttachmentDropOverlay />}
-
           <div className="shrink-0 space-y-0 border-b border-border">
             <div className="flex items-center gap-3 border-b border-border/60 px-4 py-2">
               <span className="w-12 shrink-0 text-xs font-medium text-muted-foreground">De</span>

@@ -12,7 +12,7 @@ import {
 export type Tone = "primary" | "success" | "warning" | "destructive";
 
 /** Pages du MVP vers lesquelles un indicateur peut mener. */
-export type AppPath = "/app/people" | "/app/emails";
+export type AppPath = "/app/people" | "/app/companies" | "/app/emails";
 
 /** Pages des modules en pause (voir mis-de-cote/README.md) : leurs indicateurs sont masqués. */
 type PausedPath =

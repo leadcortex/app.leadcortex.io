@@ -269,9 +269,7 @@ export function ConnectionsContent() {
 
 export function ConnectionsBlock() {
   return (
-    <SettingsCard
-      title="Comptes externes"
-    >
+    <SettingsCard title="Comptes externes">
       <ConnectionsContent />
     </SettingsCard>
   );

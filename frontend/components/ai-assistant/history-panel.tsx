@@ -85,7 +85,9 @@ export function HistoryPanel({
                     <span
                       className={cn(
                         "mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg",
-                        active ? "bg-primary/20 text-primary" : "bg-secondary/60 text-muted-foreground",
+                        active
+                          ? "bg-primary/20 text-primary"
+                          : "bg-secondary/60 text-muted-foreground",
                       )}
                     >
                       <MessageSquare className="size-3" strokeWidth={1.8} />

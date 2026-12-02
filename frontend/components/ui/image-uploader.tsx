@@ -1,6 +1,7 @@
 // frontend/components/ui/image-uploader.tsx
 
 import { useRef, useState } from "react";
+import { useDropTarget } from "@/hooks/use-drop-target";
 import { Camera } from "@/components/icons";
 import { toast } from "sonner";
 import { cn } from "@/lib/core/utils";
@@ -29,7 +30,6 @@ export function ImageUploader({
   defaultBackground,
 }: ImageUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
   const [cropOpen, setCropOpen] = useState(false);
   const [cropSrc, setCropSrc] = useState("");
   const isMobile = useIsMobile();
@@ -66,6 +66,15 @@ export function ImageUploader({
     reader.readAsDataURL(file);
   };
 
+  const acceptRef = useRef(acceptFile);
+  acceptRef.current = acceptFile;
+  const { ref: dropRef, isActive: dragging } = useDropTarget({
+    label: label ? `dans « ${label} »` : isAvatar ? "comme photo" : "comme logo",
+    accept: "image/*,.svg",
+    single: true,
+    onFiles: ([file]) => file && acceptRef.current(file),
+  });
+
   const openCropperOrPicker = () => {
     if (src) {
       setCropSrc(src);
@@ -84,17 +93,7 @@ export function ImageUploader({
   return (
     <>
       <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
-          const f = e.dataTransfer.files?.[0];
-          if (f) acceptFile(f);
-        }}
+        ref={dropRef}
         className={cn(
           "relative flex flex-col items-center gap-2 rounded-xl border-2 border-dashed p-3 transition-colors",
           dragging ? "border-primary bg-primary/5" : "border-border bg-surface/20",

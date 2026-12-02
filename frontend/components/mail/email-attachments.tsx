@@ -1,6 +1,7 @@
 // frontend/components/mail/email-attachments.tsx
 
 import { useCallback, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useDropTarget } from "@/hooks/use-drop-target";
 import {
   Archive,
   Download,
@@ -195,59 +196,15 @@ export function AttachmentGrid({ attachments }: { attachments: EmailAttachment[]
 export function useAttachmentDrop({
   onDrop,
   accept,
+  label = "dans l'email",
 }: {
   onDrop: (files: File[]) => void;
   accept?: string;
+  label?: string;
 }) {
-  const [dragging, setDragging] = useState(false);
-  const counterRef = useRef(0);
-
-  const onDragEnter = useCallback((e: DragEvent) => {
-    e.preventDefault();
-    counterRef.current++;
-    if (counterRef.current === 1) setDragging(true);
-  }, []);
-
-  const onDragLeave = useCallback((e: DragEvent) => {
-    e.preventDefault();
-    counterRef.current--;
-    if (counterRef.current <= 0) {
-      counterRef.current = 0;
-      setDragging(false);
-    }
-  }, []);
-
-  const onDragOver = useCallback((e: DragEvent) => {
-    e.preventDefault();
-    if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
-  }, []);
-
-  const onDropFiles = useCallback(
-    (e: DragEvent) => {
-      e.preventDefault();
-      counterRef.current = 0;
-      setDragging(false);
-      const list = Array.from(e.dataTransfer?.files ?? []);
-      if (list.length === 0) return;
-      const filtered = accept
-        ? list.filter((f) => {
-            const acceptList = accept.split(",").map((s) => s.trim().toLowerCase());
-            return acceptList.some((token) => {
-              if (token.startsWith(".")) return f.name.toLowerCase().endsWith(token);
-              if (token.endsWith("/*")) return f.type.startsWith(token.slice(0, -1));
-              return f.type === token;
-            });
-          })
-        : list;
-      if (filtered.length > 0) onDrop(filtered);
-    },
-    [onDrop, accept],
-  );
-
-  return {
-    dragging,
-    bind: { onDragEnter, onDragLeave, onDragOver, onDrop: onDropFiles },
-  };
+  // Dépôt sur toute la page : la couche globale choisit cette zone quand elle est visible.
+  const { ref, isActive } = useDropTarget({ label, layer: "dialog", accept, onFiles: onDrop });
+  return { dragging: isActive, bind: { ref } };
 }
 
 export function AttachmentDropOverlay({

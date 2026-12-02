@@ -210,16 +210,8 @@ export function ShareMenu({
               label="Copier un lien de partage"
               onClick={soon("Lien de partage")}
             />
-            <MenuRow
-              icon={FileText}
-              label="Exporter en PDF"
-              onClick={soon("Export PDF")}
-            />
-            <MenuRow
-              icon={Mail}
-              label="Envoyer par email"
-              onClick={soon("Envoi par email")}
-            />
+            <MenuRow icon={FileText} label="Exporter en PDF" onClick={soon("Export PDF")} />
+            <MenuRow icon={Mail} label="Envoyer par email" onClick={soon("Envoi par email")} />
             <MenuRow
               icon={MessageSquare}
               label="Partager sur Slack"
@@ -275,11 +267,7 @@ export function ShareMenu({
 
             <div className="my-1 h-px bg-border/70" />
 
-            <MenuRow
-              icon={MoreHorizontal}
-              label="Autre…"
-              onClick={() => setShowMore(true)}
-            />
+            <MenuRow icon={MoreHorizontal} label="Autre…" onClick={() => setShowMore(true)} />
 
             {isEmpty && (
               <p className="px-2.5 pb-1.5 pt-1 text-[10.5px] italic text-muted-foreground">

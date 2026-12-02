@@ -137,9 +137,23 @@ function BrowserNotificationPreview({ position }: { position: NotificationPositi
         ))}
         {[70, 86, 102].map((dy) => (
           <g key={dy}>
-            <rect x={contentX + 14} y={contentY + dy} width={contentW - 28} height="12" rx="4" fillOpacity="0.06" />
+            <rect
+              x={contentX + 14}
+              y={contentY + dy}
+              width={contentW - 28}
+              height="12"
+              rx="4"
+              fillOpacity="0.06"
+            />
             <circle cx={contentX + 22} cy={contentY + dy + 6} r="3" fillOpacity="0.14" />
-            <rect x={contentX + 30} y={contentY + dy + 4.5} width="44" height="3" rx="1.5" fillOpacity="0.16" />
+            <rect
+              x={contentX + 30}
+              y={contentY + dy + 4.5}
+              width="44"
+              height="3"
+              rx="1.5"
+              fillOpacity="0.16"
+            />
           </g>
         ))}
       </g>
@@ -197,9 +211,7 @@ function SelectorCard({
       className={cn(
         "group relative flex flex-col gap-2 rounded-xl border p-3 text-left transition-colors",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        active
-          ? "border-primary bg-primary/[0.04]"
-          : "border-border hover:bg-surface/50",
+        active ? "border-primary bg-primary/[0.04]" : "border-border hover:bg-surface/50",
       )}
     >
       {children}
@@ -290,9 +302,7 @@ export function NotificationsPanel() {
 
       {isMobile ? (
         <PanelGroup label="Position d'affichage">
-          <SettingsCard
-            title="Où afficher les notifications ?"
-          >
+          <SettingsCard title="Où afficher les notifications ?">
             <div className="grid grid-cols-2 gap-3">
               {MOBILE_POSITIONS.map((p) => (
                 <SelectorCard
@@ -322,9 +332,7 @@ export function NotificationsPanel() {
         </PanelGroup>
       ) : (
         <PanelGroup label="Position d'affichage">
-          <SettingsCard
-            title="Où afficher les notifications ?"
-          >
+          <SettingsCard title="Où afficher les notifications ?">
             <div className="grid grid-cols-2 gap-3">
               {DESKTOP_POSITIONS.map((p) => (
                 <SelectorCard
@@ -402,9 +410,7 @@ export function NotificationsPanel() {
       )}
 
       <PanelGroup label="Alertes produit">
-        <SettingsCard
-          title="Événements en temps réel"
-        >
+        <SettingsCard title="Événements en temps réel">
           <div className="divide-y divide-border">
             <Row title="Nouvelle réponse" description="Quand un prospect répond à une séquence.">
               <Switch
@@ -432,9 +438,7 @@ export function NotificationsPanel() {
       </PanelGroup>
 
       <PanelGroup label="Rapports & délivrabilité">
-        <SettingsCard
-          title="Rapports périodiques"
-        >
+        <SettingsCard title="Rapports périodiques">
           <div className="divide-y divide-border">
             <Row title="Rapport hebdomadaire">
               <Switch

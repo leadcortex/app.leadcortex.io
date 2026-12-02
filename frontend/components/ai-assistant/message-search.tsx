@@ -56,8 +56,7 @@ export function MessageSearch({
           ],
           { duration: 1100, easing: "ease-out" },
         );
-      } catch {
-      }
+      } catch {}
     },
     [scrollRef],
   );
@@ -105,9 +104,7 @@ export function MessageSearch({
         className="min-w-0 flex-1 bg-transparent text-[12px] outline-none placeholder:text-muted-foreground"
       />
       {counter && (
-        <span className="shrink-0 text-[10.5px] tabular-nums text-muted-foreground">
-          {counter}
-        </span>
+        <span className="shrink-0 text-[10.5px] tabular-nums text-muted-foreground">{counter}</span>
       )}
       <button
         type="button"

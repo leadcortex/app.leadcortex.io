@@ -193,7 +193,9 @@ export function WorkflowChatPanel({ className }: { className?: string }) {
     [clearSelection],
   );
 
-  const { isDragging, bind: dropBind } = useFileDrop({
+  // Les fichiers ne sont pas encore pris en charge par le chat du workflow : pas de zone de dépôt.
+  const { bind: dropBind } = useFileDrop({
+    enabled: false,
     onDrop: (files) => {
       void files;
 
@@ -320,20 +322,6 @@ export function WorkflowChatPanel({ className }: { className?: string }) {
 
         <MessageScrollRail messages={messages} scrollRef={listRef} onJump={jumpToMessage} />
 
-        {isDragging && (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-2 z-30 flex items-center justify-center rounded-2xl border-2 border-dashed border-primary bg-primary/[0.06] backdrop-blur-sm"
-          >
-            <div className="flex flex-col items-center gap-2 text-primary">
-              <span className="grid size-10 place-items-center rounded-2xl bg-primary/15">
-                <Paperclip className="size-5" strokeWidth={1.8} />
-              </span>
-              <p className="text-[13px] font-medium">Déposez vos fichiers ici</p>
-              <p className="text-[11px] opacity-75">(sur le canevas, glissez plutôt un bloc)</p>
-            </div>
-          </div>
-        )}
       </div>
 
       {attachments.length > 0 && (

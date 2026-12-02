@@ -64,7 +64,7 @@ type PanelRect = {
 export function SearchSelect({
   value,
   onChange,
-  options,
+  options: baseOptions,
   placeholder = "Sélectionner…",
   searchPlaceholder = "Rechercher…",
   emptyMessage = "Aucun résultat.",
@@ -87,6 +87,15 @@ export function SearchSelect({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+
+  // Une valeur créée à la main n'est pas dans la liste : on l'y ajoute pour l'afficher.
+  const options = useMemo(
+    () =>
+      allowCustom && value && !baseOptions.some((o) => o.value === value)
+        ? [...baseOptions, { value, label: value }]
+        : baseOptions,
+    [allowCustom, baseOptions, value],
+  );
 
   const selected = useMemo(() => options.find((o) => o.value === value) ?? null, [options, value]);
 
@@ -306,6 +315,14 @@ export function SearchSelect({
                   ref={searchRef}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" || e.ctrlKey || e.metaKey) return;
+                    // Empêche la touche d'atteindre le formulaire qui contient le menu.
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const next = customMatch ?? (query.trim() ? filtered[0]?.value : undefined);
+                    if (next) commit(next);
+                  }}
                   placeholder={searchPlaceholder}
                   className="w-full bg-transparent text-[13px] outline-none placeholder:text-muted-foreground"
                 />
