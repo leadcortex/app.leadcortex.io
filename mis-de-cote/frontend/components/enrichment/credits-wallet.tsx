@@ -1,7 +1,6 @@
 // frontend/components/enrichment/credits-wallet.tsx
 
-import { AlertTriangle, Plus } from "@/components/icons";
-
+import { Plus } from "@/components/icons";
 import { cn } from "@/lib/core/utils";
 
 export function CreditsWallet({
@@ -14,77 +13,47 @@ export function CreditsWallet({
   onRecharge: () => void;
 }) {
   const remaining = Math.max(0, total - used);
-  const pct = total > 0 ? (used / total) * 100 : 0;
+  const pct = total > 0 ? Math.min(100, (used / total) * 100) : 0;
   const isLow = remaining / Math.max(1, total) < 0.2;
 
   return (
-    <div className="rounded-xl border border-border bg-background p-4 md:p-6">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-base font-semibold">Crédits</p>
-          <p className="mt-1 text-xs text-muted-foreground">Payés à l'usage, rechargés quand vous voulez</p>
-        </div>
-        {isLow && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-600 dark:text-amber-400">
-            <AlertTriangle className="size-3" /> Bientôt à court
-          </span>
-        )}
-      </div>
-
-      <div className="mt-6 grid grid-cols-3 gap-4">
-        <Stat label="Total" value={total} />
-        <Stat label="Consommés" value={used} tone="muted" />
-        <Stat label="Restants" value={remaining} tone={isLow ? "warn" : "primary"} />
-      </div>
-
-      <div className="mt-6">
-        <div className="h-2 overflow-hidden rounded-full bg-surface">
-          <div
-            className={cn(
-              "h-full rounded-full transition-[width] duration-500",
-              isLow ? "bg-amber-500" : "bg-primary",
-            )}
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground tabular-nums">
-          {pct.toFixed(0)} % utilisés ce mois-ci
-        </p>
-      </div>
-
-      <button
-        type="button"
-        onClick={onRecharge}
-        className="mt-6 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 text-sm font-medium transition-colors hover:bg-surface/70"
-      >
-        <Plus className="size-4" /> Recharger
-      </button>
-    </div>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  tone = "default",
-}: {
-  label: string;
-  value: number;
-  tone?: "default" | "muted" | "primary" | "warn";
-}) {
-  return (
-    <div>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p
-        className={cn(
-          "mt-1 text-lg font-semibold tabular-nums",
-          tone === "muted" && "text-muted-foreground",
-          tone === "primary" && "text-primary",
-          tone === "warn" && "text-amber-600 dark:text-amber-400",
-        )}
-      >
-        {value.toLocaleString("fr-FR")}
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
+        <span
+          className={cn(
+            "text-2xl font-semibold tabular-nums",
+            isLow ? "text-amber-600 dark:text-amber-400" : "text-foreground",
+          )}
+        >
+          {remaining.toLocaleString("fr-FR")}
+        </span>{" "}
+        restants sur {total.toLocaleString("fr-FR")}
       </p>
+      <div
+        role="progressbar"
+        aria-label="Crédits utilisés"
+        aria-valuenow={Math.round(pct)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="h-1 overflow-hidden rounded-full bg-secondary"
+      >
+        <div
+          className={cn("h-full rounded-full", isLow ? "bg-amber-500" : "bg-primary")}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">
+          {isLow ? "Bientôt à court" : `${used.toLocaleString("fr-FR")} utilisés`}
+        </p>
+        <button
+          type="button"
+          onClick={onRecharge}
+          className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+        >
+          <Plus className="size-3.5" /> Recharger
+        </button>
+      </div>
     </div>
   );
 }

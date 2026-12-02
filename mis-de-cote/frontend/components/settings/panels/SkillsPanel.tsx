@@ -231,9 +231,7 @@ export function SkillsPanel() {
             <p className="mt-1 font-display text-xl">{skills.filter((s) => s.builtin).length}</p>
           </div>
           <div className="rounded-xl border border-border bg-background p-3">
-            <p className="text-xs text-muted-foreground">
-              Personnalisées
-            </p>
+            <p className="text-xs text-muted-foreground">Personnalisées</p>
             <p className="mt-1 font-display text-xl">{skills.filter((s) => !s.builtin).length}</p>
           </div>
         </div>

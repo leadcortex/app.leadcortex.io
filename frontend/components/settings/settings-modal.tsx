@@ -172,12 +172,8 @@ function DesktopSettingsModal() {
                   <ArrowLeft className="size-4" />
                 </button>
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-muted-foreground">
-                    Facturation
-                  </p>
-                  <h2 className="truncate text-base font-semibold">
-                    Impression du ticket
-                  </h2>
+                  <p className="text-xs font-medium text-muted-foreground">Facturation</p>
+                  <h2 className="truncate text-base font-semibold">Impression du ticket</h2>
                 </div>
               </div>
             ) : (
@@ -185,9 +181,7 @@ function DesktopSettingsModal() {
                 <p className="text-xs font-medium text-muted-foreground">
                   {activeGroup?.label ?? "Paramètres"}
                 </p>
-                <h2 className="truncate text-base font-semibold">
-                  {active.label}
-                </h2>
+                <h2 className="truncate text-base font-semibold">{active.label}</h2>
               </div>
             )}
             <button

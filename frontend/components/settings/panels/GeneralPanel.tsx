@@ -19,14 +19,7 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/core/utils";
 import { useTheme, type ThemeMode } from "@/lib/core/theme";
-import {
-  PanelIntro,
-  PanelGroup,
-  SettingsCard,
-  Field,
-  inputCls,
-  SELECT_Z,
-} from "./primitives";
+import { PanelIntro, PanelGroup, SettingsCard, Field, inputCls, SELECT_Z } from "./primitives";
 
 type TimezoneOption = { value: string; label: string; region: string };
 
@@ -353,9 +346,7 @@ export function GeneralPanel() {
       />
 
       <PanelGroup label="Apparence et langue">
-        <SettingsCard
-          title="Thème"
-        >
+        <SettingsCard title="Thème">
           <div className="grid grid-cols-3 gap-3 md:gap-4">
             {(
               [
@@ -377,9 +368,7 @@ export function GeneralPanel() {
                   <div
                     className={cn(
                       "w-full rounded-2xl p-1 transition-colors",
-                      active
-                        ? "ring-2 ring-primary/70"
-                        : "ring-1 ring-transparent",
+                      active ? "ring-2 ring-primary/70" : "ring-1 ring-transparent",
                     )}
                   >
                     <ThemePreview variant={opt.value as ThemeMode} />
@@ -400,10 +389,7 @@ export function GeneralPanel() {
           </div>
         </SettingsCard>
 
-        <SettingsCard
-          title="Langue"
-          description="L'anglais arrive bientôt."
-        >
+        <SettingsCard title="Langue" description="L'anglais arrive bientôt.">
           <Select value={language} onValueChange={setLanguage}>
             <SelectTrigger className="h-11 w-full border-input bg-background md:h-9 md:w-[280px]">
               <SelectValue />
@@ -434,9 +420,7 @@ export function GeneralPanel() {
       </PanelGroup>
 
       <PanelGroup label="Organisation et région">
-        <SettingsCard
-          title="Organisation"
-        >
+        <SettingsCard title="Organisation">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Nom de l'organisation">
               <input
@@ -493,9 +477,7 @@ export function GeneralPanel() {
           </div>
         </SettingsCard>
 
-        <SettingsCard
-          title="Région"
-        >
+        <SettingsCard title="Région">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Field label="Fuseau horaire" hint="Utilisé pour les envois programmés">

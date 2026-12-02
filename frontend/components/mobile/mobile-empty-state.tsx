@@ -11,7 +11,16 @@ export function MobileEmptyState(props: MobileEmptyStateProps) {
   const isMobile = useIsMobile();
   if (!isMobile) return <EmptyState {...props} />;
 
-  const { icon: Icon, title, description, action, actionLabel, onAction, className } = props;
+  const {
+    icon: Icon,
+    illustration,
+    title,
+    description,
+    action,
+    actionLabel,
+    onAction,
+    className,
+  } = props;
 
   const resolvedAction =
     action ?? (actionLabel && onAction ? { label: actionLabel, onClick: onAction } : null);
@@ -23,10 +32,21 @@ export function MobileEmptyState(props: MobileEmptyStateProps) {
         className,
       )}
     >
-      {Icon && (
-        <span className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
-          <Icon className="size-6" strokeWidth={1.6} />
-        </span>
+      {illustration ? (
+        <img
+          src={illustration}
+          alt=""
+          aria-hidden
+          loading="lazy"
+          draggable={false}
+          className="h-auto w-full max-w-[220px] select-none"
+        />
+      ) : (
+        Icon && (
+          <span className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+            <Icon className="size-6" strokeWidth={1.6} />
+          </span>
+        )
       )}
 
       <div className="min-w-0 max-w-full space-y-1.5">

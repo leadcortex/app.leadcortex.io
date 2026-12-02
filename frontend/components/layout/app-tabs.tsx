@@ -99,11 +99,13 @@ const STATIC_ROUTES: Record<string, TabMeta> = {
   "/app/meetings": { label: "Meetings", iconKey: "calendar" },
   "/app/conversations": { label: "Conversations", iconKey: "message" },
   "/app/deals": { label: "Opportunités", iconKey: "target" },
+  "/app/deals/new": { label: "Nouvelle opportunité", iconKey: "target" },
   "/app/workflows": { label: "Workflows", iconKey: "workflow" },
   "/app/workflows/new": { label: "Nouveau workflow", iconKey: "workflow" },
   "/app/analytics": { label: "Analyses", iconKey: "chart" },
   "/app/visitors": { label: "Visiteurs", iconKey: "eye" },
   "/app/forms": { label: "Formulaires", iconKey: "fileInput" },
+  "/app/forms/new": { label: "Nouveau formulaire", iconKey: "fileInput" },
   "/app/saved": { label: "Sauvegardés", iconKey: "bookmark" },
   "/app/settings": { label: "Paramètres", iconKey: "settings" },
   "/app/settings/billing": { label: "Facturation", iconKey: "creditCard" },
@@ -116,6 +118,9 @@ function resolveTabMeta(pathname: string): TabMeta {
     return { label: "Entreprise", iconKey: "building" };
   if (/^\/app\/deals\/[^/]+$/.test(pathname)) return { label: "Opportunité", iconKey: "target" };
   if (/^\/app\/sequences\/[^/]+$/.test(pathname)) return { label: "Séquence", iconKey: "send" };
+  if (/^\/app\/sequences\/[^/]+\/edit$/.test(pathname))
+    return { label: "Modifier la séquence", iconKey: "send" };
+  if (/^\/app\/forms\/[^/]+$/.test(pathname)) return { label: "Formulaire", iconKey: "fileInput" };
   if (/^\/app\/tasks\/[^/]+$/.test(pathname)) return { label: "Tâche", iconKey: "check" };
   if (/^\/app\/workflows\/[^/]+$/.test(pathname)) return { label: "Workflow", iconKey: "workflow" };
   return { label: "Page", iconKey: "file" };

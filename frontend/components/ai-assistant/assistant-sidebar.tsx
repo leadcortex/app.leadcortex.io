@@ -1,13 +1,6 @@
 // frontend/components/ai-assistant/assistant-sidebar.tsx
 
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import {
   ChevronLeft,
@@ -19,8 +12,10 @@ import {
   Loader2,
   Paperclip,
   Plus,
-  Send,
+  ArrowUp,
+  Check,
   X,
+  Pencil,
 } from "@/components/icons";
 import { toast } from "sonner";
 
@@ -45,6 +40,8 @@ import {
   type FeedbackValue,
 } from "./assistant-engine";
 import { ModelSelector, useModelSelector } from "./model-selector";
+import { ModelMenu } from "./model-menu";
+import { resolveModel } from "./ai-models";
 import { getModelCapabilities } from "./assistant-engine-extensions";
 import { ASSISTANT_OPEN_EVENT, type AssistantOpenDetail } from "./assistant-bus";
 import { useAssistantDocked } from "./assistant-dock";
@@ -54,14 +51,16 @@ import { MessageActions } from "./message-actions";
 import { PromptActions } from "./prompt-actions";
 import { PromptRail } from "./prompt-rail";
 import { MessageSearch } from "./message-search";
-import { EditPromptSheet } from "./edit-prompt-sheet";
+import {
+  ReasoningBlock,
+  SourcesList,
+  StepsList,
+  SuggestionChips,
+  VersionSwitcher,
+} from "./chat-parts";
 import { HistoryPanel } from "./history-panel";
 import { AttachmentPillRow } from "./attachment-pill";
-import {
-  getAttachmentReadability,
-  isTextAttachment,
-  MAX_ASSISTANT_FILES,
-} from "./file-type-icons";
+import { MAX_ASSISTANT_FILES } from "./file-type-icons";
 import { persistDensity, readDensity, type ChatDensity } from "./density-toggle";
 import { demoConversation, demoQueuedAttachments } from "./message-demo";
 import { PromptLibraryPanel } from "./prompt-library-panel";
@@ -84,6 +83,11 @@ import { pushRecent } from "@/lib/ai/prompt-library-store";
 import { clearPins, loadPins, togglePin } from "@/lib/ai/pinned-messages-store";
 import { loadOnboarding, saveOnboarding } from "@/lib/ai/assistant-onboarding";
 import { loadAssistantKnowledgeContext } from "@/lib/ai/knowledge-library";
+import { canModelRead, fileFamily, sniffIsText } from "@/lib/ai/file-support";
+import { needsReasoning } from "@/lib/ai/needs-reasoning";
+import { demoFileBlob } from "@/lib/files/demo-files";
+import { FileViewer, type EditedFile, type ViewerFile } from "@/components/file-viewer/file-viewer";
+import type { Shape } from "@/components/file-viewer/annotations";
 
 const SNAP_WIDTH = 300;
 const DEFAULT_WIDTH = 380;
@@ -131,16 +135,14 @@ export function AssistantSidebar() {
     setOpenState(value);
     try {
       window.localStorage.setItem(OPEN_STORAGE_KEY, value ? "1" : "0");
-    } catch {
-    }
+    } catch {}
   }, []);
 
   useEffect(() => {
     if (isPreviewFrame() || window.innerWidth < 768) return;
     try {
       if (window.localStorage.getItem(OPEN_STORAGE_KEY) === "1") setOpenState(true);
-    } catch {
-    }
+    } catch {}
   }, []);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileDrag, setMobileDrag] = useState<number | null>(null);
@@ -211,9 +213,7 @@ export function AssistantSidebar() {
   const clampLabelY = useCallback(
     (nextY: number, isMobile: boolean) => {
       const activeRef = isMobile ? mobileLabelRef : desktopLabelRef;
-      const labelHeight = activeRef.current
-        ? activeRef.current.getBoundingClientRect().height
-        : 64;
+      const labelHeight = activeRef.current ? activeRef.current.getBoundingClientRect().height : 64;
       const contentTop = getContentTop();
       const top = contentTop + labelHeight / 2;
       const bottom =
@@ -538,13 +538,12 @@ function AssistantPanel({
   const [input, setInput] = useDraft("assistant.input");
   const [attachments, setAttachments] = useState<AssistantAttachment[]>([]);
   const [unreadableAttachments, setUnreadableAttachments] = useState<Record<string, string>>({});
+  const [looksLikeText, setLooksLikeText] = useState<Record<string, boolean>>({});
   const [fileLimitNotice, setFileLimitNotice] = useState("");
   const [preparingSend, setPreparingSend] = useState(false);
   const [feedbackMap, setFeedbackMap] = useState<Record<string, FeedbackValue>>({});
-  const [editingPrompt, setEditingPrompt] = useState<{
-    messageId: string;
-    text: string;
-  } | null>(null);
+  // Prompt en cours de réécriture : son texte et ses fichiers sont remis dans le champ.
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -560,6 +559,28 @@ function AssistantPanel({
   const fileInput = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const attachedFiles = useRef(new Map<string, File>());
+  // Visionneuse plein écran : fichiers de la rangée ouverte et annotations gardées.
+  const [viewer, setViewer] = useState<{ files: ViewerFile[]; index: number } | null>(null);
+  const annotationStore = useRef(new Map<string, Shape[]>());
+  const editedFiles = useRef(new Map<string, EditedFile>());
+  const openViewer = useCallback((list: AssistantAttachment[], index: number) => {
+    const files = list.filter((a) => a.kind !== "context");
+    const target = list[index];
+    const at = target ? files.indexOf(target) : -1;
+    if (at >= 0) setViewer({ files, index: at });
+  }, []);
+  const resolveViewerFile = useCallback(async (file: ViewerFile): Promise<Blob | null> => {
+    const attached = attachedFiles.current.get(file.id);
+    if (attached) return attached;
+    if (file.url) {
+      try {
+        return await (await fetch(file.url)).blob();
+      } catch {
+        /* on tente le contenu de démo */
+      }
+    }
+    return demoFileBlob(file.name);
+  }, []);
   const sentFileContents = useRef(
     new Map<string, { content: string; encoding?: "base64"; mimeType?: string }>(),
   );
@@ -606,7 +627,9 @@ function AssistantPanel({
   useEffect(() => {
     if (!conversationId) return;
     const timer = window.setTimeout(() => {
-      const clean = messages.filter((m) => m.text.trim().length > 0);
+      const clean = messages.filter(
+        (m) => m.text.trim().length > 0 || (m.attachments?.length ?? 0) > 0,
+      );
       if (!clean.length) return;
       const conv: Conversation = {
         id: conversationId,
@@ -618,8 +641,7 @@ function AssistantPanel({
       saveConversation(conv);
       try {
         window.localStorage.setItem(ACTIVE_CONV_KEY, conversationId);
-      } catch {
-      }
+      } catch {}
     }, 400);
     return () => window.clearTimeout(timer);
   }, [messages, conversationId, conversationCreatedAt]);
@@ -634,8 +656,7 @@ function AssistantPanel({
       setMessages(conv.messages);
       setConversationId(conv.id);
       setConversationCreatedAt(conv.createdAt);
-    } catch {
-    }
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -659,8 +680,7 @@ function AssistantPanel({
       const len = el.value.length;
       try {
         el.setSelectionRange(len, len);
-      } catch {
-      }
+      } catch {}
       el.scrollTop = el.scrollHeight;
     });
     onPendingConsumed?.();
@@ -686,9 +706,14 @@ function AssistantPanel({
   const filesToAttachments = useCallback(
     (files: File[]): AssistantAttachment[] =>
       files.map((f) => {
-        const isImage = f.type.startsWith("image/");
+        const isImage =
+          f.type.startsWith("image/") || /.(svg|png|jpe?g|gif|webp|avif|bmp)$/i.test(f.name);
         const id = nextId();
         attachedFiles.current.set(id, f);
+        // Lit le début du fichier : un fichier texte à l'extension inconnue reste lisible.
+        void sniffIsText(f)
+          .then((isText) => setLooksLikeText((current) => ({ ...current, [id]: isText })))
+          .catch(() => {});
         return {
           id,
           name: f.name,
@@ -698,6 +723,19 @@ function AssistantPanel({
         };
       }),
     [],
+  );
+
+  const verdictFor = useCallback(
+    (attachment: AssistantAttachment) => {
+      const file = attachedFiles.current.get(attachment.id);
+      return canModelRead(capabilities.work, {
+        name: attachment.name,
+        size: attachment.size,
+        mime: file?.type,
+        looksLikeText: looksLikeText[attachment.id],
+      });
+    },
+    [capabilities.work, looksLikeText],
   );
 
   const addFiles = (files: FileList | File[] | null) => {
@@ -718,7 +756,9 @@ function AssistantPanel({
     }
   };
 
-  const { isDragging, bind: dropBind } = useFileDrop({
+  const { bind: dropBind } = useFileDrop({
+    label: "dans l'assistant IA",
+    layer: "panel",
     onDrop: addFiles,
   });
 
@@ -727,25 +767,15 @@ function AssistantPanel({
       Object.fromEntries(
         attachments.flatMap((attachment) => {
           if (attachment.kind === "context") return [];
-          const status = getAttachmentReadability(
-            attachment.name,
-            attachment.size,
-            attachedFiles.current.has(attachment.id),
-          );
-          const error = unreadableAttachments[attachment.id] ?? status.reason;
-          return error ? [[attachment.id, error]] : [];
+          const sendError = unreadableAttachments[attachment.id];
+          if (sendError) return [[attachment.id, { label: "Fichier invalide", reason: sendError }]];
+          const verdict = verdictFor(attachment);
+          return verdict.readable
+            ? []
+            : [[attachment.id, { label: verdict.label, reason: verdict.reason }]];
         }),
       ),
-    [attachments, unreadableAttachments],
-  );
-
-  const queuedFileWarnings = useMemo(
-    () =>
-      attachments.flatMap((attachment) => {
-        const error = attachmentErrors[attachment.id];
-        return error ? [`${attachment.name} : ${error}`] : [];
-      }),
-    [attachments, attachmentErrors],
+    [attachments, unreadableAttachments, verdictFor],
   );
 
   const addContext = () => {
@@ -782,7 +812,9 @@ function AssistantPanel({
           }),
         knowledgeContext: knowledgeContext ?? lastKnowledgeContext.current,
         history: messages.slice(-6),
-        onDone: (fullText) => {
+        // Réflexion déclenchée seule quand la demande le demande (analyse, plan, code…).
+        reasoning: needsReasoning(prompt, atts.filter((a) => a.kind !== "context").length),
+        onDone: (fullText, _usage, reasoning) => {
           setMessages((m) => [
             ...m,
             {
@@ -790,6 +822,7 @@ function AssistantPanel({
               role: "agent",
               text: fullText,
               createdAt: Date.now(),
+              ...(reasoning ? { reasoning } : {}),
             },
           ]);
         },
@@ -826,19 +859,32 @@ function AssistantPanel({
         }
 
         const file = attachedFiles.current.get(attachment.id);
-        const status = getAttachmentReadability(attachment.name, attachment.size, !!file);
-        if (!status.readable || !file) {
+        const cached = sentFileContents.current.get(attachment.id);
+        if (!file && cached) {
+          // Fichier d'un prompt réécrit : son contenu a déjà été lu au premier envoi.
+          sent.push(attachment);
+          fileContents.push({ id: attachment.id, name: attachment.name, ...cached });
+          continue;
+        }
+        if (!file) {
+          remaining.push(attachment);
+          unreadable[attachment.id] = "fichier introuvable, ajoutez-le à nouveau";
+          continue;
+        }
+        if (!verdictFor(attachment).readable) {
           remaining.push(attachment);
           continue;
         }
 
         let content: string;
         let encoding: "base64" | undefined;
-        if (isTextAttachment(attachment.name)) {
+        const isText =
+          fileFamily(attachment.name, file.type, looksLikeText[attachment.id]) === "text";
+        if (isText) {
           content = await file.text();
           if (content.includes("\u0000")) {
             remaining.push(attachment);
-            unreadable[attachment.id] = "fichier invalide";
+            unreadable[attachment.id] = "contenu illisible : ce n'est pas du texte";
             continue;
           }
         } else {
@@ -873,16 +919,41 @@ function AssistantPanel({
           ...(file.mimeType ? { mimeType: file.mimeType } : {}),
         });
       });
-      setMessages((current) => [
-        ...current,
-        {
-          id: nextId(),
-          role: "user",
-          text: value,
-          createdAt: Date.now(),
-          attachments: sent,
-        },
-      ]);
+      const editIndex = editingId ? messages.findIndex((m) => m.id === editingId) : -1;
+      if (editIndex >= 0) {
+        // Réécriture : l'ancienne version et ses réponses restent accessibles avec ‹ 1/2 ›.
+        const original = messages[editIndex]!;
+        const current = original.versionIndex ?? 0;
+        const versions = (
+          original.versions ?? [
+            { text: original.text, attachments: original.attachments, tail: [] },
+          ]
+        ).map((v, i) => (i === current ? { ...v, tail: messages.slice(editIndex + 1) } : v));
+        versions.push({ text: value, attachments: sent, tail: [] });
+        setMessages([
+          ...messages.slice(0, editIndex),
+          {
+            ...original,
+            text: value,
+            attachments: sent,
+            versions,
+            versionIndex: versions.length - 1,
+            createdAt: Date.now(),
+          },
+        ]);
+        setEditingId(null);
+      } else {
+        setMessages((current) => [
+          ...current,
+          {
+            id: nextId(),
+            role: "user",
+            text: value,
+            createdAt: Date.now(),
+            attachments: sent,
+          },
+        ]);
+      }
       setInput("");
       const sentIds = new Set(sent.map((attachment) => attachment.id));
       setAttachments((current) => current.filter((attachment) => !sentIds.has(attachment.id)));
@@ -908,8 +979,7 @@ function AssistantPanel({
     stream.abort();
     try {
       window.localStorage.removeItem(ACTIVE_CONV_KEY);
-    } catch {
-    }
+    } catch {}
     setMessages([]);
     setFeedbackMap({});
     setConversationId(createConversationId());
@@ -961,24 +1031,42 @@ function AssistantPanel({
     launchStream(userMsg.text, userMsg.attachments ?? []);
   };
 
+  // Réécrire : le prompt et ses fichiers reviennent dans le champ, on peut les modifier
+  // et ajouter un fichier oublié. L'envoi crée une nouvelle version.
   const handleEditPrompt = (messageId: string) => {
     const msg = messages.find((m) => m.id === messageId);
     if (!msg || msg.role !== "user") return;
-    setEditingPrompt({ messageId, text: msg.text });
+    setEditingId(messageId);
+    setInput(msg.text);
+    setAttachments(msg.attachments ?? []);
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
   };
 
-  const handleSaveEditedPrompt = (newText: string) => {
-    if (!editingPrompt) return;
-    const idx = messages.findIndex((m) => m.id === editingPrompt.messageId);
-    if (idx < 0) {
-      setEditingPrompt(null);
-      return;
-    }
-    const original = messages[idx]!;
-    const edited: AssistantMessage = { ...original, text: newText, edited: true };
-    setMessages([...messages.slice(0, idx), edited]);
-    setEditingPrompt(null);
-    launchStream(newText, original.attachments ?? []);
+  const cancelEdit = () => {
+    setEditingId(null);
+    setInput("");
+    setAttachments([]);
+  };
+
+  const switchVersion = (messageId: string, next: number) => {
+    const idx = messages.findIndex((m) => m.id === messageId);
+    const msg = messages[idx];
+    if (!msg?.versions || next < 0 || next >= msg.versions.length || isStreaming) return;
+    const current = msg.versionIndex ?? msg.versions.length - 1;
+    const versions = msg.versions.map((v, i) =>
+      i === current ? { ...v, tail: messages.slice(idx + 1) } : v,
+    );
+    const target = versions[next]!;
+    setMessages([
+      ...messages.slice(0, idx),
+      { ...msg, text: target.text, attachments: target.attachments, versions, versionIndex: next },
+      ...target.tail,
+    ]);
   };
 
   const handleFeedback = (messageId: string, value: FeedbackValue) => {
@@ -1027,14 +1115,12 @@ function AssistantPanel({
   }, [onboarding.searchHintSeen]);
 
   const spacing = density === "compact" ? "space-y-3 py-3" : "space-y-6 py-4";
-  const bubbleText =
-    density === "compact" ? "text-[13px] leading-snug" : "text-sm leading-relaxed";
+  const bubbleText = density === "compact" ? "text-[13px] leading-snug" : "text-sm leading-relaxed";
 
-  const showSearchHint =
-    !onboarding.searchHintSeen && messages.length >= 3 && !searchOpen;
+  const showSearchHint = !onboarding.searchHintSeen && messages.length >= 3 && !searchOpen;
 
   return (
-    <div className="flex h-full min-w-[280px] flex-col">
+    <div className="flex h-full min-w-[280px] flex-col" {...dropBind}>
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3 py-3">
         <div className="flex min-w-0 items-center gap-2">
           <button
@@ -1064,10 +1150,7 @@ function AssistantPanel({
             />
           )}
 
-          <IconBtn
-            label="Nouvelle conversation (Ctrl+Shift+O)"
-            onClick={startNewConversation}
-          >
+          <IconBtn label="Nouvelle conversation (Ctrl+Shift+O)" onClick={startNewConversation}>
             <Plus className="size-4" strokeWidth={1.6} />
           </IconBtn>
 
@@ -1109,7 +1192,7 @@ function AssistantPanel({
         }}
       />
 
-      <div className="relative min-h-0 flex-1" {...dropBind}>
+      <div className="relative min-h-0 flex-1">
         <MessageSearch
           open={searchOpen}
           messages={messages}
@@ -1121,7 +1204,7 @@ function AssistantPanel({
           ref={listRef}
           data-density={density}
           className={cn(
-            "h-full overflow-y-auto overscroll-contain scrollbar-none px-4 pr-10",
+            "h-full overflow-y-auto overflow-x-hidden overscroll-contain scrollbar-none px-4 pr-10",
             spacing,
           )}
         >
@@ -1134,7 +1217,7 @@ function AssistantPanel({
               key={m.id}
               data-message-id={m.id}
               className={cn(
-                "group/msg flex flex-col gap-1",
+                "group/msg flex flex-col gap-1 [&:hover_[data-msg-actions]]:opacity-100 [&:focus-within_[data-msg-actions]]:opacity-100",
                 m.role === "user" ? "items-end" : "items-start",
               )}
             >
@@ -1151,15 +1234,17 @@ function AssistantPanel({
                 )}
 
                 <div
-                  className={cn(
-                    "min-w-0 space-y-2",
-                    m.role === "user" ? "max-w-[85%]" : "flex-1",
-                  )}
+                  className={cn("min-w-0 space-y-2", m.role === "user" ? "max-w-[85%]" : "flex-1")}
                 >
+                  {m.role === "agent" && m.reasoning && (
+                    <ReasoningBlock text={m.reasoning.text} durationMs={m.reasoning.durationMs} />
+                  )}
+                  {m.role === "agent" && m.steps && <StepsList steps={m.steps} />}
                   {m.attachments && m.attachments.length > 0 && (
                     <AttachmentPillRow
                       attachments={m.attachments}
                       align={m.role === "user" ? "end" : "start"}
+                      onOpen={(i) => openViewer(m.attachments ?? [], i)}
                     />
                   )}
                   {m.text && (
@@ -1171,44 +1256,65 @@ function AssistantPanel({
                       )}
                     >
                       {m.role === "user" ? (
-                        <>
-                          <p className="whitespace-pre-wrap break-words">{m.text}</p>
-                          {m.edited && (
-                            <p className="mt-1 text-[11px] opacity-75">Modifié</p>
-                          )}
-                        </>
+                        <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{m.text}</p>
                       ) : (
                         <MessageContent text={m.text} />
                       )}
                     </div>
                   )}
+                  {m.role === "agent" && m.sources && <SourcesList sources={m.sources} />}
                 </div>
               </div>
 
               {m.role === "agent" && m.text && !isStreaming && (
-                <MessageActions
-                  message={m}
-                  feedback={feedbackMap[m.id] ?? null}
-                  onFeedback={(v) => handleFeedback(m.id, v)}
-                  onRegenerate={
-                    m.id === lastAgentId ? () => handleRegenerate(m.id) : undefined
-                  }
+                <div
+                  {...(m.id !== lastAgentId ? { "data-msg-actions": "" } : {})}
                   className={cn(
-                    "ml-8",
                     m.id !== lastAgentId &&
-                      "md:opacity-0 md:group-hover/msg:opacity-100 md:focus-within:opacity-100",
+                      "opacity-0 transition-opacity [@media(pointer:coarse)]:opacity-100",
                   )}
-                />
+                >
+                  <MessageActions
+                    message={m}
+                    feedback={feedbackMap[m.id] ?? null}
+                    onFeedback={(v) => handleFeedback(m.id, v)}
+                    onRegenerate={m.id === lastAgentId ? () => handleRegenerate(m.id) : undefined}
+                    className="ml-8"
+                  />
+                </div>
               )}
 
-              {m.role === "user" && m.text && (
-                <div className="flex w-full items-center justify-end transition-opacity md:opacity-0 md:group-hover/msg:opacity-100 md:focus-within:opacity-100">
-                  <PromptActions
-                    message={m}
-                    onRelaunch={() => handleRelaunch(m.id)}
-                    onEdit={() => handleEditPrompt(m.id)}
-                    disabled={isStreaming}
+              {m.role === "agent" && m.id === lastAgentId && m.suggestions && !isStreaming && (
+                <div className="ml-8 mt-1">
+                  <SuggestionChips
+                    suggestions={m.suggestions}
+                    onPick={(text) => void send(text)}
+                    disabled={preparingSend}
                   />
+                </div>
+              )}
+
+              {m.role === "user" && (m.text || (m.attachments?.length ?? 0) > 0) && (
+                <div className="flex w-full items-center justify-end gap-1">
+                  {m.versions && m.versions.length > 1 && (
+                    <VersionSwitcher
+                      index={m.versionIndex ?? m.versions.length - 1}
+                      count={m.versions.length}
+                      onChange={(next) => switchVersion(m.id, next)}
+                      disabled={isStreaming}
+                    />
+                  )}
+                  <div
+                    data-msg-actions
+                    className="opacity-0 transition-opacity [@media(pointer:coarse)]:opacity-100"
+                  >
+                    <PromptActions
+                      message={m}
+                      onRelaunch={() => handleRelaunch(m.id)}
+                      onEdit={() => handleEditPrompt(m.id)}
+                      disabled={isStreaming}
+                    />
+                  </div>
                 </div>
               )}
             </div>
@@ -1221,23 +1327,51 @@ function AssistantPanel({
                   <BrandLogoMark size={16} />
                 </span>
                 <div className="min-w-0 flex-1 space-y-2">
+                  {stream.reasoning && (
+                    <ReasoningBlock text={stream.reasoning} live={!stream.text} />
+                  )}
                   {stream.text ? (
                     <div className={cn(bubbleText)}>
                       <MessageContent text={stream.text} />
                     </div>
-                  ) : (
+                  ) : stream.reasoning ? null : (
                     <div className="flex items-center gap-2 pt-1 text-xs text-muted-foreground">
                       <Loader2 className="size-3.5 animate-spin" />
-                      <span>
-                        <span className="font-medium text-foreground/80">
-                          {capabilities.research.name}
-                        </span>{" "}
-                        cherche,{" "}
-                        <span className="font-medium text-foreground/80">
-                          {capabilities.work.name}
-                        </span>{" "}
-                        rédige · {ctx}
-                      </span>
+                      {selectedConfig.team.research === selectedConfig.team.work ? (
+                        <span>
+                          <span className="font-medium text-foreground/80">
+                            {capabilities.work.name}{" "}
+                            {
+                              resolveModel(
+                                selectedConfig.team.work,
+                                selectedConfig.models?.work?.model,
+                              ).name
+                            }
+                          </span>{" "}
+                          cherche et rédige · {ctx}
+                        </span>
+                      ) : (
+                        <span>
+                          <span className="font-medium text-foreground/80">
+                            {
+                              resolveModel(
+                                selectedConfig.team.research,
+                                selectedConfig.models?.research?.model,
+                              ).name
+                            }
+                          </span>{" "}
+                          cherche,{" "}
+                          <span className="font-medium text-foreground/80">
+                            {
+                              resolveModel(
+                                selectedConfig.team.work,
+                                selectedConfig.models?.work?.model,
+                              ).name
+                            }
+                          </span>{" "}
+                          rédige · {ctx}
+                        </span>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1254,19 +1388,6 @@ function AssistantPanel({
         </div>
 
         <PromptRail messages={messages} scrollRef={listRef} onJump={jumpToMessage} />
-
-        {isDragging && (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-2 z-30 flex items-center justify-center rounded-xl border-2 border-dashed border-primary bg-surface/90"
-          >
-            <div className="flex flex-col items-center gap-2 text-primary">
-              <Paperclip className="size-5" strokeWidth={1.8} />
-              <p className="text-sm font-medium">Déposez vos fichiers ici</p>
-              <p className="text-xs opacity-75">PDF, images, CSV, DOCX…</p>
-            </div>
-          </div>
-        )}
       </div>
 
       <div
@@ -1281,33 +1402,29 @@ function AssistantPanel({
         }
       >
         <div className="rounded-xl border border-border bg-background transition-colors focus-within:border-primary/50">
+          {editingId && (
+            <div className="flex items-center justify-between gap-2 rounded-t-xl border-b border-border/60 bg-surface/50 px-3 py-1.5 text-xs">
+              <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+                <Pencil className="size-3.5 shrink-0" />
+                <span className="truncate">Modification du message</span>
+              </span>
+              <button
+                type="button"
+                onClick={cancelEdit}
+                className="shrink-0 rounded-md px-1.5 py-0.5 font-medium text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground"
+              >
+                Annuler
+              </button>
+            </div>
+          )}
           {attachments.length > 0 && (
             <div className="rounded-t-xl border-b border-border/60 p-2">
-              {queuedFileWarnings.length > 0 && (
-                <div
-                  role="status"
-                  className="mb-2 rounded-lg border border-warning/20 bg-warning/5 px-3 py-2 text-xs leading-relaxed text-muted-foreground"
-                >
-                  <p>
-                    Ces fichiers restent ici et ne seront pas envoyés : seul le texte brut est
-                    analysé (8 fichiers et 40 000 caractères maximum).
-                  </p>
-                  <ul className="mt-1 list-inside list-disc">
-                    {queuedFileWarnings.slice(0, 3).map((warning) => (
-                      <li key={warning} className="truncate">
-                        {warning}
-                      </li>
-                    ))}
-                    {queuedFileWarnings.length > 3 && (
-                      <li>et {queuedFileWarnings.length - 3} autre(s) fichier(s) en attente</li>
-                    )}
-                  </ul>
-                </div>
-              )}
               <AttachmentPillRow
                 attachments={attachments}
                 variant="input"
                 align="start"
+                errors={attachmentErrors}
+                onOpen={(i) => openViewer(attachments, i)}
                 onRemove={
                   preparingSend
                     ? undefined
@@ -1322,10 +1439,8 @@ function AssistantPanel({
                           delete next[id];
                           return next;
                         });
-                        setAttachments((current) =>
-                          current.filter((item) => item.id !== id),
-                        );
-                    }
+                        setAttachments((current) => current.filter((item) => item.id !== id));
+                      }
                 }
               />
             </div>
@@ -1342,7 +1457,7 @@ function AssistantPanel({
                 void send();
               }
             }}
-            placeholder="Écrivez votre demande…"
+            placeholder={editingId ? "Modifiez votre demande…" : "Écrivez votre demande…"}
             className="block w-full resize-none overflow-y-auto bg-transparent px-3 pt-3 text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
             style={{ minHeight: TEXTAREA_MIN_PX, maxHeight: TEXTAREA_MAX_PX }}
           />
@@ -1353,33 +1468,75 @@ function AssistantPanel({
               onPickImage={() => imageInput.current?.click()}
               onPickContext={addContext}
             />
-            <VoiceInputButton disabled={isStreaming} />
-            {isStreaming && (
-              <button
-                type="button"
-                onClick={() => stream.abort()}
-                className="ml-auto h-8 rounded-lg border border-border bg-background px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-              >
-                Arrêter
-              </button>
-            )}
-            <button
-              onClick={() => void send()}
-              aria-label="Envoyer"
-              className={cn(
-                "grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40",
-                !isStreaming && "ml-auto",
-              )}
-              disabled={(!input.trim() && attachments.length === 0) || isStreaming || preparingSend}
-            >
-              {preparingSend ? (
-                <Loader2 className="size-4 animate-spin" strokeWidth={1.6} />
+            <div className="ml-auto flex items-center gap-1">
+              <VoiceInputButton
+                disabled={isStreaming}
+                className="rounded-lg border-transparent bg-transparent hover:bg-secondary/60"
+              />
+              {isStreaming ? (
+                <button
+                  type="button"
+                  onClick={() => stream.abort()}
+                  aria-label="Arrêter la réponse"
+                  title=""
+                  className="grid size-8 place-items-center rounded-lg bg-foreground text-background transition-opacity hover:opacity-85"
+                >
+                  <span className="size-2.5 rounded-[2px] bg-current" />
+                </button>
+              ) : input.trim() || attachments.length > 0 || preparingSend ? (
+                <button
+                  type="button"
+                  onClick={() => void send()}
+                  aria-label="Envoyer"
+                  disabled={preparingSend}
+                  className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm transition-[opacity,transform] hover:opacity-90 active:scale-95 disabled:opacity-60"
+                >
+                  {preparingSend ? (
+                    <Loader2 className="size-4 animate-spin" strokeWidth={2} />
+                  ) : (
+                    <ArrowUp className="size-4" strokeWidth={2.4} />
+                  )}
+                </button>
               ) : (
-                <Send className="size-4" strokeWidth={1.6} />
+                <button
+                  type="button"
+                  onClick={() =>
+                    toast.info("Mode vocal : bientôt disponible", {
+                      description: "Vous pourrez parler à l'assistant et l'entendre répondre.",
+                    })
+                  }
+                  aria-label="Mode vocal"
+                  className="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground"
+                >
+                  <AudioLinesIcon className="size-4" />
+                </button>
               )}
-            </button>
+            </div>
           </div>
         </div>
+        <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2 px-0.5">
+          <button
+            type="button"
+            onClick={addContext}
+            disabled={attachments.some((a) => a.kind === "context" && a.name === ctx)}
+            aria-label={`Joindre le contexte de la page ${ctx}`}
+            className="inline-flex min-w-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground disabled:text-foreground disabled:hover:bg-transparent"
+          >
+            <FileText className="size-3.5 shrink-0" />
+            <span className="truncate">{ctx}</span>
+            {attachments.some((a) => a.kind === "context" && a.name === ctx) ? (
+              <Check className="size-3.5 shrink-0 text-primary" />
+            ) : (
+              <Plus className="size-3 shrink-0" />
+            )}
+          </button>
+          <ModelMenu config={selectedConfig} onChange={updateSelection} />
+        </div>
+        {fileLimitNotice && (
+          <p role="alert" className="mt-2 px-1 text-xs text-destructive">
+            {fileLimitNotice}
+          </p>
+        )}
         <input
           ref={imageInput}
           type="file"
@@ -1403,13 +1560,6 @@ function AssistantPanel({
         />
       </div>
 
-      <EditPromptSheet
-        open={!!editingPrompt}
-        initialText={editingPrompt?.text ?? ""}
-        onOpenChange={(open) => !open && setEditingPrompt(null)}
-        onSubmit={handleSaveEditedPrompt}
-      />
-
       <HistoryPanel
         open={historyOpen}
         onOpenChange={setHistoryOpen}
@@ -1430,6 +1580,52 @@ function AssistantPanel({
       />
 
       <ShortcutsHelp open={helpOpen} onOpenChange={setHelpOpen} />
+
+      {viewer && (
+        <FileViewer
+          files={viewer.files}
+          index={viewer.index}
+          onIndexChange={(index) => setViewer((v) => (v ? { ...v, index } : v))}
+          onClose={() => setViewer(null)}
+          resolve={resolveViewerFile}
+          store={annotationStore.current}
+          edits={editedFiles.current}
+          canReplace={(id) => attachments.some((a) => a.id === id)}
+          onSave={(original, out, replaceIt) => {
+            if (!replaceIt) {
+              addFiles([out]);
+              return;
+            }
+            // Remplace le fichier en attente par sa version modifiée.
+            attachedFiles.current.set(original.id, out);
+            editedFiles.current.delete(original.id);
+            const isImage = out.type.startsWith("image/");
+            setAttachments((current) =>
+              current.map((a) => {
+                if (a.id !== original.id) return a;
+                if (a.url?.startsWith("blob:")) URL.revokeObjectURL(a.url);
+                return {
+                  ...a,
+                  name: out.name,
+                  size: out.size,
+                  kind: isImage ? "image" : "document",
+                  url: isImage ? URL.createObjectURL(out) : undefined,
+                };
+              }),
+            );
+            setViewer((v) =>
+              v
+                ? {
+                    ...v,
+                    files: v.files.map((f) =>
+                      f.id === original.id ? { ...f, name: out.name, size: out.size } : f,
+                    ),
+                  }
+                : v,
+            );
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -1567,6 +1763,23 @@ function AddMenu({
         })}
       </div>
     </div>
+  );
+}
+
+/** Ondes sonores : mode vocal. */
+function AudioLinesIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      className={className}
+      aria-hidden
+    >
+      <path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3" />
+    </svg>
   );
 }
 

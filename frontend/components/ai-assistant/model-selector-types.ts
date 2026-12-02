@@ -139,9 +139,19 @@ export interface UserApiKeyConfig {
   apiKey: string;
 }
 
+/** Modèle et effort choisis pour une IA (voir ai-models.ts). */
+export interface RoleModelChoice {
+  model?: string;
+  effort?: string;
+}
+
 export interface ModelConfig {
   type: SelectionType;
   team: TeamConfig;
+  /** Une seule IA fait la recherche et le travail (team.research = team.work). */
+  single?: boolean;
+  /** Modèle et effort choisis pour chaque rôle. */
+  models?: Partial<Record<AiRole, RoleModelChoice>>;
 
   userApiKeyConfig?: UserApiKeyConfig;
 }
@@ -238,8 +248,7 @@ export function saveApiKeys(keys: StoredApiKey[]): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(API_KEYS_STORAGE_KEY, JSON.stringify(keys));
-  } catch {
-  }
+  } catch {}
 }
 
 export function isModelConfig(value: unknown): value is ModelConfig {

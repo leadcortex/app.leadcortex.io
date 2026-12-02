@@ -43,7 +43,9 @@ export function OnboardingHintBubble({
       aria-live="polite"
       className={cn(
         "pointer-events-auto absolute z-40 w-[230px] rounded-xl border border-primary/30 bg-popover p-2.5 shadow-xl animate-in fade-in-0 duration-200",
-        placement === "top" ? "slide-in-from-bottom-2 bottom-full mb-2" : "slide-in-from-top-2 top-full mt-2",
+        placement === "top"
+          ? "slide-in-from-bottom-2 bottom-full mb-2"
+          : "slide-in-from-top-2 top-full mt-2",
         className,
       )}
     >

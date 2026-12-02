@@ -35,9 +35,7 @@ export function ThinkingPanel() {
                   aria-pressed={active}
                   className={cn(
                     "rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    active
-                      ? "border-primary bg-primary/5"
-                      : "border-border hover:bg-surface/50",
+                    active ? "border-primary bg-primary/5" : "border-border hover:bg-surface/50",
                   )}
                 >
                   <p className="text-sm font-medium">{opt.label}</p>

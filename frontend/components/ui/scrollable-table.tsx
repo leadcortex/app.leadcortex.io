@@ -10,6 +10,7 @@ export type ScrollableTableProps = {
   headers: string[];
   rows: string[][];
   align?: TableAlign[];
+  /** Ignoré : le tableau ne défile plus en hauteur (la conversation défile). */
   maxHeight?: number;
   className?: string;
   caption?: string;
@@ -30,7 +31,6 @@ export function ScrollableTable({
   headers,
   rows,
   align = [],
-  maxHeight = 280,
   className,
   caption,
 }: ScrollableTableProps) {
@@ -44,14 +44,17 @@ export function ScrollableTable({
         </div>
       )}
       <div
-        className="scrollbar-compact min-h-0 overflow-auto overscroll-contain"
-        style={{ maxHeight: `min(${maxHeight}px, 55vh)` }}
+        // Défilement horizontal seulement : en vertical, c'est la conversation qui défile.
+        className="scroll-x-bar min-h-0 overflow-x-auto overflow-y-hidden overscroll-x-contain"
       >
-        <table className="w-full border-collapse text-[11.5px]">
+        <table className="w-max min-w-full border-collapse text-[11.5px]">
           <thead className="sticky top-0 z-10">
             <tr>
               {headers.map((h, i) => (
-                <th key={i} className={cn("px-3 py-2 text-[10.5px]", alignClass(align[i]))}>
+                <th
+                  key={i}
+                  className={cn("whitespace-nowrap px-3 py-2 text-[10.5px]", alignClass(align[i]))}
+                >
                   {h}
                 </th>
               ))}
@@ -64,7 +67,7 @@ export function ScrollableTable({
                   <td
                     key={ci}
                     className={cn(
-                      "px-3 py-1.5 text-foreground/90 align-top",
+                      "whitespace-nowrap px-3 py-1.5 align-top text-foreground/90",
                       alignClass(align[ci]),
                     )}
                   >

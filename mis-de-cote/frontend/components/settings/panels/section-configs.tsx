@@ -88,14 +88,10 @@ export function PeopleSectionConfig() {
   return (
     <div className="space-y-6">
       <PanelGroup label="Mise en page">
-        <SettingsCard
-          title="Densité et pagination"
-        >
+        <SettingsCard title="Densité et pagination">
           <div className="space-y-4">
             <div>
-              <p className="mb-1.5 text-xs font-medium text-muted-foreground">
-                Densité
-              </p>
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">Densité</p>
               <SegmentedControl
                 value={prefs.density}
                 onChange={(v) => update({ density: v })}
@@ -107,9 +103,7 @@ export function PeopleSectionConfig() {
             </div>
 
             <div>
-              <p className="mb-1.5 text-xs font-medium text-muted-foreground">
-                Lignes par page
-              </p>
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">Lignes par page</p>
               <SegmentedControl
                 value={String(prefs.pageSize)}
                 onChange={(v) => update({ pageSize: Number(v) })}
@@ -122,9 +116,7 @@ export function PeopleSectionConfig() {
             </div>
 
             <div>
-              <p className="mb-1.5 text-xs font-medium text-muted-foreground">
-                Vue par défaut
-              </p>
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">Vue par défaut</p>
               <SegmentedControl
                 value={prefs.view}
                 onChange={(v) => update({ view: v })}
@@ -190,9 +182,7 @@ export function PeopleSectionConfig() {
       </PanelGroup>
 
       <PanelGroup label="Tri & filtres">
-        <SettingsCard
-          title="Ordre par défaut"
-        >
+        <SettingsCard title="Ordre par défaut">
           <SegmentedControl
             value={prefs.sortBy}
             onChange={(v) => update({ sortBy: v })}
@@ -220,14 +210,10 @@ export function CompaniesSectionConfig() {
   return (
     <div className="space-y-6">
       <PanelGroup label="Mise en page">
-        <SettingsCard
-          title="Densité et pagination"
-        >
+        <SettingsCard title="Densité et pagination">
           <div className="space-y-4">
             <div>
-              <p className="mb-1.5 text-xs font-medium text-muted-foreground">
-                Densité
-              </p>
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">Densité</p>
               <SegmentedControl
                 value={prefs.density}
                 onChange={(v) => update({ density: v })}
@@ -239,9 +225,7 @@ export function CompaniesSectionConfig() {
             </div>
 
             <div>
-              <p className="mb-1.5 text-xs font-medium text-muted-foreground">
-                Lignes par page
-              </p>
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">Lignes par page</p>
               <SegmentedControl
                 value={String(prefs.pageSize)}
                 onChange={(v) => update({ pageSize: Number(v) })}
@@ -254,9 +238,7 @@ export function CompaniesSectionConfig() {
             </div>
 
             <div>
-              <p className="mb-1.5 text-xs font-medium text-muted-foreground">
-                Vue par défaut
-              </p>
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">Vue par défaut</p>
               <SegmentedControl
                 value={prefs.view}
                 onChange={(v) => update({ view: v })}
@@ -323,9 +305,7 @@ export function CompaniesSectionConfig() {
       </PanelGroup>
 
       <PanelGroup label="Filtres">
-        <SettingsCard
-          title="Intention par défaut"
-        >
+        <SettingsCard title="Intention par défaut">
           <SegmentedControl
             value={prefs.intent}
             onChange={(v) => update({ intent: v })}

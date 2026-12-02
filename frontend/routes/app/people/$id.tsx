@@ -1,28 +1,27 @@
 // frontend/routes/app/people/$id.tsx
 
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useDropTarget } from "@/hooks/use-drop-target";
 import { Badge } from "@/components/common/ui-primitives";
 import { useAppStore } from "@/lib/state/store";
 import type { Email } from "@/lib/data/mock-data";
 import {
   AlertCircle,
   ArrowLeft,
-  Briefcase,
   Building2,
   CalendarDays,
   CheckCircle2,
-  ChevronRight,
   CircleDot,
   Clock,
   Copy,
   Edit,
+  Globe,
+  Mic,
   ExternalLink,
   FileText,
-  Gauge,
   Linkedin,
   Mail,
   MapPin,
-  Mic,
   Phone,
   PhoneCall,
   Pencil,
@@ -34,7 +33,6 @@ import {
   Star,
   Tag as TagIcon,
   Trash2,
-  TrendingUp,
   Users,
   X,
 } from "@/components/icons";
@@ -44,7 +42,6 @@ import { DetailViewSkeleton } from "@/components/skeletons";
 import { ActionMenu } from "@/components/common/action-menu";
 import { CompanyLogo } from "@/components/company-logo";
 import { LetterAvatar } from "@/components/ui/letter-avatar";
-import { ProgressCapsule } from "@/components/ui/capsule-progress";
 import { ScoreStepper } from "@/components/ui/score-stepper";
 import { ImageCropperDialog } from "@/components/ui/image-cropper-dialog";
 import { SearchSelect } from "@/components/common/search-select";
@@ -92,6 +89,7 @@ function PeopleDetailPage() {
   const store = useAppStore();
   const {
     leads,
+    companies,
     tasks,
     emails,
     activity,
@@ -104,6 +102,13 @@ function PeopleDetailPage() {
   } = store;
 
   const lead = useMemo(() => leads.find((l) => l.id === id), [leads, id]);
+  const linkedCompany = useMemo(
+    () =>
+      lead
+        ? companies.find((c) => c.name.trim().toLowerCase() === lead.company.trim().toLowerCase())
+        : undefined,
+    [companies, lead],
+  );
 
   const [editOpen, setEditOpen] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
@@ -119,9 +124,7 @@ function PeopleDetailPage() {
   const [logoCropOpen, setLogoCropOpen] = useState(false);
   const [logoCropSrc, setLogoCropSrc] = useState("");
 
-  const [activeTab, setActiveTab] = useState<"overview" | "activity" | "notes" | "emails">(
-    "overview",
-  );
+  const [activeTab, setActiveTab] = useState<"activity" | "emails">("activity");
 
   const ctx = useContextMenu<CtxPayload>({});
 
@@ -163,6 +166,40 @@ function PeopleDetailPage() {
       avatarInputRef.current?.click();
     }
   };
+
+  // Une image glissée sur la fiche devient la photo du prospect (ou le logo, sur l'encart Entreprise).
+  const avatarDrop = useDropTarget({
+    label: "comme photo du prospect",
+    track: false,
+    accept: "image/*,.svg",
+    single: true,
+    onFiles: ([file]) => file && ((file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string" && reader.result) {
+        setAvatarCropSrc(reader.result);
+        setAvatarCropOpen(true);
+      }
+    };
+    reader.readAsDataURL(file);
+  })(file),
+  });
+  const logoDrop = useDropTarget({
+    label: "comme logo de l'entreprise",
+    track: false,
+    accept: "image/*,.svg",
+    single: true,
+    onFiles: ([file]) => file && ((file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string" && reader.result) {
+        setLogoCropSrc(reader.result);
+        setLogoCropOpen(true);
+      }
+    };
+    reader.readAsDataURL(file);
+  })(file),
+  });
 
   const openLogoCropper = () => {
     if (lead?.companyLogoUrl) {
@@ -269,9 +306,13 @@ function PeopleDetailPage() {
   }
 
   const score = lead.score ?? 0;
-  const scoreColor =
-    score >= 9 ? "text-primary" : score >= 8 ? "text-amber-500" : "text-muted-foreground";
-  const scoreTone = score >= 9 ? "success" : score >= 7 ? "primary" : "warning";
+  const toUrl = (v?: string) => (!v ? null : /^https?:\/\//.test(v) ? v : `https://${v}`);
+  const linkedinUrl = toUrl(lead.linkedin);
+  const websiteUrl = toUrl(lead.website);
+  const openCompany = () =>
+    linkedCompany
+      ? navigate({ to: "/app/companies/$id", params: { id: linkedCompany.id } })
+      : navigate({ to: "/app/companies" });
 
   const contextSections: ContextMenuSection[] = ctx.state
     ? (() => {
@@ -342,8 +383,8 @@ function PeopleDetailPage() {
               },
             })),
           });
-        } else if (p.type === "linkedin") {
-          const url = `https://www.linkedin.com/in/${lead.name.toLowerCase().replace(/\s+/g, "-")}`;
+        } else if (p.type === "linkedin" && linkedinUrl) {
+          const url = linkedinUrl;
           sections.push({
             id: "linkedin",
             items: [
@@ -372,10 +413,10 @@ function PeopleDetailPage() {
                 onSelect: () => copyText(lead.company, "Nom"),
               },
               {
-                id: "open-companies",
-                label: "Voir les entreprises",
+                id: "open-company",
+                label: linkedCompany ? "Ouvrir la fiche entreprise" : "Voir les entreprises",
                 icon: Building2,
-                onSelect: () => navigate({ to: "/app/companies" }),
+                onSelect: openCompany,
               },
             ],
           });
@@ -568,82 +609,62 @@ function PeopleDetailPage() {
 
   return (
     <>
-      <div className="sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 py-2 bg-background/90 backdrop-blur-xl border-b border-border mb-4 md:mb-6">
+      <div className="sticky top-0 z-30 -mx-4 mb-6 border-b border-border bg-background/90 px-4 py-2 backdrop-blur-xl md:-mx-8 md:px-8">
         <div className="flex items-center gap-2">
           <Link
             to="/app/people"
-            className="rounded-lg border border-border bg-background p-1.5 hover:bg-surface transition-colors shrink-0"
-            title="Retour"
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+            aria-label="Retour aux prospects"
           >
             <ArrowLeft className="size-4" />
           </Link>
-
-          <div className="hidden md:flex items-center gap-2 min-w-0">
-            <span className="truncate font-medium text-sm">{lead.name}</span>
-            <span className="text-muted-foreground text-xs">·</span>
-            <span className="truncate text-xs text-muted-foreground">{lead.company}</span>
-          </div>
+          <span className="hidden min-w-0 truncate text-sm font-medium md:inline">{lead.name}</span>
 
           <div className="flex-1" />
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button
               onClick={() => setComposeOpen(true)}
               disabled={!lead.email}
-              title={!lead.email ? "Aucun email renseigné" : "Envoyer un email"}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-foreground text-background px-2.5 md:px-3 py-1.5 text-xs font-medium hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
+              title={!lead.email ? "Aucun email renseigné" : undefined}
+              className="inline-flex h-8 items-center gap-2 rounded-lg bg-foreground px-3 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Send className="size-3.5" />
-              <span className="hidden sm:inline">Email</span>
+              <span className="hidden xl:inline">Email</span>
             </button>
             <button
               onClick={() => setCallOpen(true)}
               disabled={!lead.phone}
-              title={!lead.phone ? "Aucun numéro renseigné" : "Appeler"}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 md:px-3 py-1.5 text-xs hover:bg-surface disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              title={!lead.phone ? "Aucun numéro renseigné" : undefined}
+              className="inline-flex h-8 items-center gap-2 rounded-lg border border-border px-3 text-xs transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
             >
               <PhoneCall className="size-3.5" />
-              <span className="hidden sm:inline">Appeler</span>
+              <span className="hidden xl:inline">Appeler</span>
             </button>
             <button
               onClick={() => setScheduleOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 md:px-3 py-1.5 text-xs hover:bg-surface transition-colors"
+              className="inline-flex h-8 items-center gap-2 rounded-lg border border-border px-3 text-xs transition-colors hover:bg-surface"
             >
               <CalendarDays className="size-3.5" />
-              <span className="hidden sm:inline">Planifier</span>
+              <span className="hidden xl:inline">Planifier</span>
             </button>
-
-            <span className="w-px h-5 bg-border mx-1" />
-
-            <div className="hidden md:flex items-center gap-1.5 rounded-lg border border-border bg-background px-2 py-1">
-              <span className={cn("font-mono text-xs font-semibold tabular-nums", scoreColor)}>
-                {lead.score?.toFixed(1) ?? "-"}
-              </span>
-              <span className="text-xs text-muted-foreground">/10</span>
-            </div>
             <button
               onClick={() => {
                 toggleLeadSaved(lead.id);
                 toast.success(lead.saved ? "Retiré des favoris" : "Ajouté aux favoris");
               }}
               className={cn(
-                "rounded-lg border p-1.5 transition-colors",
-                lead.saved
-                  ? "border-primary bg-primary/5 text-primary"
-                  : "border-border bg-background hover:bg-surface",
+                "grid size-8 place-items-center rounded-lg transition-colors hover:bg-surface",
+                lead.saved ? "text-primary" : "text-muted-foreground",
               )}
+              aria-label={lead.saved ? "Retirer des favoris" : "Ajouter aux favoris"}
               title={lead.saved ? "Retirer des favoris" : "Ajouter aux favoris"}
             >
-              <Star className={cn("size-3.5", lead.saved && "fill-primary")} />
+              <Star className={cn("size-4", lead.saved && "fill-primary")} />
             </button>
             <ActionMenu
               items={[
                 { label: "Modifier la fiche", icon: Edit, onSelect: () => setEditOpen(true) },
-                {
-                  label: "Envoyer un email",
-                  icon: Send,
-                  onSelect: () => setComposeOpen(true),
-                },
                 {
                   label: "Copier l'email",
                   icon: Copy,
@@ -671,205 +692,112 @@ function PeopleDetailPage() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-[1400px] pb-10">
-        <section
-          className="section-atelier p-4 md:p-6 mb-4 md:mb-6"
+      <div className="mx-auto w-full max-w-[1100px] pb-10">
+        <header
+          ref={avatarDrop.ref}
+          className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-4 [&>div]:min-w-[min(100%,16rem)] [&>div]:flex-1"
           onContextMenu={ctx.bind({ type: "hero" }).onContextMenu}
         >
-          <div className="flex flex-col sm:flex-row items-start gap-4 md:gap-6">
-            <button
-              type="button"
-              onClick={openAvatarCropper}
-              onContextMenu={ctx.bind({ type: "avatar" }).onContextMenu}
-              aria-label="Changer la photo du prospect"
-              title="Cliquer pour changer · Clic droit pour plus d'options"
-              className="group/avatar relative shrink-0 rounded-full transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          <button
+            type="button"
+            onClick={openAvatarCropper}
+            onContextMenu={ctx.bind({ type: "avatar" }).onContextMenu}
+            aria-label="Changer la photo du prospect"
+            title="Changer la photo"
+            className="group/avatar relative shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            {lead.avatarUrl ? (
+              <img
+                src={lead.avatarUrl}
+                alt={lead.name}
+                draggable={false}
+                className="size-20 rounded-full object-cover"
+              />
+            ) : (
+              <LetterAvatar name={lead.name} size={80} shape="circle" />
+            )}
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -bottom-1 -right-1 grid size-7 place-items-center rounded-full border border-border bg-background opacity-0 transition-opacity group-hover/avatar:opacity-100"
             >
-              {lead.avatarUrl ? (
-                <div
-                  style={{
-                    width: 96,
-                    height: 96,
-                    borderRadius: "9999px",
-                    overflow: "hidden",
-                    boxShadow:
-                      "0 0 0 2px color-mix(in oklab, var(--primary) 20%, transparent), 0 1px 2px rgba(0,0,0,0.05)",
-                  }}
-                >
-                  <img
-                    src={lead.avatarUrl}
-                    alt={lead.name}
-                    draggable={false}
-                    style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }}
-                  />
-                </div>
-              ) : (
-                <LetterAvatar name={lead.name} size={96} shape="circle" />
-              )}
-              <span
-                aria-hidden
-                className="pointer-events-none absolute -bottom-1 -right-1 grid size-7 place-items-center rounded-full border border-border bg-background opacity-0 transition-opacity group-hover/avatar:opacity-100"
-              >
-                <Edit className="size-3.5" />
-              </span>
-            </button>
+              <Edit className="size-3.5" />
+            </span>
+          </button>
 
-            <div className="flex-1 min-w-0">
-              <h1 className="font-display text-2xl md:text-4xl italic break-words">{lead.name}</h1>
-              <p className="text-sm md:text-base text-muted-foreground mt-0.5 md:mt-1">
-                {lead.title}
-              </p>
-              <div className="flex flex-wrap items-center gap-2 md:gap-3 mt-2 md:mt-3 text-xs md:text-sm text-muted-foreground">
-                <span
-                  className="flex items-center gap-1.5 cursor-context-menu"
-                  onContextMenu={ctx.bind({ type: "company" }).onContextMenu}
+          <div className="min-w-0 flex-1">
+            <h1 className="break-words font-display text-3xl italic md:text-4xl">{lead.name}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {lead.title}
+              {" · "}
+              <button
+                type="button"
+                onClick={openCompany}
+                onContextMenu={ctx.bind({ type: "company" }).onContextMenu}
+                className="font-medium text-foreground hover:underline"
+              >
+                {lead.company}
+              </button>
+              {lead.location && lead.location !== "—" && <> · {lead.location}</>}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span
+                className="inline-flex cursor-context-menu"
+                onContextMenu={ctx.bind({ type: "stage" }).onContextMenu}
+                title="Clic droit pour changer l'étape"
+              >
+                <Badge tone={lead.stage === "won" ? "success" : "primary"}>
+                  {stageLabels[lead.stage ?? "new"] ?? lead.stage ?? "Nouveau"}
+                </Badge>
+              </span>
+              {lead.signal && (
+                <button
+                  onClick={() => {
+                    const next = window.prompt(
+                      "Modifier le signal (vide pour supprimer)",
+                      lead.signal ?? "",
+                    );
+                    if (next !== null) updateSignal(next.trim());
+                  }}
+                  onContextMenu={ctx.bind({ type: "signal" }).onContextMenu}
+                  className="inline-flex items-center gap-1 rounded-full bg-warning/14 px-2 py-0.5 text-xs font-medium text-warning transition-colors hover:bg-warning/20"
                 >
-                  {lead.companyLogoUrl ? (
-                    <div
-                      className="shrink-0"
-                      style={{
-                        width: 16,
-                        height: 16,
-                        borderRadius: 4,
-                        overflow: "hidden",
-                        backgroundColor: "var(--background)",
-                      }}
-                    >
-                      <img
-                        src={lead.companyLogoUrl}
-                        alt=""
-                        draggable={false}
-                        style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }}
-                      />
-                    </div>
-                  ) : (
-                    <CompanyLogo name={lead.company} size={16} className="shrink-0" />
-                  )}
-                  {lead.company}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <MapPin className="size-3.5" /> {lead.location}
-                </span>
-                <span className="hidden md:flex items-center gap-1.5">
-                  <Briefcase className="size-3.5" /> {lead.industry}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5 md:gap-2 mt-3">
-                <span
-                  className="inline-flex cursor-context-menu"
-                  onContextMenu={ctx.bind({ type: "stage" }).onContextMenu}
-                  title="Clic droit pour changer l'étape"
-                >
-                  <Badge tone={lead.stage === "won" ? "success" : "primary"}>
-                    {stageLabels[lead.stage ?? "new"] ?? lead.stage ?? "Nouveau"}
-                  </Badge>
-                </span>
-                {lead.signal && (
-                  <button
-                    onClick={() => {
-                      const next = window.prompt(
-                        "Modifier le signal (vide pour supprimer)",
-                        lead.signal ?? "",
-                      );
-                      if (next !== null) updateSignal(next.trim());
-                    }}
-                    onContextMenu={ctx.bind({ type: "signal" }).onContextMenu}
-                    className="inline-flex items-center gap-1 rounded-full bg-warning/14 px-2 py-0.5 text-xs font-medium text-warning hover:bg-warning/20 transition-colors"
-                  >
-                    <Radio className="size-2.5" />
-                    {lead.signal}
-                  </button>
-                )}
-                {lead.email && (
-                  <Badge tone="muted">
-                    <Mail className="size-2.5 md:size-3 mr-1" /> Email vérifié
-                  </Badge>
-                )}
-              </div>
+                  <Radio className="size-3" />
+                  {lead.signal}
+                </button>
+              )}
             </div>
           </div>
-        </section>
+        </header>
 
-        <div className="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-4 md:gap-6 items-start">
-          <div className="space-y-4 md:space-y-5 min-w-0">
-            <section className="section-atelier p-4 md:p-5">
-              <div className="section-atelier__head">
-                <div className="flex items-center gap-2 min-w-0">
-                  <TrendingUp className="size-4 shrink-0 text-muted-foreground" />
-                  <h2 className="section-atelier__title min-w-0 text-sm md:text-base leading-tight">
-                    Score ICP
-                  </h2>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className={cn("text-2xl font-semibold tabular-nums", scoreColor)}>
-                    {lead.score?.toFixed(1) ?? "-"}
-                  </span>
-                  <span className="text-xs md:text-sm text-muted-foreground">/10</span>
-                  <button
-                    onClick={() => setScoreEditOpen(true)}
-                    className="ml-1 rounded-md p-1 text-muted-foreground hover:bg-surface hover:text-foreground transition-colors"
-                    title="Modifier le score"
-                  >
-                    <Pencil className="size-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="mb-4">
-                <ProgressCapsule
-                  value={Math.min(10, score)}
-                  max={10}
-                  size="md"
-                  tone={scoreTone as "success" | "primary" | "warning"}
-                />
-              </div>
-
-              <ul className="space-y-1.5">
-                <li className="list-item-atelier p-2.5">
-                  <BreakdownRow label="Correspondance secteur" ok value={2.0} />
-                </li>
-                <li className="list-item-atelier p-2.5">
-                  <BreakdownRow label="Taille entreprise cible" ok value={2.0} />
-                </li>
-                <li className="list-item-atelier p-2.5">
-                  <BreakdownRow label="Poste décisionnaire" ok value={score > 8 ? 2.5 : 2.0} />
-                </li>
-                <li className="list-item-atelier p-2.5">
-                  <BreakdownRow label="Signal d'achat récent" ok={!!lead.signal} value={1.5} />
-                </li>
-                <li className="list-item-atelier p-2.5">
-                  <BreakdownRow label="Localisation hors zone cible" ok={false} value={-0.3} />
-                </li>
-              </ul>
-            </section>
-
-            <section className="section-atelier p-4 md:p-5">
-              <div className="section-atelier__head">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Sparkles className="size-4 shrink-0 text-primary" />
-                  <h2 className="section-atelier__title min-w-0 text-sm md:text-base leading-tight">
-                    Notes d'approche
-                  </h2>
-                </div>
+        <div className="flex flex-wrap items-start gap-x-12 gap-y-8">
+          <div className="min-w-0 flex-[999_1_34rem] space-y-8">
+            <section className="section-atelier space-y-3 p-4 md:p-6">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="section-atelier__title text-base">Notes</h2>
                 <button
                   onClick={() => setNotesEditOpen(true)}
-                  className="rounded-md p-1 text-muted-foreground hover:bg-surface hover:text-foreground transition-colors shrink-0"
+                  className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+                  aria-label="Modifier les notes"
                   title="Modifier les notes"
                 >
-                  <Pencil className="size-3.5" />
+                  <Pencil className="size-4" />
                 </button>
               </div>
               <div
                 onContextMenu={ctx.bind({ type: "notes" }).onContextMenu}
-                className="text-xs md:text-sm leading-relaxed whitespace-pre-line"
+                className="whitespace-pre-line text-sm leading-relaxed"
               >
                 {lead.notes?.trim() || (
-                  <span className="text-muted-foreground italic">
-                    Aucune note d'approche. Cliquez sur ✏ pour en ajouter.
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setNotesEditOpen(true)}
+                    className="text-left text-muted-foreground hover:text-foreground"
+                  >
+                    Ajouter le contexte, les objections, la prochaine étape…
+                  </button>
                 )}
               </div>
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2 pt-1">
                 <button
                   onClick={() => {
                     const body = `Bonjour ${lead.name.split(" ")[0]},\n\n${
@@ -883,205 +811,192 @@ function PeopleDetailPage() {
                     );
                   }}
                   disabled={!lead.email}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 text-primary px-2.5 py-1 text-xs hover:bg-primary/15 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex h-8 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <Sparkles className="size-3" /> Générer l'email
+                  <Sparkles className="size-3.5 text-primary" /> Générer l'email
                 </button>
                 <button
                   onClick={() => setCallOpen(true)}
                   disabled={!lead.phone}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1 text-xs hover:bg-surface transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex h-8 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <Mic className="size-3" /> Script d'appel
+                  <Mic className="size-3.5" /> Script d'appel
                 </button>
               </div>
             </section>
 
-            <section className="section-atelier overflow-hidden">
-              <div className="border-b border-border px-3 md:px-4 overflow-x-auto scrollbar-hide">
-                <div className="flex gap-3 md:gap-5 min-w-max">
-                  {(["overview", "activity", "notes", "emails"] as const).map((tab) => {
-                    const labels = {
-                      overview: "Aperçu",
-                      activity: "Activité",
-                      notes: "Notes",
-                      emails: "Emails",
-                    };
-                    const counts: Record<string, number | null> = {
-                      overview: null,
-                      activity: leadActivity.length,
-                      notes: lead.notes ? 1 : 0,
-                      emails: leadEmails.length,
-                    };
-                    const active = activeTab === tab;
-                    return (
-                      <button
-                        key={tab}
-                        onClick={() => setActiveTab(tab)}
-                        className={cn(
-                          "relative py-3 text-xs md:text-sm font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1.5",
-                          active
-                            ? "text-foreground"
-                            : "text-muted-foreground hover:text-foreground",
-                        )}
-                      >
-                        {labels[tab]}
-                        {counts[tab] != null && counts[tab]! > 0 && (
-                          <span
-                            className={cn(
-                              "counter-pill counter-pill--sm",
-                              !active && "counter-pill--muted",
-                            )}
-                          >
-                            {counts[tab]}
-                          </span>
-                        )}
-                        {active && (
-                          <span
-                            aria-hidden
-                            className="pointer-events-none absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-primary"
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+            <section>
+              <div role="tablist" className="flex gap-6 border-b border-border">
+                {(["activity", "emails"] as const).map((tab) => {
+                  const label = tab === "activity" ? "Activité" : "Emails";
+                  const count = tab === "activity" ? leadActivity.length : leadEmails.length;
+                  const active = activeTab === tab;
+                  return (
+                    <button
+                      key={tab}
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setActiveTab(tab)}
+                      className={cn(
+                        "relative inline-flex items-center gap-2 py-3 text-sm font-medium transition-colors",
+                        active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {label}
+                      {count > 0 && (
+                        <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                          {count}
+                        </span>
+                      )}
+                      {active && (
+                        <span
+                          aria-hidden
+                          className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-primary"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
-
-              <div className="p-4 md:p-5">
-                {activeTab === "overview" && <OverviewTab lead={lead} />}
-                {activeTab === "activity" && (
-                  <ActivityTab activities={leadActivity} />
-                )}
-                {activeTab === "notes" && (
-                  <NotesTab
-                    notes={lead.notes ?? ""}
-                    onSave={saveNotes}
-                    onEdit={() => setNotesEditOpen(true)}
-                  />
-                )}
+              <div className="pt-2">
+                {activeTab === "activity" && <ActivityTab activities={leadActivity} />}
                 {activeTab === "emails" && (
-                  <EmailsTab
-                    emails={leadEmails}
-                    onCompose={() => setComposeOpen(true)}
-                  />
+                  <EmailsTab emails={leadEmails} onCompose={() => setComposeOpen(true)} />
                 )}
               </div>
             </section>
           </div>
 
-          <aside className="space-y-3 md:space-y-4 lg:sticky lg:top-20 lg:self-start">
-            <section className="section-atelier p-4">
-              <div className="section-atelier__head">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Building2 className="size-4 shrink-0 text-muted-foreground" />
-                  <h2 className="section-atelier__title truncate text-base">Entreprise</h2>
-                </div>
+          <aside className="space-y-6 min-w-0 flex-[1_1_18rem] self-start @container lg:sticky lg:top-20">
+            <AsideBlock
+              title="Score"
+              action={
+                <button
+                  onClick={() => setScoreEditOpen(true)}
+                  className="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+                  aria-label="Modifier le score"
+                  title="Modifier le score"
+                >
+                  <Pencil className="size-4" />
+                </button>
+              }
+            >
+              <p className="text-sm text-muted-foreground">
+                <span className="text-2xl font-semibold tabular-nums text-foreground">
+                  {lead.score != null ? lead.score.toFixed(1) : "-"}
+                </span>{" "}
+                / 10
+              </p>
+              <div className="h-1 overflow-hidden rounded-full bg-secondary">
+                <div
+                  className="h-full rounded-full bg-primary"
+                  style={{ width: `${Math.min(100, score * 10)}%` }}
+                />
               </div>
-              <div className="flex items-center gap-2.5">
+            </AsideBlock>
+
+            <AsideBlock title="Coordonnées">
+              <ul className="space-y-2 text-sm">
+                {lead.email && (
+                  <li
+                    onContextMenu={ctx.bind({ type: "email" }).onContextMenu}
+                    className="group flex items-center gap-2"
+                  >
+                    <Mail className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 flex-1 truncate">{lead.email}</span>
+                    <button
+                      onClick={() => copyText(lead.email!, "Email")}
+                      className="grid size-7 place-items-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-surface group-hover:opacity-100 focus-visible:opacity-100"
+                      aria-label="Copier l'email"
+                      title="Copier l'email"
+                    >
+                      <Copy className="size-3.5" />
+                    </button>
+                  </li>
+                )}
+                {lead.phone && (
+                  <li
+                    onContextMenu={ctx.bind({ type: "phone" }).onContextMenu}
+                    className="flex items-center gap-2"
+                  >
+                    <Phone className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="truncate tabular-nums">{lead.phone}</span>
+                  </li>
+                )}
+                {linkedinUrl && (
+                  <li onContextMenu={ctx.bind({ type: "linkedin" }).onContextMenu}>
+                    <a
+                      href={linkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 hover:underline"
+                    >
+                      <Linkedin className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="truncate">LinkedIn</span>
+                      <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
+                    </a>
+                  </li>
+                )}
+                {websiteUrl && (
+                  <li>
+                    <a
+                      href={websiteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 hover:underline"
+                    >
+                      <Globe className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="truncate">{lead.website}</span>
+                    </a>
+                  </li>
+                )}
+                {!lead.email && !lead.phone && !linkedinUrl && !websiteUrl && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => setEditOpen(true)}
+                      className="text-xs text-primary hover:underline"
+                    >
+                      Ajouter des coordonnées
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </AsideBlock>
+
+            <AsideBlock title="Entreprise">
+              <div ref={logoDrop.ref} className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={openLogoCropper}
                   onContextMenu={ctx.bind({ type: "logo" }).onContextMenu}
                   aria-label="Changer le logo de l'entreprise"
-                  title="Cliquer pour changer · Clic droit pour plus d'options"
-                  className="group/logo relative shrink-0 rounded-lg transition-transform active:scale-95"
+                  title="Changer le logo"
+                  className="shrink-0 rounded-lg"
                 >
                   {lead.companyLogoUrl ? (
-                    <div
-                      style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: "0.5rem",
-                        overflow: "hidden",
-                        backgroundColor: "var(--background)",
-                        boxShadow: "0 0 0 1px var(--border)",
-                      }}
-                    >
-                      <img
-                        src={lead.companyLogoUrl}
-                        alt=""
-                        draggable={false}
-                        style={{
-                          display: "block",
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                        }}
-                      />
-                    </div>
+                    <img
+                      src={lead.companyLogoUrl}
+                      alt=""
+                      draggable={false}
+                      className="size-9 rounded-lg object-cover ring-1 ring-border"
+                    />
                   ) : (
                     <CompanyLogo name={lead.company} size={36} rounded="lg" />
                   )}
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute -bottom-0.5 -right-0.5 grid size-4 place-items-center rounded-full border border-border bg-background shadow-sm opacity-0 transition-opacity group-hover/logo:opacity-100"
-                  >
-                    <Edit className="size-2.5" />
-                  </span>
                 </button>
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium text-sm truncate">{lead.company}</p>
-                  <p className="text-xs text-muted-foreground truncate">{lead.industry}</p>
-                </div>
+                <button type="button" onClick={openCompany} className="min-w-0 flex-1 text-left">
+                  <span className="block truncate text-sm font-medium hover:underline">
+                    {lead.company}
+                  </span>
+                  {lead.industry && lead.industry !== "—" && (
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {lead.industry}
+                    </span>
+                  )}
+                </button>
               </div>
-              <Link
-                to="/app/companies"
-                className="mt-3 inline-flex items-center gap-1 text-[11px] text-primary hover:underline"
-              >
-                Voir la fiche entreprise <ChevronRight className="size-3" />
-              </Link>
-            </section>
-
-            <section className="section-atelier p-4">
-              <div className="section-atelier__head">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Phone className="size-4 shrink-0 text-muted-foreground" />
-                  <h2 className="section-atelier__title truncate text-base">Coordonnées</h2>
-                </div>
-              </div>
-              <div className="space-y-2.5">
-                {lead.email && (
-                  <div
-                    onContextMenu={ctx.bind({ type: "email" }).onContextMenu}
-                    className="flex items-center gap-2 group list-item-atelier p-2 cursor-context-menu"
-                  >
-                    <Mail className="size-3.5 text-muted-foreground shrink-0" />
-                    <span className="text-[11px] font-mono truncate flex-1">{lead.email}</span>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        copyText(lead.email!, "Email");
-                      }}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity rounded p-0.5 hover:bg-surface"
-                      aria-label="Copier l'email"
-                    >
-                      <Copy className="size-3 text-muted-foreground" />
-                    </button>
-                  </div>
-                )}
-                {lead.phone && (
-                  <div
-                    onContextMenu={ctx.bind({ type: "phone" }).onContextMenu}
-                    className="flex items-center gap-2 list-item-atelier p-2 cursor-context-menu"
-                  >
-                    <Phone className="size-3.5 text-muted-foreground shrink-0" />
-                    <span className="text-[11px] font-mono truncate flex-1">{lead.phone}</span>
-                  </div>
-                )}
-                <a
-                  href={`https://www.linkedin.com/in/${lead.name.toLowerCase().replace(/\s+/g, "-")}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onContextMenu={ctx.bind({ type: "linkedin" }).onContextMenu}
-                  className="flex items-center gap-2 text-[11px] text-primary hover:underline list-item-atelier p-2 border-primary/20 cursor-context-menu"
-                >
-                  <Linkedin className="size-3.5 shrink-0" />
-                  <span className="truncate">Profil LinkedIn</span>
-                  <ExternalLink className="size-3 ml-auto shrink-0" />
-                </a>
-              </div>
-            </section>
+            </AsideBlock>
 
             <TagsSection lead={lead} onAdd={addTag} onRemove={removeTag} onContext={ctx.bind} />
 
@@ -1250,78 +1165,6 @@ function PeopleDetailPage() {
   );
 }
 
-function BreakdownRow({ label, ok, value }: { label: string; ok: boolean; value: number }) {
-  return (
-    <div className="flex items-center gap-2">
-      {ok ? (
-        <CheckCircle2 className="size-3.5 text-primary shrink-0" />
-      ) : (
-        <AlertCircle className="size-3.5 text-amber-500 shrink-0" />
-      )}
-      <span className="flex-1 text-muted-foreground truncate text-xs md:text-sm">{label}</span>
-      <span
-        className={cn(
-          "font-mono text-xs shrink-0 tabular-nums",
-          value > 0 ? "text-primary" : "text-amber-600",
-        )}
-      >
-        {value > 0 ? "+" : ""}
-        {value.toFixed(1)}
-      </span>
-    </div>
-  );
-}
-
-function OverviewTab({ lead }: { lead: any }) {
-  return (
-    <div className="grid md:grid-cols-2 gap-3 md:gap-4">
-      <div className="list-item-atelier p-3 md:p-4">
-        <h3 className="text-[13px] font-semibold text-foreground mb-3 inline-flex items-center gap-1.5">
-          <Mail className="size-3 text-primary" /> Coordonnées
-        </h3>
-        <div className="space-y-2">
-          {lead.email && (
-            <div className="flex items-center gap-2 text-xs">
-              <Mail className="size-3.5 text-muted-foreground shrink-0" />
-              <span className="font-mono truncate">{lead.email}</span>
-              <Badge tone="success">Vérifié</Badge>
-            </div>
-          )}
-          {lead.phone && (
-            <div className="flex items-center gap-2 text-xs">
-              <Phone className="size-3.5 text-muted-foreground shrink-0" />
-              <span className="font-mono">{lead.phone}</span>
-            </div>
-          )}
-          {!lead.email && !lead.phone && (
-            <p className="text-xs text-muted-foreground">Aucune coordonnée disponible.</p>
-          )}
-        </div>
-      </div>
-
-      <div className="list-item-atelier p-3 md:p-4">
-        <h3 className="text-[13px] font-semibold text-foreground mb-3 inline-flex items-center gap-1.5">
-          <Building2 className="size-3 text-primary" /> Entreprise
-        </h3>
-        <div className="space-y-1.5 text-xs">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Nom</span>
-            <span className="font-medium truncate ml-2">{lead.company}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Industrie</span>
-            <span className="truncate ml-2">{lead.industry}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Localisation</span>
-            <span className="truncate ml-2">{lead.location}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function ActivityTab({
   activities,
 }: {
@@ -1330,10 +1173,7 @@ function ActivityTab({
   if (activities.length === 0) {
     return (
       <div className="text-center py-6">
-        <p className="text-xs md:text-sm text-muted-foreground">Aucune activité pour ce prospect.</p>
-        <p className="mt-1 text-xs text-muted-foreground/70">
-          Les actions apparaîtront ici automatiquement.
-        </p>
+        <p className="text-sm text-muted-foreground">Aucune activité pour l'instant.</p>
       </div>
     );
   }
@@ -1350,20 +1190,18 @@ function ActivityTab({
   };
 
   return (
-    <ul className="space-y-2">
+    <ul className="divide-y divide-border">
       {activities.map((a) => {
         const Icon = iconFor(a.label);
         return (
-          <li key={a.id} className="list-item-atelier p-3 flex items-start gap-3">
+          <li key={a.id} className="flex items-start gap-3 py-3">
             <div className="size-7 rounded-full bg-primary/10 text-primary grid place-items-center shrink-0 mt-0.5">
               <Icon className="size-3.5" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs md:text-sm font-medium">{a.label}</p>
               <p className="text-xs text-muted-foreground">{a.detail}</p>
-              <p className="text-xs text-muted-foreground/60 mt-0.5">
-                {a.time}
-              </p>
+              <p className="text-xs text-muted-foreground/60 mt-0.5">{a.time}</p>
             </div>
           </li>
         );
@@ -1372,59 +1210,7 @@ function ActivityTab({
   );
 }
 
-function NotesTab({
-  notes,
-  onSave,
-  onEdit,
-}: {
-  notes: string;
-  onSave: (text: string) => void;
-  onEdit: () => void;
-}) {
-  const [draft, setDraft] = useState(notes);
-  useEffect(() => setDraft(notes), [notes]);
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-start gap-2">
-        <textarea
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="Notes d'approche, contexte, objections, prochaines étapes…"
-          rows={8}
-          className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs md:text-sm resize-y focus:outline-none focus:ring-2 focus:ring-primary/20 min-h-[140px]"
-        />
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
-          Sauvegarde auto via le bouton, ou appuyez sur ✏ dans l'en-tête.
-        </p>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onEdit}
-            className="rounded-lg border border-border bg-background px-3 py-1.5 text-[11px] hover:bg-surface transition-colors"
-          >
-            Éditer en plein écran
-          </button>
-          <button
-            onClick={() => onSave(draft)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-1.5 text-[11px] hover:brightness-110 transition-all"
-          >
-            <Save className="size-3" /> Enregistrer
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function EmailsTab({
-  emails,
-  onCompose,
-}: {
-  emails: any[];
-  onCompose: () => void;
-}) {
+function EmailsTab({ emails, onCompose }: { emails: any[]; onCompose: () => void }) {
   return (
     <div className="space-y-3">
       <div className="flex justify-end">
@@ -1437,19 +1223,13 @@ function EmailsTab({
       </div>
 
       {emails.length === 0 ? (
-        <div className="text-center py-8 rounded-lg border border-dashed border-border">
-          <Mail className="mx-auto size-6 text-muted-foreground/40 mb-2" />
-          <p className="text-xs text-muted-foreground">Aucun email échangé pour le moment.</p>
-        </div>
+        <p className="py-6 text-center text-sm text-muted-foreground">Aucun email échangé.</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="divide-y divide-border">
           {emails.map((e) => {
             const isSent = e.status === "sent";
             return (
-              <li
-                key={e.id}
-                className="list-item-atelier p-3 flex items-start gap-3 cursor-pointer"
-              >
+              <li key={e.id} className="flex items-start gap-3 py-3">
                 <div
                   className={cn(
                     "size-8 rounded-full grid place-items-center shrink-0",
@@ -1463,9 +1243,7 @@ function EmailsTab({
                     <p className="text-xs md:text-sm font-medium truncate">{e.subject}</p>
                     <span className="shrink-0 text-xs text-muted-foreground">{e.time}</span>
                   </div>
-                  <p className="text-xs text-muted-foreground truncate">
-                    {e.preview}
-                  </p>
+                  <p className="text-xs text-muted-foreground truncate">{e.preview}</p>
                 </div>
               </li>
             );
@@ -1473,6 +1251,33 @@ function EmailsTab({
         </ul>
       )}
     </div>
+  );
+}
+
+function AsideBlock({
+  title,
+  count,
+  action,
+  children,
+}: {
+  title: string;
+  count?: number;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="space-y-3 border-t border-border pt-6 first:border-t-0 first:pt-0">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-foreground">
+          {title}
+          {count != null && count > 0 && (
+            <span className="ml-2 font-normal tabular-nums text-muted-foreground">{count}</span>
+          )}
+        </h2>
+        {action}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -1515,15 +1320,7 @@ function TagsSection({
     !allTags.some((t) => t.toLowerCase() === query.trim().toLowerCase());
 
   return (
-    <section className="section-atelier p-4">
-      <div className="section-atelier__head">
-        <div className="flex items-center gap-2 min-w-0">
-          <TagIcon className="size-4 shrink-0 text-muted-foreground" />
-          <h2 className="section-atelier__title truncate text-base">Tags</h2>
-        </div>
-        <span className="counter-pill counter-pill--sm">{tags.length}</span>
-      </div>
-
+    <AsideBlock title="Tags">
       <div className="flex flex-wrap gap-1.5">
         {tags.map((t) => (
           <span
@@ -1606,7 +1403,7 @@ function TagsSection({
           </PopoverContent>
         </Popover>
       </div>
-    </section>
+    </AsideBlock>
   );
 }
 
@@ -1628,21 +1425,13 @@ function NextActionsSection({
   const store = useAppStore();
 
   return (
-    <section className="section-atelier p-4">
-      <div className="section-atelier__head">
-        <div className="flex items-center gap-2 min-w-0">
-          <Clock className="size-4 shrink-0 text-muted-foreground" />
-          <h2 className="section-atelier__title truncate text-base">Prochaines actions</h2>
-        </div>
-        <span className="counter-pill counter-pill--sm">{openTasks.length}</span>
-      </div>
-
+    <AsideBlock title="Prochaines actions" count={openTasks.length}>
       {tasks.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border/60 bg-surface/20 p-4 text-center">
-          <p className="text-[11px] text-muted-foreground mb-2">Aucune action planifiée.</p>
+        <div>
+          <p className="mb-2 text-xs text-muted-foreground">Aucune action planifiée.</p>
           <TaskFormDialog
             trigger={
-              <button className="inline-flex items-center gap-1.5 text-[11px] text-primary hover:underline">
+              <button className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
                 <Plus className="size-3" /> Créer une tâche
               </button>
             }
@@ -1660,7 +1449,7 @@ function NextActionsSection({
               <div
                 key={t.id}
                 onContextMenu={onContext({ type: "task", taskId: t.id }).onContextMenu}
-                className="list-item-atelier p-2.5 flex items-start gap-2 cursor-context-menu"
+                className="group flex items-start gap-2 rounded-lg py-1 cursor-context-menu"
               >
                 <button
                   onClick={() => onToggle(t.id)}
@@ -1686,16 +1475,14 @@ function NextActionsSection({
             ))}
 
             {openTasks.length === 0 && (
-              <p className="text-[11px] text-muted-foreground italic">
-                Toutes les actions sont terminées.
-              </p>
+              <p className="text-xs text-muted-foreground">Toutes les actions sont terminées.</p>
             )}
           </div>
 
-          <div className="mt-3 border-t border-border/60 pt-3">
+          <div className="mt-2">
             <TaskFormDialog
               trigger={
-                <button className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-background py-1.5 text-[11px] text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors">
+                <button className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
                   <Plus className="size-3" /> Ajouter une action
                 </button>
               }
@@ -1708,7 +1495,7 @@ function NextActionsSection({
           </div>
         </>
       )}
-    </section>
+    </AsideBlock>
   );
 }
 
@@ -1754,9 +1541,7 @@ function ComposeEmailDialog({
 
         <div className="space-y-3">
           <div>
-            <label className="text-[13px] font-medium text-foreground">
-              Objet
-            </label>
+            <label className="text-[13px] font-medium text-foreground">Objet</label>
             <input
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
@@ -1766,9 +1551,7 @@ function ComposeEmailDialog({
           </div>
 
           <div>
-            <label className="text-[13px] font-medium text-foreground">
-              Message
-            </label>
+            <label className="text-[13px] font-medium text-foreground">Message</label>
             <textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}

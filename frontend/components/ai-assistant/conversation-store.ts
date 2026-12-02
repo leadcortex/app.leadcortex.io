@@ -44,8 +44,7 @@ function writeAll(list: Conversation[]): void {
   try {
     const sorted = [...list].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_CONVERSATIONS);
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sorted));
-  } catch {
-  }
+  } catch {}
 }
 
 export function saveConversation(conv: Conversation): void {
@@ -67,8 +66,7 @@ export function clearAllConversations(): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(STORAGE_KEY);
-  } catch {
-  }
+  } catch {}
 }
 
 export function createConversationId(): string {

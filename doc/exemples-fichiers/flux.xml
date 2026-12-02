@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prospects>
+  <prospect score="92">
+    <nom>Claire Martin</nom>
+    <entreprise>Novacorp</entreprise>
+  </prospect>
+  <prospect score="87">
+    <nom>Hugo Bernard</nom>
+    <entreprise>Helios Labs</entreprise>
+  </prospect>
+</prospects>

@@ -31,14 +31,14 @@ describe("préférences des sections", () => {
   it("ajoute à la fin les sections absentes, retire doublons et modules en pause", () => {
     expect(
       sanitizeSectionsPrefs({ order: ["engagement", "engagement", "agenda"], hidden: ["deals"] }),
-    ).toEqual({ order: ["engagement", "prospects"], hidden: [] });
+    ).toEqual({ order: ["engagement", "prospects", "companies"], hidden: [] });
   });
 
   it("masque et déplace une section sans sortir des bornes", () => {
     const p = DEFAULT_SECTIONS_PREFS;
     expect(toggleSection(p, "engagement").hidden).toEqual(["engagement"]);
     expect(toggleSection(toggleSection(p, "engagement"), "engagement").hidden).toEqual([]);
-    expect(moveSection(p, "engagement", -1).order[0]).toBe("engagement");
+    expect(moveSection(p, "companies", -1).order[0]).toBe("companies");
     expect(moveSection(p, "prospects", -1)).toEqual(p);
     expect(moveSection(p, "engagement", 1)).toEqual(p);
   });

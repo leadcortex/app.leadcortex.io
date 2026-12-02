@@ -11,13 +11,14 @@ export type ExportMeta = {
 };
 
 export function filenameFor(title: string, format: ExportFormat): string {
-  const safe = title
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-zA-Z0-9 _-]+/g, "")
-    .trim()
-    .replace(/\s+/g, "-")
-    .slice(0, 48) || "conversation";
+  const safe =
+    title
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-zA-Z0-9 _-]+/g, "")
+      .trim()
+      .replace(/\s+/g, "-")
+      .slice(0, 48) || "conversation";
   const ext = format === "json" ? "json" : "md";
   const date = new Date().toISOString().slice(0, 10);
   return `leadcortex-${safe}-${date}.${ext}`;
@@ -37,7 +38,9 @@ export function toMarkdown(messages: AssistantMessage[], meta: ExportMeta): stri
   const lines: string[] = [];
   lines.push(`# ${meta.title}`);
   lines.push("");
-  lines.push(`> Exporté le ${fmtTs(meta.exportedAt)} · ${messages.length} message${messages.length > 1 ? "s" : ""}`);
+  lines.push(
+    `> Exporté le ${fmtTs(meta.exportedAt)} · ${messages.length} message${messages.length > 1 ? "s" : ""}`,
+  );
   lines.push("");
 
   for (const m of messages) {
@@ -110,8 +113,7 @@ export async function copyToClipboard(text: string): Promise<boolean> {
       await navigator.clipboard.writeText(text);
       return true;
     }
-  } catch {
-  }
+  } catch {}
   try {
     const ta = document.createElement("textarea");
     ta.value = text;

@@ -1,5 +1,6 @@
 // frontend/lib/ai/assistant-transport.ts
 
+import { asksForCode } from "@/lib/ai/needs-reasoning";
 import {
   generateReply,
   type AssistantAttachment,
@@ -10,6 +11,7 @@ import {
 export type Usage = { tokensIn: number; tokensOut: number; cents: number };
 
 export type StreamChunk =
+  | { type: "reasoning-delta"; delta: string }
   | { type: "text-delta"; delta: string }
   | { type: "done"; usage?: Usage }
   | { type: "error"; message: string; retryable?: boolean };
@@ -21,6 +23,8 @@ export type SendRequest = {
   fileContents: AssistantFileContent[];
   knowledgeContext: string;
   history: AssistantMessage[];
+  /** Mode raisonnement : le modèle réfléchit avant de répondre. */
+  reasoning?: boolean;
   signal: AbortSignal;
 };
 
@@ -46,9 +50,47 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+function mockReasoning(prompt: string, context: string, files: number) {
+  const subject = prompt.replace(/\s+/g, " ").trim().slice(0, 60);
+  return [
+    `La demande porte sur « ${subject}${prompt.length > 60 ? "…" : ""} », depuis la page ${context}.`,
+    files > 0
+      ? `Je lis d'abord les ${files} fichier${files > 1 ? "s" : ""} joint${files > 1 ? "s" : ""} pour en tirer les éléments utiles.`
+      : "Aucun fichier joint : je m'appuie sur les données de la page et l'historique.",
+    "Je liste les options possibles, puis je garde celle qui répond le plus directement.",
+    ...(asksForCode(prompt)
+      ? [
+          "",
+          "Esquisse avant d'écrire la version finale :",
+          "",
+          "```typescript",
+          "// Idée : partir des signaux récents, puis trier par score",
+          "const chauds = leads",
+          "  .filter((l) => l.signalAgeDays <= 7)",
+          "  .sort((a, b) => b.score - a.score);",
+          "```",
+          "",
+          "Le tri suffit ; inutile d'ajouter une pondération à ce stade.",
+        ]
+      : []),
+    "Je vérifie que la réponse reste courte et donne une action concrète.",
+  ].join("\n");
+}
+
 export class MockTransport implements AssistantTransport {
   async *send(req: SendRequest): AsyncIterable<StreamChunk> {
     await sleep(420, req.signal);
+
+    if (req.reasoning) {
+      // Simulation : des étapes de réflexion arrivent mot à mot avant la réponse.
+      const thoughts = mockReasoning(req.prompt, req.context, req.attachments.length);
+      for (const word of thoughts.split(/(?<= )/)) {
+        if (req.signal.aborted) return;
+        yield { type: "reasoning-delta", delta: word };
+        await sleep(28, req.signal);
+      }
+      await sleep(250, req.signal);
+    }
 
     const fullText = generateReply(
       req.prompt,

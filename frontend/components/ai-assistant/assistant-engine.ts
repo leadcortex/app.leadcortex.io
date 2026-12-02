@@ -16,6 +16,21 @@ export type AssistantFileContent = {
   mimeType?: string;
 };
 
+/** Une version d'un prompt réécrit, avec les réponses qui l'ont suivie. */
+export type PromptVersion = {
+  text: string;
+  attachments?: AssistantAttachment[];
+  tail: AssistantMessage[];
+};
+
+/** Réflexion du modèle avant sa réponse (mode raisonnement). */
+export type AssistantReasoning = { text: string; durationMs: number };
+
+/** Action effectuée par l'assistant pendant la réponse (recherche, lecture…). */
+export type AssistantStep = { label: string; detail?: string };
+
+export type AssistantSource = { title: string; url: string };
+
 export type AssistantMessage = {
   id: string;
   role: "user" | "agent";
@@ -24,6 +39,14 @@ export type AssistantMessage = {
   attachments?: AssistantAttachment[];
   pending?: boolean;
   edited?: boolean;
+  /** Prompts réécrits : toutes les versions, navigables avec ‹ 2/2 ›. */
+  versions?: PromptVersion[];
+  versionIndex?: number;
+  reasoning?: AssistantReasoning;
+  steps?: AssistantStep[];
+  sources?: AssistantSource[];
+  /** Questions de relance proposées sous la réponse. */
+  suggestions?: string[];
 };
 
 export const PAGE_LABELS: Record<string, string> = {
@@ -124,15 +147,13 @@ export function getGreeting(name: string = "Utilisateur", date: Date = new Date(
     return {
       slot: "evening",
       salutation: `Bonsoir ${name}`,
-      pitch:
-        "Je peux faire le point sur la journée et lister les comptes à relancer demain.",
+      pitch: "Je peux faire le point sur la journée et lister les comptes à relancer demain.",
     };
   }
   return {
     slot: "night",
     salutation: `Bonsoir ${name}`,
-    pitch:
-      "Je peux préparer vos listes et vos messages pour demain matin.",
+    pitch: "Je peux préparer vos listes et vos messages pour demain matin.",
   };
 }
 
@@ -331,8 +352,7 @@ export function persistFeedback(entry: FeedbackEntry): void {
     all.push(entry);
     const trimmed = all.slice(-500);
     window.localStorage.setItem(FEEDBACK_KEY, JSON.stringify(trimmed));
-  } catch {
-  }
+  } catch {}
 }
 
 export function getFeedbackValue(hash: string): FeedbackValue {

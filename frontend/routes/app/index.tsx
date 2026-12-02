@@ -1,31 +1,27 @@
 // frontend/routes/app/index.tsx
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import { useMemo, useState, type ReactNode } from "react";
 import { Settings } from "@/components/icons";
 
 import { PageHeader } from "@/components/common/ui-primitives";
-import { KnownPeopleExplorer } from "@/components/discovery/known-people";
 import { EmptyDashboard } from "@/components/onboarding/empty-dashboard";
 import { WelcomeSkeleton } from "@/components/skeletons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ChannelChart } from "@/components/dashboard/channel-chart";
+import {
+  FunnelCard,
+  PrioritiesCard,
+  ScoreCard,
+  SignalsCard,
+} from "@/components/dashboard/prospects-cards";
+import { AccountsCard } from "@/components/dashboard/accounts-card";
 import { DashboardHero } from "@/components/dashboard/dashboard-hero";
 import { SectionsCustomizer } from "@/components/dashboard/sections-customizer";
-import {
-  ChannelChart,
-  FunnelChart,
-  PipelineDonut,
-  ScoreHistogram,
-  TrendChart,
-  WorkflowRunsChart,
-  type Range,
-} from "@/components/dashboard/dashboard-charts";
-import {
-  InsightsWidget,
-  PrioritiesWidget,
-  SignalsWidget,
-} from "@/components/dashboard/dashboard-widgets";
+import { TrendChart, type Range } from "@/components/dashboard/dashboard-charts";
+import { InsightsCard } from "@/components/dashboard/agenda-cards";
+import { PipelineCard } from "@/components/dashboard/opportunity-cards";
+import type { Company } from "@/lib/data/mock-data";
 import { useAppStore } from "@/lib/state/store";
 import { getOnboardingSnapshot } from "@/lib/onboarding";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -39,11 +35,6 @@ import {
   workflowHealth,
 } from "@/lib/analytics/dashboard-insights";
 import { getHotSignals, getTopPriorityLeads } from "@/lib/analytics/dashboard-metrics-people";
-import {
-  readPeoplePreferences,
-  syncAutoHideKnownPeople,
-  writePeoplePreferences,
-} from "@/lib/people/preferences";
 import { getGreeting } from "@/lib/dashboard/greeting";
 import { buildSections } from "@/lib/dashboard/layout";
 import { DASH_SECTIONS, useSectionsPrefs, type DashSectionId } from "@/lib/dashboard/sections";
@@ -99,6 +90,7 @@ type DashData = {
   insights: ReturnType<typeof buildInsights>;
   priorities: ReturnType<typeof getTopPriorityLeads>;
   signals: ReturnType<typeof getHotSignals>;
+  companies: Company[];
   toggleTask: (id: string) => void;
 };
 
@@ -120,7 +112,7 @@ const WIDGETS: WidgetDef[] = [
     size: 5,
     section: "prospects",
     visible: (d) => d.scores.buckets.some((b) => b.value > 0),
-    render: (d) => <ScoreHistogram buckets={d.scores.buckets} unscored={d.scores.unscored} />,
+    render: (d) => <ScoreCard buckets={d.scores.buckets} unscored={d.scores.unscored} />,
   },
   {
     id: "priorities",
@@ -128,15 +120,7 @@ const WIDGETS: WidgetDef[] = [
     size: 7,
     section: "prospects",
     visible: () => true,
-    render: (d) => <PrioritiesWidget leads={d.priorities} />,
-  },
-  {
-    id: "signals",
-    label: "Signaux chauds",
-    size: 5,
-    section: "prospects",
-    visible: (d) => d.signals.length > 0,
-    render: (d) => <SignalsWidget groups={d.signals} />,
+    render: (d) => <PrioritiesCard leads={d.priorities} />,
   },
   {
     id: "funnel",
@@ -144,7 +128,23 @@ const WIDGETS: WidgetDef[] = [
     size: 7,
     section: "prospects",
     visible: (d) => d.funnel[0]?.count > 0,
-    render: (d) => <FunnelChart steps={d.funnel} />,
+    render: (d) => <FunnelCard steps={d.funnel} />,
+  },
+  {
+    id: "signals",
+    label: "Signaux chauds",
+    size: 5,
+    section: "prospects",
+    visible: (d) => d.signals.length > 0,
+    render: (d) => <SignalsCard groups={d.signals} />,
+  },
+  {
+    id: "accounts",
+    label: "Comptes à suivre",
+    size: 7,
+    section: "companies",
+    visible: (d) => d.companies.length > 0,
+    render: (d) => <AccountsCard companies={d.companies} />,
   },
   {
     id: "trend",
@@ -168,21 +168,7 @@ const WIDGETS: WidgetDef[] = [
     size: 5,
     section: "deals",
     visible: (d) => d.stages.length > 0,
-    render: (d) => <PipelineDonut stages={d.stages} />,
-  },
-  {
-    id: "workflows",
-    label: "Exécutions des automatisations",
-    size: 7,
-    section: "workflows",
-    visible: (d) => d.health.total > 0,
-    render: (d) => (
-      <WorkflowRunsChart
-        series={d.health.series}
-        successRate={d.health.successRate}
-        total={d.health.total}
-      />
-    ),
+    render: (d) => <PipelineCard stages={d.stages} />,
   },
   {
     id: "insights",
@@ -190,9 +176,15 @@ const WIDGETS: WidgetDef[] = [
     size: 5,
     section: "engagement",
     visible: (d) => d.insights.length > 0,
-    render: (d) => <InsightsWidget insights={d.insights} />,
+    render: (d) => <InsightsCard insights={d.insights} />,
   },
 ];
+
+const SECTION_ILLUSTRATIONS: Partial<Record<DashSectionId, string>> = {
+  companies: "/images/dashboard/illustration-entreprises.svg",
+  // Provisoire : l'illustration des clés API, en attendant celle des workflows.
+  workflows: "/images/app/api-keys.svg",
+};
 
 const SPAN_CLASS: Record<number, string> = {
   5: "@4xl:col-span-5",
@@ -232,39 +224,51 @@ function packRows(items: WidgetDef[]): PlacedWidget[] {
 }
 
 function DashboardSectionBlock({
+  id,
   label,
   widgets,
   data,
-  extra,
 }: {
+  id: DashSectionId;
   label: string;
   widgets: WidgetDef[];
   data: DashData;
-  extra: ReactNode;
 }) {
-  const alone = widgets.length === 1 && !extra;
-  const placed: PlacedWidget[] = alone ? [{ widget: widgets[0]!, span: 7 }] : packRows(widgets);
+  const alone = widgets.length === 1;
+  const illustration = SECTION_ILLUSTRATIONS[id];
+  const placed = packRows(widgets);
 
   return (
     <div className="space-y-6 pt-6">
       <SectionDivider label={label} />
-      {placed.length > 0 && (
+      {alone ? (
         <div className="@container min-w-0">
-          <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-12 @4xl:gap-6">
-            {placed.map(({ widget, span }) => (
-              <div key={widget.id} className={cn("min-w-0", SPAN_CLASS[span])}>
-                {widget.render(data)}
-              </div>
-            ))}
-            {alone && (
-              <div className="grid min-h-48 place-items-center rounded-2xl border border-dashed border-border p-6 @4xl:col-span-5">
-                <p className="text-xs text-muted-foreground">Illustration à venir</p>
-              </div>
-            )}
+          <div className="grid grid-cols-1 items-center gap-6 @2xl:grid-cols-12">
+            <div className="min-w-0 self-stretch @2xl:col-span-7">{widgets[0]!.render(data)}</div>
+            <div className="@2xl:col-span-5">
+              {illustration ? (
+                <img src={illustration} alt="" className="mx-auto h-auto w-full max-w-72" />
+              ) : (
+                <div className="grid min-h-48 place-items-center rounded-2xl border border-dashed border-border p-6">
+                  <p className="text-xs text-muted-foreground">Illustration à venir</p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
+      ) : (
+        placed.length > 0 && (
+          <div className="@container min-w-0">
+            <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-12 @4xl:gap-6">
+              {placed.map(({ widget, span }) => (
+                <div key={widget.id} className={cn("min-w-0", SPAN_CLASS[span])}>
+                  {widget.render(data)}
+                </div>
+              ))}
+            </div>
+          </div>
+        )
       )}
-      {extra}
     </div>
   );
 }
@@ -318,43 +322,16 @@ function DashboardPage() {
       insights: buildInsights(src),
       priorities: getTopPriorityLeads(src.leads, 5),
       signals: getHotSignals(src.leads, 4),
+      companies: store.companies,
       toggleTask,
     }),
-    [range, src, toggleTask],
+    [range, src, store.companies, toggleTask],
   );
-
-  const prevLeadCountRef = useRef<number>(store.leads.length);
-  const [showKnown, setShowKnown] = useState<boolean>(() => {
-    const prefs = readPeoplePreferences();
-    return !prefs.hideKnownPeople;
-  });
-
-  useEffect(() => {
-    const prev = prevLeadCountRef.current;
-    const current = store.leads.length;
-    prevLeadCountRef.current = current;
-
-    const freshPrefs = readPeoplePreferences();
-    const result = syncAutoHideKnownPeople(prev, current, freshPrefs);
-
-    if (result.patch) {
-      const next = { ...freshPrefs, ...result.patch };
-      writePeoplePreferences(next);
-      setShowKnown(!next.hideKnownPeople);
-
-      if (result.justHidden) {
-        toast.info("Suggestions de décideurs masquées", {
-          description: `Vous avez maintenant ${current} prospects dans votre base. Les suggestions sont masquées automatiquement pour garder la liste lisible. Vous pouvez les réactiver dans les préférences de la section Prospects.`,
-          duration: 6000,
-        });
-      }
-    }
-  }, [store.leads.length]);
 
   const sections = buildSections(
     WIDGETS.filter((w) => w.visible(data)),
     prefs,
-    { prospects: showKnown },
+    {},
   );
 
   const todayLabel = new Date().toLocaleDateString("fr-FR", {
@@ -417,10 +394,10 @@ function DashboardPage() {
       {sections.map((section) => (
         <DashboardSectionBlock
           key={section.id}
+          id={section.id}
           label={section.label}
           widgets={section.widgets}
           data={data}
-          extra={section.id === "prospects" && showKnown ? <KnownPeopleExplorer /> : null}
         />
       ))}
     </div>

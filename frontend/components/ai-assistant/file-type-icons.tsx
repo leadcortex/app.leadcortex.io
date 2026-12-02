@@ -23,17 +23,33 @@ const OFFICE_ICONS: Record<string, string> = {
   pdf: "office/pdf.svg",
   doc: "office/doc.svg",
   docx: "office/docx.svg",
+  docm: "office/docx.svg",
+  dotx: "office/docx.svg",
+  dotm: "office/docx.svg",
+  dot: "office/doc.svg",
+  ott: "office/doc.svg",
   odt: "office/doc.svg",
   pages: "office/doc.svg",
   rtf: "office/rtf.svg",
   xls: "office/xls.svg",
   xlsx: "office/xlsx.svg",
+  xlsm: "office/xlsx.svg",
+  xlsb: "office/xlsx.svg",
+  xltx: "office/xlsx.svg",
+  xlt: "office/xls.svg",
+  ots: "office/ods.svg",
   csv: "office/csv.svg",
   ods: "office/ods.svg",
   numbers: "office/xls.svg",
   tsv: "office/csv.svg",
   ppt: "office/ppt.svg",
   pptx: "office/pptx.svg",
+  pptm: "office/pptx.svg",
+  ppsx: "office/pptx.svg",
+  potx: "office/pptx.svg",
+  pps: "office/ppt.svg",
+  pot: "office/ppt.svg",
+  otp: "office/odp.svg",
   odp: "office/odp.svg",
   key: "office/ppt.svg",
   txt: "office/txt.svg",
@@ -149,7 +165,6 @@ const VIDEO_EXTENSIONS = [
   "mxf",
   "mts",
   "ogv",
-  "ts",
   "vob",
   "webm",
   "wmv",
@@ -255,6 +270,7 @@ export function getFileKind(name: string): FileKind {
   if (ADOBE_ICONS[ext]) return "adobe";
   if (GENERIC_ADOBE_EXTENSIONS.includes(ext)) return "adobe";
   if (MODEL_3D_EXTENSIONS.includes(ext)) return "3d";
+  if (CODE_ICONS[ext]) return "code";
   if (VIDEO_EXTENSIONS.includes(ext)) return "video";
   if (AUDIO_EXTENSIONS.includes(ext)) return "audio";
   if (IMAGE_EXTENSIONS.includes(ext)) return "image";
@@ -281,6 +297,7 @@ export function getFileIconPath(name: string): string {
     return "/icons/files/adobe/adobe.svg";
   }
   if (MODEL_3D_EXTENSIONS.includes(ext)) return "/icons/files/general/3D.svg";
+  if (CODE_ICONS[ext]) return `/icons/files/code/${CODE_ICONS[ext]}`;
   if (VIDEO_EXTENSIONS.includes(ext)) return "/icons/files/general/video.svg";
   if (AUDIO_EXTENSIONS.includes(ext)) return "/icons/files/general/audio.svg";
   if (IMAGE_EXTENSIONS.includes(ext)) {
@@ -318,9 +335,7 @@ export function getAttachmentReadability(
       ? { readable: false, reason: "poids trop élevé (limite ZIP : 30 Mo)" }
       : { readable: true };
   }
-  if (
-    size > MAX_ASSISTANT_FILE_BYTES
-  ) {
+  if (size > MAX_ASSISTANT_FILE_BYTES) {
     return { readable: false, reason: "poids trop élevé (limite : 500 Mo)" };
   }
   if (

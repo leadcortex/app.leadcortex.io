@@ -28,8 +28,7 @@ function writeAll(map: PinMap): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
-  } catch {
-  }
+  } catch {}
 }
 
 export function loadPins(conversationId: string): string[] {

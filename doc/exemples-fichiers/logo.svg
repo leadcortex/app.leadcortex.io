@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+  <rect x="0" y="0" width="640" height="400" fill="#f8fafc"/>
+  <g id="symbole">
+    <circle cx="170" cy="200" r="92" fill="#1d4ed8"/>
+    <path d="M128 250 L128 150 L156 150 L156 224 L214 224 L214 250 Z" fill="#ffffff"/>
+    <path d="M232 118 C262 150 262 250 232 282" fill="none" stroke="#f97316" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  <g id="texte">
+    <text x="300" y="196" font-family="Inter, Arial, sans-serif" font-size="58" font-weight="700" fill="#0f172a">LeadCortex</text>
+    <text x="302" y="240" font-family="Inter, Arial, sans-serif" font-size="22" fill="#64748b">Prospection intelligente</text>
+  </g>
+  <polygon points="560,300 572,326 600,328 578,346 586,374 560,358 534,374 542,346 520,328 548,326" fill="#facc15"/>
+</svg>

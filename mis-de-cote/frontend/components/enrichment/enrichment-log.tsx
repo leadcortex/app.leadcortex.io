@@ -1,16 +1,23 @@
 // frontend/components/enrichment/enrichment-log.tsx
 
 import { CheckCircle2, CircleSlash, XCircle } from "@/components/icons";
-import { Badge } from "@/components/common/ui-primitives";
 import type { EnrichmentJob } from "@/lib/enrichment/mock";
 import { cn } from "@/lib/core/utils";
 import { ProviderBadge } from "./provider-badge";
 
 const STATUS = {
-  success: { tone: "success" as const, label: "Succès", icon: CheckCircle2 },
-  failed: { tone: "destructive" as const, label: "Échec", icon: XCircle },
-  skipped: { tone: "muted" as const, label: "Ignoré", icon: CircleSlash },
+  success: { label: "Trouvé", icon: CheckCircle2, className: "text-emerald-600" },
+  failed: { label: "Rien trouvé", icon: XCircle, className: "text-destructive" },
+  skipped: { label: "Ignoré", icon: CircleSlash, className: "text-muted-foreground" },
 };
+
+const FIELD = {
+  email: "Email",
+  phone: "Téléphone",
+  linkedin: "LinkedIn",
+  company: "Entreprise",
+  full: "Fiche complète",
+} as const;
 
 function relative(iso: string) {
   const diff = Date.now() - new Date(iso).getTime();
@@ -19,8 +26,7 @@ function relative(iso: string) {
   if (m < 60) return `il y a ${m} min`;
   const h = Math.round(m / 60);
   if (h < 24) return `il y a ${h} h`;
-  const d = Math.round(h / 24);
-  return `il y a ${d} j`;
+  return `il y a ${Math.round(h / 24)} j`;
 }
 
 export function EnrichmentLog({
@@ -31,57 +37,42 @@ export function EnrichmentLog({
   emptyLabel?: string;
 }) {
   if (jobs.length === 0) {
-    return (
-      <div className="rounded-xl border border-dashed border-border p-6 text-center text-[13px] text-muted-foreground">
-        {emptyLabel}
-      </div>
-    );
+    return <p className="py-6 text-center text-sm text-muted-foreground">{emptyLabel}</p>;
   }
 
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-background">
+    <ul className="divide-y divide-border">
       {jobs.map((job) => {
         const st = STATUS[job.status];
         const Icon = st.icon;
         return (
-          <li
-            key={job.id}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 md:grid-cols-[minmax(0,1.2fr)_auto_minmax(0,1fr)_auto_auto]"
-          >
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{job.leadName}</p>
-              <p className="truncate text-xs text-muted-foreground">{job.company}</p>
-            </div>
-
-            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-              <ProviderBadge slug={job.providerName.toLowerCase()} size={14} ring={false} />
-              {job.providerName}
-            </span>
-
-            <span className="hidden truncate text-xs text-muted-foreground md:block">
-              {job.field === "full" ? "Fiche complète" : job.field}
-            </span>
-
-            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Icon
-                className={cn(
-                  "size-3.5",
-                  job.status === "success" && "text-emerald-500",
-                  job.status === "failed" && "text-destructive",
+          <li key={job.id} className="flex items-center gap-3 py-3">
+            <Icon className={cn("size-4 shrink-0", st.className)} aria-label={st.label} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm">
+                <span className="font-medium">{job.leadName}</span>
+                <span className="text-muted-foreground"> · {job.company}</span>
+              </p>
+              <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                {FIELD[job.field]} · {st.label.toLowerCase()}
+                {job.status === "success" && (
+                  <>
+                    {" "}
+                    via{" "}
+                    <ProviderBadge slug={job.providerName.toLowerCase()} size={14} ring={false} />
+                    {job.providerName}
+                  </>
                 )}
-              />
-              {st.label}
-            </span>
-
-            <span className="text-right text-xs text-muted-foreground tabular-nums">
-              {relative(job.timestamp)}
+              </p>
+            </div>
+            <div className="shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+              <p>{relative(job.timestamp)}</p>
               {job.cost > 0 && (
-                <Badge tone="muted" className="ml-2">
-                  -{job.cost}
-                </Badge>
+                <p>
+                  -{job.cost} crédit{job.cost > 1 ? "s" : ""}
+                </p>
               )}
-            </span>
-
+            </div>
           </li>
         );
       })}
