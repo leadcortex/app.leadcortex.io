@@ -73,7 +73,7 @@ export function MobileBottomNav() {
       <div
         ref={wrapperRef}
         className={cn(
-          "pointer-events-none fixed left-0 right-0 z-50 p-2 md:hidden",
+          "kb-hide pointer-events-none fixed left-0 right-0 z-50 p-2 md:hidden",
           isTop ? "top-0" : "bottom-0",
         )}
         style={

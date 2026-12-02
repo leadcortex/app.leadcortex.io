@@ -430,6 +430,24 @@ function OnboardingChecklist({ snapshot }: { snapshot: OnboardingSnapshot }) {
 function DefaultSuggestionsPanel() {
   return (
     <>
+      <div className="shrink-0 px-3 pt-3">
+        <div className="flex min-w-0 items-center gap-2.5 rounded-xl bg-primary/[0.07] p-2.5">
+          <img
+            src="/images/dashboard/mascottes/mascotte-heureux.svg"
+            alt=""
+            className="h-14 w-12 shrink-0 object-contain"
+          />
+          <div className="min-w-0">
+            <p className="text-pretty break-words text-[13px] font-semibold leading-snug">
+              Cortex a des idées.
+            </p>
+            <p className="mt-1 text-pretty break-words text-xs leading-snug text-muted-foreground">
+              Touchez une suggestion pour la lancer dans l'assistant.
+            </p>
+          </div>
+        </div>
+      </div>
+
       <section className="flex min-h-0 min-w-0 flex-[2] flex-col border-b border-border/60">
         <p className="shrink-0 px-3 pb-2 pt-3 text-xs font-medium text-muted-foreground">
           Raccourcis

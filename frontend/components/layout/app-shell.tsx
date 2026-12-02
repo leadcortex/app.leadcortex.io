@@ -21,6 +21,7 @@ import {
 } from "@/components/icons";
 import { useAppStore } from "@/lib/state/store";
 import { useIsMobile, useHydrated } from "@/hooks/use-mobile";
+import { useKeyboardViewportVars } from "@/hooks/use-virtual-keyboard";
 import { useSidebarSide, useMobileNavSide } from "@/lib/core/layout-prefs";
 import { HeaderSearch, type SearchPage } from "@/components/layout/header-search";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
@@ -119,6 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 function AppShellBody({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const isMobile = useIsMobile();
+  useKeyboardViewportVars();
   const hydrated = useHydrated();
   const sidebarSide = useSidebarSide();
   const mobileNavSide = useMobileNavSide();
