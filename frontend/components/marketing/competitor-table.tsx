@@ -1,7 +1,13 @@
 // frontend/components/marketing/competitor-table.tsx
 
 import { BrandLogoMark } from "@/components/brand/brand-logo-mark";
-import { ApolloLogo, HunterLogo, LemlistLogo, ClayLogo } from "@/components/marketing/pricing-logos";
+import { BrandWordmark } from "@/components/brand/brand-wordmark";
+import {
+  ApolloLogo,
+  HunterLogo,
+  LemlistLogo,
+  ClayLogo,
+} from "@/components/marketing/pricing-logos";
 import { COMPARISON_ROWS, type ComparisonRow } from "@/lib/data/pricing-strategy";
 
 type ColId = keyof Omit<ComparisonRow, "feature">;
@@ -76,15 +82,22 @@ export function CompetitorTable({ compact = false }: { compact?: boolean }) {
                   }
                 >
                   {c.logo}
-                  <span
-                    className={
-                      compact
-                        ? `text-[11px] font-semibold ${c.highlight ? "text-primary" : "text-foreground"}`
-                        : `text-sm font-semibold md:text-base ${c.highlight ? "text-primary" : "text-foreground"}`
-                    }
-                  >
-                    {c.label}
-                  </span>
+                  {c.id === "leadcortex" ? (
+                    <BrandWordmark
+                      height={compact ? 10 : 15}
+                      className={c.highlight ? "text-primary" : "text-foreground"}
+                    />
+                  ) : (
+                    <span
+                      className={
+                        compact
+                          ? `text-[11px] font-semibold ${c.highlight ? "text-primary" : "text-foreground"}`
+                          : `text-sm font-semibold md:text-base ${c.highlight ? "text-primary" : "text-foreground"}`
+                      }
+                    >
+                      {c.label}
+                    </span>
+                  )}
                 </div>
               </th>
             ))}

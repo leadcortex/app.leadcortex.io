@@ -29,7 +29,6 @@ import { TableViewSkeleton } from "@/components/skeletons";
 import { KnownPeopleExplorer } from "@/components/discovery/known-people";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { ScoreStepper } from "@/components/ui/score-stepper";
-import { ReliefGlyph } from "@academy/components/academy/glyphs/relief-glyph";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useContextMenu } from "@/hooks/use-context-menu";
 import { useDockHeight, useFadeBeforeOverlap } from "@/hooks/use-scroll-dock";
@@ -870,7 +869,7 @@ function PeopleListContent() {
                 <div className="inline-flex items-center gap-1.5 text-xs md:text-sm h-10 px-3 border border-border rounded-lg bg-background">
                   <span className="text-muted-foreground inline-flex items-center gap-1">
                     Score
-                    <ReliefGlyph kind="gte" size={12} tone="gold" />
+                    <span aria-label="au moins">≥</span>
                   </span>
                   <ScoreStepper
                     value={String(prefs.minScore)}
@@ -894,7 +893,7 @@ function PeopleListContent() {
                   title="Basculer Score → Nom → Manuel"
                 >
                   <span className="text-muted-foreground">Trier</span>
-                  <ReliefGlyph kind="arrow" size={10} tone="gold" />
+                  <span aria-hidden="true" className="text-muted-foreground">→</span>
                   <span className="font-medium">
                     {prefs.sortBy === "score"
                       ? "Score"
