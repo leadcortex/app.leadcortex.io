@@ -26,31 +26,6 @@ function unlockBodyScroll() {
   }
 }
 
-function useKeyboardOffset(active: boolean) {
-  useEffect(() => {
-    if (!active) return;
-    if (typeof window === "undefined") return;
-    const vv = window.visualViewport;
-    if (!vv) return;
-
-    const update = () => {
-      const layoutHeight = window.innerHeight;
-      const visibleBottom = vv.height + vv.offsetTop;
-      const kb = Math.max(0, layoutHeight - visibleBottom);
-      document.documentElement.style.setProperty("--msheet-kb", `${Math.round(kb)}px`);
-    };
-
-    update();
-    vv.addEventListener("resize", update);
-    vv.addEventListener("scroll", update);
-    return () => {
-      vv.removeEventListener("resize", update);
-      vv.removeEventListener("scroll", update);
-      document.documentElement.style.removeProperty("--msheet-kb");
-    };
-  }, [active]);
-}
-
 export type MobileSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -80,8 +55,6 @@ export function MobileSheet({
     return () => unlockBodyScroll();
   }, [open]);
 
-  useKeyboardOffset(open && isMobile);
-
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -100,7 +73,7 @@ export function MobileSheet({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-[80] flex flex-col justify-end"
+      className="kb-overlay fixed inset-0 z-[80] flex flex-col justify-end"
     >
       <div
         className="absolute inset-0 bg-foreground/40 animate-in fade-in duration-200"
@@ -114,14 +87,9 @@ export function MobileSheet({
           "rounded-t-3xl border-x border-t border-border bg-background",
           "shadow-float",
           "animate-in slide-in-from-bottom-full duration-300 ease-out",
-          compact ? "max-h-[80dvh]" : "h-[92dvh] max-h-[92dvh]",
+          compact ? "kb-sheet-fit max-h-[80dvh]" : "kb-sheet h-[92dvh] max-h-[92dvh]",
           className,
         )}
-        style={{
-          marginBottom: "var(--msheet-kb, 0px)",
-          maxHeight: "min(92dvh, calc(100dvh - var(--msheet-kb, 0px)))",
-          transition: "margin-bottom 180ms ease-out",
-        }}
       >
         <div
           aria-hidden

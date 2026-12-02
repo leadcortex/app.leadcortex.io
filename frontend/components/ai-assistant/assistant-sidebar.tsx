@@ -466,7 +466,7 @@ export function AssistantSidebar() {
 
       <div
         className={cn(
-          "fixed inset-0 z-[60] transition-opacity duration-200 md:hidden",
+          "kb-overlay fixed inset-0 z-[60] transition-opacity duration-200 md:hidden",
           mobileOpen ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >
@@ -476,7 +476,7 @@ export function AssistantSidebar() {
           onTouchEnd={onPanelTouchEnd}
           className={cn(
             // Feuille du bas pleine largeur (avant : panneau sur le côté).
-            "absolute inset-x-0 bottom-0 h-[92dvh] max-h-[92dvh] overflow-hidden rounded-t-3xl border-x border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] shadow-float transition-transform duration-300 ease-out",
+            "kb-sheet absolute inset-x-0 bottom-0 h-[92dvh] max-h-[92dvh] overflow-hidden rounded-t-3xl border-x border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] shadow-float transition-transform duration-300 ease-out",
             mobileOpen ? "translate-y-0" : "translate-y-full",
           )}
         >
@@ -597,6 +597,26 @@ function AssistantPanel({
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, isStreaming, stream.text]);
+
+  // Quand la liste rétrécit (clavier qui s'ouvre, champ qui grandit, fichier
+  // joint), on garde le bas de la conversation en vue si on y était déjà.
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let atBottom = true;
+    const onScroll = () => {
+      atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+    };
+    const ro = new ResizeObserver(() => {
+      if (atBottom) el.scrollTop = el.scrollHeight;
+    });
+    el.addEventListener("scroll", onScroll, { passive: true });
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      ro.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     persistDensity(density);
@@ -1190,7 +1210,7 @@ function AssistantPanel({
         }}
       />
 
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1 overflow-hidden">
         <MessageSearch
           open={searchOpen}
           messages={messages}

@@ -2160,3 +2160,31 @@ input:not([type="checkbox"]):not([type="radio"]),
 input::placeholder {
   text-overflow: ellipsis;
 }
+
+/* Clavier du téléphone (voir useKeyboardViewportVars) : les feuilles du bas se
+   calent sur la zone visible au-dessus du clavier, sans faire sauter la page. */
+.kb-overlay {
+  top: var(--vv-top, 0px);
+  bottom: auto;
+  height: var(--vv-height, 100dvh);
+}
+html[data-kb-open] .kb-sheet {
+  height: calc(var(--vv-height, 100dvh) - 0.5rem);
+  max-height: calc(var(--vv-height, 100dvh) - 0.5rem);
+}
+html[data-kb-open] .kb-sheet-fit {
+  max-height: calc(var(--vv-height, 100dvh) - 0.5rem);
+}
+html[data-kb-open] .kb-hide {
+  display: none;
+}
+/* iPhone : un champ en dessous de 16 px fait zoomer toute la page au toucher. */
+@supports (-webkit-touch-callout: none) {
+  @media (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+}
