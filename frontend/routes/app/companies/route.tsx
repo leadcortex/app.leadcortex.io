@@ -31,6 +31,7 @@ import { KnownCompaniesExplorer } from "@/components/discovery/known-companies";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { type Column } from "@/components/common/data-table";
 import { ScoreStepper } from "@/components/ui/score-stepper";
+import { FilterGrid } from "@/components/common/filter-grid";
 import { CompanyAvatar } from "@/components/company-logo";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useContextMenu } from "@/hooks/use-context-menu";
@@ -745,6 +746,7 @@ function CompaniesListContent() {
           <div className="pt-4 pb-6">
             <MobileEmptyState
               icon={Building2}
+              illustration="/images/dashboard/illustration-entreprises.svg"
               title="Aucune entreprise"
               description="Ajoutez une première entreprise à prospecter."
               action={{
@@ -1004,6 +1006,7 @@ function CompaniesListContent() {
         {!hasItems ? (
           <EmptyState
             icon={Building2}
+            illustration="/images/dashboard/illustration-entreprises.svg"
             title="Aucune entreprise"
             description="Ajoutez une première entreprise à prospecter."
             actionLabel="Ajouter une entreprise"
@@ -1011,8 +1014,8 @@ function CompaniesListContent() {
           />
         ) : (
           <>
-            <section className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
+            <section className="section-atelier p-3 md:p-4 space-y-3">
+              <FilterGrid>
                 <FilterDropdown
                   label="Industrie"
                   icon={Building2}
@@ -1034,8 +1037,8 @@ function CompaniesListContent() {
                   width={220}
                 />
 
-                <div className="inline-flex items-center gap-2 text-[13px] h-9 px-3 border border-border rounded-lg bg-background">
-                  <span className="text-muted-foreground">Effectif min.</span>
+                <div className="flex items-center justify-between gap-2 text-xs md:text-sm h-10 px-3 border border-border rounded-lg bg-background">
+                  <span className="truncate text-muted-foreground">Effectif min.</span>
                   <ScoreStepper
                     value={String(prefs.minEmployees)}
                     onChange={(v) => updatePrefs({ minEmployees: Number(v) || 0 })}
@@ -1043,6 +1046,7 @@ function CompaniesListContent() {
                     max={10000}
                     step={10}
                     size="sm"
+                    className="w-auto shrink-0"
                   />
                 </div>
 
@@ -1061,11 +1065,10 @@ function CompaniesListContent() {
                                 : "intent",
                     })
                   }
-                  className="inline-flex items-center gap-1.5 text-[13px] h-9 px-3 rounded-lg border border-border bg-background hover:bg-surface/70 transition-colors"
+                  className="flex items-center gap-1.5 text-xs md:text-sm h-10 px-3 rounded-lg border border-border bg-background hover:bg-surface transition-colors"
                   title="Changer le tri : intention, nom, effectif, revenu, manuel"
                 >
-                  <span className="text-muted-foreground">Trier par</span>
-                  <ArrowDown className="size-3.5 text-muted-foreground" />
+                  <span className="shrink-0 text-muted-foreground">Trier</span>
                   <span className="font-medium">
                     {prefs.sortBy === "intent"
                       ? "Intention"
@@ -1077,6 +1080,7 @@ function CompaniesListContent() {
                             ? "Revenu"
                             : "Manuel"}
                   </span>
+                  <ArrowDown className="ml-auto size-3 shrink-0 text-muted-foreground" />
                 </button>
 
                 <PageSizeSelect
@@ -1084,15 +1088,15 @@ function CompaniesListContent() {
                   onChange={(n) => updatePrefs({ pageSize: n })}
                 />
 
-                <div className="ml-auto inline-flex rounded-lg border border-border p-0.5 bg-surface/40 h-9">
+                <div className="flex rounded-lg border border-border p-0.5 bg-surface/40 h-10">
                   <button
                     onClick={() => updatePrefs({ view: "table" })}
                     title="Vue tableau"
                     aria-label="Vue tableau"
                     className={cn(
-                      "rounded-md px-3 transition-colors",
+                      "grid flex-1 place-items-center rounded px-3 transition-colors",
                       prefs.view === "table"
-                        ? "bg-background text-foreground"
+                        ? "bg-background text-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -1103,19 +1107,19 @@ function CompaniesListContent() {
                     title="Vue cartes"
                     aria-label="Vue cartes"
                     className={cn(
-                      "rounded-md px-3 transition-colors",
+                      "grid flex-1 place-items-center rounded px-3 transition-colors",
                       prefs.view === "cards"
-                        ? "bg-background text-foreground"
+                        ? "bg-background text-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     <LayoutGrid className="size-4" />
                   </button>
                 </div>
-              </div>
+              </FilterGrid>
 
               <div className="relative w-full">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
                 <input
                   ref={searchInputRef}
                   value={searchQuery}
@@ -1129,7 +1133,7 @@ function CompaniesListContent() {
                   }}
                   onKeyDown={handleSearchKeyDown}
                   placeholder="Rechercher par nom, domaine ou ville…"
-                  className="w-full h-10 pl-10 pr-10 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 transition-colors"
+                  className="w-full h-12 pl-12 pr-12 rounded-xl border border-border bg-background text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 shadow-[0_2px_0_var(--border)] focus:shadow-none focus:translate-y-[2px] transition-all"
                 />
                 {searchQuery && (
                   <button

@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useDropTarget } from "@/hooks/use-drop-target";
+import { KNOWLEDGE_FILE_ACCEPT, saveKnowledgeFile } from "@/lib/ai/knowledge-library";
 import {
   BookOpen,
   Check,
@@ -37,6 +39,7 @@ import { BrandLogo, ProviderLogo } from "@/components/ai-assistant/provider-logo
 import { useApiKeys } from "@/hooks/use-api-keys";
 import { LoadingButton } from "../loading-button";
 import { ApiKeysPanel } from "./ApiKeysPanel";
+import { API_KEYS_EVENT, consumeApiKeysRequest } from "../open-api-keys";
 import { KnowledgeLibraryDialog } from "./KnowledgeLibraryDialog";
 import { PanelIntro, PanelGroup, SettingsCard, SELECT_Z, fakeRequest } from "./primitives";
 
@@ -203,6 +206,31 @@ function TeamContent({ onOpenApi }: { onOpenApi: (add: boolean) => void }) {
 
   const [savingTeam, setSavingTeam] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  // Fichiers déposés sur l'encart : ajoutés directement à la bibliothèque.
+  const libraryDrop = useDropTarget({
+    label: "dans la bibliothèque de connaissances",
+    layer: "dialog",
+    accept: KNOWLEDGE_FILE_ACCEPT,
+    enabled: !libraryOpen,
+    track: false,
+    onFiles: async (files) => {
+      let added = 0;
+      const errors: string[] = [];
+      for (const file of files) {
+        try {
+          await saveKnowledgeFile(file);
+          added += 1;
+        } catch (error) {
+          errors.push(
+            `${file.name} : ${error instanceof Error ? error.message : "erreur inconnue"}`,
+          );
+        }
+      }
+      if (added)
+        toast.success(`${added} fichier${added > 1 ? "s ajoutés" : " ajouté"} à la bibliothèque.`);
+      if (errors.length) toast.error(errors.slice(0, 3).join(" · "));
+    },
+  });
 
   const mode: SelectionType = selectedConfig.type;
   const providerSig = useMemo(
@@ -359,10 +387,7 @@ function TeamContent({ onOpenApi }: { onOpenApi: (add: boolean) => void }) {
         </div>
       </SettingsCard>
 
-      <SettingsCard
-        title="Équipe active"
-        description="Résumé des modèles actuellement utilisés."
-      >
+      <SettingsCard title="Équipe active" description="Résumé des modèles actuellement utilisés.">
         <div className="grid gap-2 text-xs sm:grid-cols-2">
           <div className="flex items-center justify-between rounded-lg bg-surface/50 px-3 py-2.5">
             <span className="flex items-center gap-2 text-muted-foreground">
@@ -392,11 +417,15 @@ function TeamContent({ onOpenApi }: { onOpenApi: (add: boolean) => void }) {
             <Sparkles className="size-3 text-primary" />
             Instructions permanentes
           </label>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-3">
+          <div
+            ref={libraryDrop.ref}
+            className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border bg-background px-3 py-3"
+          >
             <div className="min-w-0">
               <p className="text-xs font-medium">Contexte réutilisable</p>
               <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                Ajoutez des fichiers de référence transmis automatiquement à l’assistant.
+                Ajoutez des fichiers de référence transmis automatiquement à l’assistant. Vous
+                pouvez aussi les glisser ici.
               </p>
             </div>
             <Button type="button" variant="outline" size="sm" onClick={() => setLibraryOpen(true)}>
@@ -444,7 +473,19 @@ function DomainsBlock() {
 }
 
 export function CapabilitiesPanel() {
-  const [view, setView] = useState<CapabilitiesView>("overview");
+  const [view, setView] = useState<CapabilitiesView>(() =>
+    consumeApiKeysRequest() ? "api" : "overview",
+  );
+
+  // Demande d'ouverture directe de « Mes clés API » alors que le panneau est déjà affiché.
+  useEffect(() => {
+    const onOpen = () => {
+      consumeApiKeysRequest();
+      setView("api");
+    };
+    window.addEventListener(API_KEYS_EVENT, onOpen);
+    return () => window.removeEventListener(API_KEYS_EVENT, onOpen);
+  }, []);
   const topRef = useRef<HTMLDivElement>(null);
 
   // Le formulaire d'ajout ne s'ouvre jamais tout seul : il faut cliquer sur le bouton.

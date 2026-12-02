@@ -27,7 +27,7 @@ describe("personnalisation du Dashboard", () => {
 
   it("résume le nombre de sections affichées", () => {
     expect(summarizeSections(toggleSection(DEFAULT_SECTIONS_PREFS, "deals"))).toBe(
-      "4/5 sections affichées",
+      "5/6 sections affichées",
     );
   });
 });

@@ -9,7 +9,28 @@ import { cn } from "@/lib/core/utils";
 import { FileKindIcon, getFileKind } from "./file-type-icons";
 import type { AssistantAttachment } from "./assistant-engine";
 
-const FIXED_W = "w-[150px]";
+const FIXED_W = "w-[172px]";
+
+/** Ouverture d'un simple clic (ou tap), ou Entrée au clavier. Les boutons internes gardent leur action. */
+function useOpenGesture(onOpen?: () => void) {
+  if (!onOpen) return {};
+  return {
+    role: "button" as const,
+    tabIndex: 0,
+    "aria-haspopup": "dialog" as const,
+    onClick: (e: React.MouseEvent) => {
+      if ((e.target as HTMLElement).closest("button")) return;
+      onOpen();
+    },
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.target !== e.currentTarget) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        onOpen();
+      }
+    },
+  };
+}
 
 function formatSize(bytes: number) {
   if (bytes < 1024) return `${bytes} o`;
@@ -21,17 +42,23 @@ export function AttachmentPill({
   attachment,
   variant = "message",
   onRemove,
+  onOpen,
   error,
   className,
 }: {
   attachment: AssistantAttachment;
   variant?: "message" | "input";
   onRemove?: () => void;
-  error?: string;
+  /** Ouvre le fichier en grand (un clic). */
+  onOpen?: () => void;
+  /** Libellé court sous le nom (à la place du poids) et explication au survol. */
+  error?: { label: string; reason?: string };
   className?: string;
 }) {
   const isImage = attachment.kind === "image" && attachment.url;
   const isContext = attachment.kind === "context";
+  const open = useOpenGesture(isContext ? undefined : onOpen);
+  const openLabel = onOpen && !isContext ? `Ouvrir ${attachment.name}` : undefined;
 
   const handleDownload = () => {
     if (attachment.url) {
@@ -52,17 +79,15 @@ export function AttachmentPill({
     return (
       <div
         className={cn(
-          "group/img relative shrink-0 overflow-hidden rounded-lg border border-border bg-background",
+          "group/img relative shrink-0 overflow-hidden rounded-lg border border-border bg-background outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+          onOpen && "cursor-pointer",
           thumbSize,
           className,
         )}
-        title={attachment.name}
+        {...open}
+        aria-label={openLabel ?? attachment.name}
       >
-        <img
-          src={attachment.url}
-          alt={attachment.name}
-          className="h-full w-full object-cover"
-        />
+        <img src={attachment.url} alt={attachment.name} className="h-full w-full object-cover" />
 
         {variant === "input" && onRemove && (
           <button
@@ -92,10 +117,15 @@ export function AttachmentPill({
   return (
     <div
       className={cn(
-        "inline-flex shrink-0 items-center gap-2 rounded-xl border border-border bg-background py-1 pl-1 pr-1.5",
+        "inline-flex shrink-0 items-center gap-2 rounded-xl border border-border bg-background py-1 pl-1 pr-1.5 outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
         FIXED_W,
+        onOpen &&
+          !isContext &&
+          "cursor-pointer select-none transition-colors hover:border-primary/40",
         className,
       )}
+      {...open}
+      aria-label={openLabel}
     >
       <span className="grid size-8 shrink-0 place-items-center">
         <FileKindIcon
@@ -110,8 +140,11 @@ export function AttachmentPill({
           {attachment.name}
         </span>
         {error ? (
-          <span className="block truncate text-[10px] leading-tight text-destructive" title={error}>
-            {error}
+          <span
+            className="block truncate text-[10px] font-medium leading-tight text-destructive"
+            title={error.reason ?? error.label}
+          >
+            {error.label}
           </span>
         ) : (
           <span className="block truncate text-[10px] leading-tight text-muted-foreground">
@@ -150,29 +183,41 @@ export function AttachmentPillRow({
   variant = "message",
   align = "start",
   onRemove,
+  onOpen,
   errors,
 }: {
   attachments: AssistantAttachment[];
   variant?: "message" | "input";
   align?: "start" | "end";
   onRemove?: (id: string) => void;
-  errors?: Record<string, string>;
+  /** Ouvre la visionneuse sur le fichier `index` de la rangée. */
+  onOpen?: (index: number) => void;
+  errors?: Record<string, { label: string; reason?: string }>;
 }) {
   if (!attachments.length) return null;
 
   if (variant === "input") {
-    return <AttachmentInputRow attachments={attachments} onRemove={onRemove} errors={errors} />;
+    return (
+      <AttachmentInputRow
+        attachments={attachments}
+        onRemove={onRemove}
+        onOpen={onOpen}
+        errors={errors}
+      />
+    );
   }
 
   return (
     <div
-      className={cn(
-        "flex flex-wrap gap-1.5",
-        align === "end" ? "justify-end" : "justify-start",
-      )}
+      className={cn("flex flex-wrap gap-1.5", align === "end" ? "justify-end" : "justify-start")}
     >
-      {attachments.map((a) => (
-        <AttachmentPill key={a.id} attachment={a} variant={variant} />
+      {attachments.map((a, i) => (
+        <AttachmentPill
+          key={a.id}
+          attachment={a}
+          variant={variant}
+          onOpen={onOpen ? () => onOpen(i) : undefined}
+        />
       ))}
     </div>
   );
@@ -181,11 +226,13 @@ export function AttachmentPillRow({
 function AttachmentInputRow({
   attachments,
   onRemove,
+  onOpen,
   errors,
 }: {
   attachments: AssistantAttachment[];
   onRemove?: (id: string) => void;
-  errors?: Record<string, string>;
+  onOpen?: (index: number) => void;
+  errors?: Record<string, { label: string; reason?: string }>;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canLeft, setCanLeft] = useState(false);
@@ -236,12 +283,13 @@ function AttachmentInputRow({
         ref={scrollRef}
         className="flex min-h-14 min-w-0 flex-1 items-start gap-1.5 overflow-x-auto overscroll-x-contain py-1 scrollbar-none"
       >
-        {attachments.map((a) => (
+        {attachments.map((a, i) => (
           <AttachmentPill
             key={a.id}
             attachment={a}
             variant="input"
             onRemove={onRemove ? () => onRemove(a.id) : undefined}
+            onOpen={onOpen ? () => onOpen(i) : undefined}
             error={errors?.[a.id]}
           />
         ))}

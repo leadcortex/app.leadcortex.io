@@ -18,6 +18,8 @@ export type Lead = {
   saved?: boolean;
   avatarUrl?: string;
   companyLogoUrl?: string;
+  linkedin?: string;
+  website?: string;
   tags?: string[];
   notes?: string;
 };
@@ -814,6 +816,10 @@ export type Deal = {
   stage: "qualified" | "proposal" | "negotiation" | "won" | "lost";
   probability: number;
   close: string;
+  /** Date ISO de clôture prévue, quand elle a été choisie dans le calendrier. */
+  closeDate?: string;
+  nextStep?: string;
+  notes?: string;
 };
 
 export const deals: Deal[] = [
@@ -1030,12 +1036,39 @@ export const visitors: Visitor[] = [
   },
 ];
 
+export type FormFieldType = "text" | "email" | "phone" | "textarea" | "select" | "checkbox";
+
+/** Champ de la fiche prospect que remplit la réponse, quand il y en a un. */
+export type FormFieldTarget = "none" | "name" | "email" | "phone" | "company" | "title" | "notes";
+
+export type FormField = {
+  id: string;
+  type: FormFieldType;
+  label: string;
+  placeholder?: string;
+  required: boolean;
+  options?: string[];
+  mapTo: FormFieldTarget;
+};
+
+export type FormSettings = {
+  submitLabel: string;
+  successMessage: string;
+  redirectUrl?: string;
+  createLead: boolean;
+  sequenceId?: string;
+  notifyEmail?: string;
+};
+
 export type FormItem = {
   id: string;
   name: string;
   submissions: number;
   conversion: string;
   status: "live" | "draft";
+  description?: string;
+  fields?: FormField[];
+  settings?: FormSettings;
 };
 
 export const forms: FormItem[] = [

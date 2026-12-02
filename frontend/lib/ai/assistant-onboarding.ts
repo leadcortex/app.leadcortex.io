@@ -31,8 +31,7 @@ export function saveOnboarding(patch: Partial<OnboardingState>): OnboardingState
   if (typeof window === "undefined") return next;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-  }
+  } catch {}
   return next;
 }
 
@@ -40,6 +39,5 @@ export function resetOnboarding(): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(STORAGE_KEY);
-  } catch {
-  }
+  } catch {}
 }

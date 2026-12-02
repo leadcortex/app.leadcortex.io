@@ -18,6 +18,8 @@ import {
   isModelConfig,
 } from "./model-selector-types";
 import { BrandLogo } from "./provider-logos";
+import { Switch } from "@/components/ui/switch";
+import { useOpenApiKeys } from "@/components/settings/open-api-keys";
 
 const CONFIG_CHANGED_EVENT = "lc:model-config-changed";
 
@@ -186,14 +188,21 @@ export function ModelSelector({
 }: ModelSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const openApiKeys = useOpenApiKeys();
 
   const { usableProviders, hasUsableKey } = useApiKeys();
+  // Onglet affiché : « Ma clé API » s'ouvre même sans clé (on y propose d'en ajouter une).
+  const [tab, setTab] = useState<SelectionType>(selectedConfig.type);
 
   const research = getBrand(selectedConfig.team.research);
   const work = getBrand(selectedConfig.team.work);
+  const single = !!selectedConfig.single;
 
   const poolFor = (role: "research" | "work", m: SelectionType) =>
     brandsForRole(role, m).filter((b) => m === "app" || usableProviders.has(b.providerKey));
+  /** IA capables de faire les deux rôles (mode « une seule IA »). */
+  const bothPool = (m: SelectionType) =>
+    poolFor("work", m).filter((b) => b.roles.includes("research"));
 
   useEffect(() => {
     if (selectedConfig.type !== "user-key" || hasUsableKey) return;
@@ -216,6 +225,10 @@ export function ModelSelector({
   }, [selectedConfig.type, hasUsableKey]);
 
   useEffect(() => {
+    if (isOpen) setTab(selectedConfig.type);
+  }, [isOpen, selectedConfig.type]);
+
+  useEffect(() => {
     if (!isOpen) return;
     const onDown = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setIsOpen(false);
@@ -232,22 +245,22 @@ export function ModelSelector({
   }, [isOpen]);
 
   const setMode = (mode: SelectionType) => {
-    if (mode === "user-key" && !hasUsableKey) {
-      toast.info("Ajoutez d'abord une clé API dans Réglages → Capacités → Mes clés API.");
-      return;
-    }
-    const researchOptions = poolFor("research", mode);
-    const workOptions = poolFor("work", mode);
+    setTab(mode);
+    if (mode === "user-key" && !hasUsableKey) return;
+    const researchOptions = single ? bothPool(mode) : poolFor("research", mode);
+    const workOptions = single ? bothPool(mode) : poolFor("work", mode);
     if (researchOptions.length === 0 || workOptions.length === 0) {
       toast.error("Aucun modèle compatible avec vos clés API actives.");
       return;
     }
-    const nextResearch = researchOptions.some((b) => b.id === selectedConfig.team.research)
-      ? selectedConfig.team.research
-      : researchOptions[0]!.id;
     const nextWork = workOptions.some((b) => b.id === selectedConfig.team.work)
       ? selectedConfig.team.work
       : workOptions[0]!.id;
+    const nextResearch = single
+      ? nextWork
+      : researchOptions.some((b) => b.id === selectedConfig.team.research)
+        ? selectedConfig.team.research
+        : researchOptions[0]!.id;
     onConfigChange({
       ...selectedConfig,
       type: mode,
@@ -259,16 +272,33 @@ export function ModelSelector({
     onConfigChange({
       ...selectedConfig,
       team: { ...selectedConfig.team, research: id },
+      models: { ...selectedConfig.models, research: {} },
     });
   const setWork = (id: AiBrand) =>
     onConfigChange({
       ...selectedConfig,
-      team: { ...selectedConfig.team, work: id },
+      team: single ? { research: id, work: id } : { ...selectedConfig.team, work: id },
+      models: single ? { research: {}, work: {} } : { ...selectedConfig.models, work: {} },
     });
 
-  const mode = selectedConfig.type;
-  const researchOptions = poolFor("research", mode);
-  const workOptions = poolFor("work", mode);
+  const setSingle = (on: boolean) => {
+    const pool = bothPool(selectedConfig.type);
+    const brand = pool.some((b) => b.id === selectedConfig.team.work)
+      ? selectedConfig.team.work
+      : (pool[0]?.id ?? selectedConfig.team.work);
+    onConfigChange({
+      ...selectedConfig,
+      single: on,
+      team: on ? { research: brand, work: brand } : { ...selectedConfig.team, work: brand },
+      models: on
+        ? { research: selectedConfig.models?.work ?? {}, work: selectedConfig.models?.work ?? {} }
+        : selectedConfig.models,
+    });
+  };
+
+  const researchOptions = poolFor("research", selectedConfig.type);
+  const workOptions = single ? bothPool(selectedConfig.type) : poolFor("work", selectedConfig.type);
+  const needsKey = tab === "user-key" && !hasUsableKey;
 
   return (
     <div ref={ref} className={`relative ${className}`}>
@@ -281,16 +311,24 @@ export function ModelSelector({
       >
         <div className="flex items-center gap-2.5 overflow-hidden">
           <span className="flex shrink-0 items-center gap-1">
-            <BrandLogo brand={research} size={16} />
-            <span className="text-[10px] text-muted-foreground/60">+</span>
-            <BrandLogo brand={work} size={16} />
+            {single ? (
+              <BrandLogo brand={work} size={16} />
+            ) : (
+              <>
+                <BrandLogo brand={research} size={16} />
+                <span className="text-[10px] text-muted-foreground/60">+</span>
+                <BrandLogo brand={work} size={16} />
+              </>
+            )}
           </span>
           <div className="min-w-0 truncate">
             <span className="block truncate text-[12.5px] font-medium leading-tight">
-              {research.name} + {work.name}
+              {single ? work.name : `${research.name} + ${work.name}`}
             </span>
             <span className="block truncate text-[10.5px] leading-tight text-muted-foreground">
-              {research.providerLabel} · {work.providerLabel}
+              {single
+                ? `${work.providerLabel} · recherche et travail`
+                : `${research.providerLabel} · ${work.providerLabel}`}
             </span>
           </div>
         </div>
@@ -303,65 +341,117 @@ export function ModelSelector({
       </button>
 
       {isOpen && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute left-0 right-0 top-full z-50 mt-1.5 rounded-xl border border-border bg-popover p-3 shadow-xl backdrop-blur-md">
-            <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-[11px] font-medium">
+        <div className="absolute left-0 right-0 top-full z-50 mt-1.5 rounded-xl border border-border bg-popover p-3 shadow-xl">
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-[11px] font-medium">
+            {(
+              [
+                ["app", "Modèles inclus", Cpu],
+                ["user-key", "Ma clé API", Key],
+              ] as const
+            ).map(([id, label, Icon]) => (
               <button
+                key={id}
                 type="button"
-                onClick={() => setMode("app")}
+                onClick={() => setMode(id)}
+                aria-pressed={tab === id}
                 className={cn(
                   "flex items-center justify-center gap-1.5 rounded-md py-1.5 transition-all",
-                  mode === "app"
+                  tab === id
                     ? "bg-background text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Cpu className="h-3.5 w-3.5" />
-                Modèles inclus
+                <Icon className="h-3.5 w-3.5" />
+                {label}
               </button>
-              <button
-                type="button"
-                onClick={() => setMode("user-key")}
-                className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-md py-1.5 transition-all",
-                  mode === "user-key"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <Key className="h-3.5 w-3.5" />
-                Ma clé API
-              </button>
-            </div>
-
-            {mode === "user-key" && (
-              <p className="mt-2.5 flex items-start gap-1.5 rounded-lg bg-amber-500/10 px-2.5 py-2 text-[10.5px] leading-snug text-amber-600 dark:text-amber-400">
-                <SettingsIcon className="mt-px h-3 w-3 shrink-0" />
-                <span>
-                  Gérez vos clés dans <b>Réglages → Capacités → Mes clés API</b>.
-                </span>
-              </p>
-            )}
-
-            <div className="mt-3 space-y-3">
-              <RolePicker
-                label="IA de recherche"
-                hint="Collecte, vérifie et synthétise les informations."
-                options={researchOptions}
-                value={selectedConfig.team.research}
-                onChange={setResearch}
-              />
-              <RolePicker
-                label="IA de travail"
-                hint="Analyse, rédige et structure les livrables."
-                options={workOptions}
-                value={selectedConfig.team.work}
-                onChange={setWork}
-              />
-            </div>
+            ))}
           </div>
-        </>
+
+          {needsKey ? (
+            <div className="mt-3 flex flex-col items-center px-2 pb-1 text-center">
+              <img
+                src="/images/app/api-keys.svg"
+                alt=""
+                aria-hidden
+                draggable={false}
+                className="h-auto w-full max-w-[200px] select-none"
+              />
+              <p className="mt-2 text-sm font-semibold">Utilisez votre propre clé</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                Branchez votre compte Anthropic, OpenAI, Google ou un autre fournisseur pour
+                débloquer plus de modèles avec votre propre quota.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  openApiKeys();
+                }}
+                className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                <Key className="size-3.5" /> Ajouter une clé API
+              </button>
+            </div>
+          ) : (
+            <>
+              {tab === "user-key" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
+                    openApiKeys();
+                  }}
+                  className="mt-2.5 flex w-full items-start gap-1.5 rounded-lg bg-amber-500/10 px-2.5 py-2 text-left text-[11px] leading-snug text-amber-700 transition-colors hover:bg-amber-500/15 dark:text-amber-400"
+                >
+                  <SettingsIcon className="mt-px h-3 w-3 shrink-0" />
+                  <span>
+                    Gérez vos clés dans{" "}
+                    <span className="font-semibold underline underline-offset-2">
+                      Réglages → Capacités → Mes clés API
+                    </span>
+                    .
+                  </span>
+                </button>
+              )}
+
+              <label className="mt-3 flex cursor-pointer items-center justify-between gap-3 px-0.5">
+                <span className="min-w-0">
+                  <span className="block text-[12px] font-medium">Une seule IA</span>
+                  <span className="block text-[10.5px] leading-snug text-muted-foreground">
+                    La même IA fait la recherche et le travail.
+                  </span>
+                </span>
+                <Switch checked={single} onCheckedChange={setSingle} aria-label="Une seule IA" />
+              </label>
+
+              <div className="mt-3 space-y-3">
+                {!single && (
+                  <RolePicker
+                    label="IA de recherche"
+                    hint="Collecte, vérifie et synthétise les informations."
+                    options={researchOptions}
+                    value={selectedConfig.team.research}
+                    onChange={setResearch}
+                  />
+                )}
+                <RolePicker
+                  label={single ? "IA" : "IA de travail"}
+                  hint={
+                    single
+                      ? "Recherche, analyse et rédige."
+                      : "Analyse, rédige et structure les livrables."
+                  }
+                  options={workOptions}
+                  value={selectedConfig.team.work}
+                  onChange={setWork}
+                />
+              </div>
+              <p className="mt-3 text-[10.5px] leading-snug text-muted-foreground">
+                Le modèle et l&apos;effort de chaque IA se règlent sous le champ de saisie.
+              </p>
+            </>
+          )}
+        </div>
       )}
     </div>
   );

@@ -15,7 +15,7 @@ describe("mise en page par section", () => {
   it("suit l'ordre choisi et ignore les sections sans contenu", () => {
     expect(ids()).toEqual(["prospects", "deals"]);
     let p = DEFAULT_SECTIONS_PREFS;
-    p = moveSection(moveSection(p, "deals", -1), "deals", -1);
+    for (let i = 0; i < 3; i++) p = moveSection(p, "deals", -1);
     expect(ids(p)).toEqual(["deals", "prospects"]);
   });
 

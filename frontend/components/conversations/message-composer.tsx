@@ -1,6 +1,7 @@
 // frontend/components/conversations/message-composer.tsx
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { useDropTarget } from "@/hooks/use-drop-target";
 import { FileText, Image as ImageIcon, Link2, Plus, Send, Smile, X } from "@/components/icons";
 import { cn } from "@/lib/core/utils";
 import {
@@ -126,6 +127,16 @@ export function MessageComposer({
     });
   };
 
+  const drop = useDropTarget({
+    label: "dans le message",
+    track: false,
+    onFiles: (files) => {
+      const dt = new DataTransfer();
+      files.forEach((f) => dt.items.add(f));
+      addFiles(dt.files, "document");
+    },
+  });
+
   const submit = () => {
     if (!value.trim() && attachments.length === 0) return;
     onSend(value.trim(), attachments);
@@ -135,6 +146,7 @@ export function MessageComposer({
 
   return (
     <div
+      ref={drop.ref}
       className="shrink-0 border-t border-border p-2.5 pb-[calc(var(--pen-nav-h,0px)+env(safe-area-inset-bottom,0px)+0.625rem)] md:p-3 md:pb-3"
       style={{ backgroundColor: `color-mix(in oklab, ${theme.accent} 4%, transparent)` }}
     >
@@ -322,9 +334,7 @@ function AddMenu({
               "absolute bottom-full left-0 z-40 mb-2 w-64 max-w-[calc(100vw-32px)] rounded-lg border border-border bg-popover p-1 shadow-float",
             )}
           >
-            <p className="px-2 pb-1 pt-2 text-xs font-medium text-muted-foreground">
-              Ajouter
-            </p>
+            <p className="px-2 pb-1 pt-2 text-xs font-medium text-muted-foreground">Ajouter</p>
             <AddItem
               icon={ImageIcon}
               label="Image"
@@ -372,9 +382,7 @@ function AddItem({
       </span>
       <span className="min-w-0">
         <span className="block truncate text-[13px] font-medium leading-tight">{label}</span>
-        <span className="block truncate text-xs leading-tight text-muted-foreground">
-          {desc}
-        </span>
+        <span className="block truncate text-xs leading-tight text-muted-foreground">{desc}</span>
       </span>
     </button>
   );

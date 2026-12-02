@@ -284,18 +284,14 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
               ].map((s) => (
                 <div key={s.label} className={cn(glassCard, "px-3.5 py-3")}>
                   <p className={cn("text-xl font-semibold tabular-nums", s.tone)}>{s.value}</p>
-                  <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-                    {s.label}
-                  </p>
+                  <p className="mt-0.5 text-xs font-medium text-muted-foreground">{s.label}</p>
                 </div>
               ))}
             </div>
 
             <section className="space-y-3">
               <div className="border-b border-border/50 pb-2">
-                <h3 className="text-[11px] font-semibold">
-                  Clés enregistrées
-                </h3>
+                <h3 className="text-[11px] font-semibold">Clés enregistrées</h3>
               </div>
               <ul className="space-y-2.5">
                 {liveKeys.map((k) => (
@@ -312,9 +308,7 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
 
             <section className="space-y-3">
               <div className="border-b border-border/50 pb-2">
-                <h3 className="text-[11px] font-semibold">
-                  Révocation & sécurité
-                </h3>
+                <h3 className="text-[11px] font-semibold">Révocation & sécurité</h3>
               </div>
               <div className={cn(glassCard, "space-y-4 p-4")}>
                 <div className="flex items-start gap-2.5">

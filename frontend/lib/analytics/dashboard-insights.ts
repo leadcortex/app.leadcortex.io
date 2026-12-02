@@ -12,6 +12,7 @@ export type Tone = "primary" | "success" | "warning" | "destructive";
 
 export type AppPath =
   | "/app/people"
+  | "/app/companies"
   | "/app/tasks"
   | "/app/workflows"
   | "/app/deals"

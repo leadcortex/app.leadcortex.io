@@ -72,6 +72,9 @@ import { Route as AppSequencesNewRouteImport } from './../frontend/routes/app/se
 import { Route as AppSequencesIdRouteImport } from './../frontend/routes/app/sequences/$id'
 import { Route as AppPeopleNewRouteImport } from './../frontend/routes/app/people/new'
 import { Route as AppPeopleIdRouteImport } from './../frontend/routes/app/people/$id'
+import { Route as AppFormsNewRouteImport } from './../frontend/routes/app/forms/new'
+import { Route as AppFormsIdRouteImport } from './../frontend/routes/app/forms/$id'
+import { Route as AppDealsNewRouteImport } from './../frontend/routes/app/deals/new'
 import { Route as AppDealsIdRouteImport } from './../frontend/routes/app/deals/$id'
 import { Route as AppCompaniesNewRouteImport } from './../frontend/routes/app/companies/new'
 import { Route as AppCompaniesIdRouteImport } from './../frontend/routes/app/companies/$id'
@@ -81,6 +84,7 @@ import { Route as AppAcademyProfileRouteImport } from './../frontend/routes/app/
 import { Route as ApiMailMessagesRouteImport } from './../frontend/routes/api/mail/messages'
 import { Route as ApiMailAccountsRouteImport } from './../frontend/routes/api/mail/accounts'
 import { Route as ApiAuthSplatRouteImport } from './../frontend/routes/api/auth/$'
+import { Route as AppSequencesIdEditRouteImport } from './../frontend/routes/app/sequences/$id_.edit'
 
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
   id: '/verify-email',
@@ -387,6 +391,21 @@ const AppPeopleIdRoute = AppPeopleIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AppPeopleRouteRoute,
 } as any)
+const AppFormsNewRoute = AppFormsNewRouteImport.update({
+  id: '/forms/new',
+  path: '/forms/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFormsIdRoute = AppFormsIdRouteImport.update({
+  id: '/forms/$id',
+  path: '/forms/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDealsNewRoute = AppDealsNewRouteImport.update({
+  id: '/deals/new',
+  path: '/deals/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDealsIdRoute = AppDealsIdRouteImport.update({
   id: '/deals/$id',
   path: '/deals/$id',
@@ -431,6 +450,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppSequencesIdEditRoute = AppSequencesIdEditRouteImport.update({
+  id: '/$id_/edit',
+  path: '/$id/edit',
+  getParentRoute: () => AppSequencesRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -478,6 +502,9 @@ export interface FileRoutesByFullPath {
   '/app/companies/$id': typeof AppCompaniesIdRoute
   '/app/companies/new': typeof AppCompaniesNewRoute
   '/app/deals/$id': typeof AppDealsIdRoute
+  '/app/deals/new': typeof AppDealsNewRoute
+  '/app/forms/$id': typeof AppFormsIdRoute
+  '/app/forms/new': typeof AppFormsNewRoute
   '/app/people/$id': typeof AppPeopleIdRoute
   '/app/people/new': typeof AppPeopleNewRoute
   '/app/sequences/$id': typeof AppSequencesIdRoute
@@ -504,6 +531,7 @@ export interface FileRoutesByFullPath {
   '/app/tasks/': typeof AppTasksIndexRoute
   '/app/visitors/': typeof AppVisitorsIndexRoute
   '/app/workflows/': typeof AppWorkflowsIndexRoute
+  '/app/sequences/$id/edit': typeof AppSequencesIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -547,6 +575,9 @@ export interface FileRoutesByTo {
   '/app/companies/$id': typeof AppCompaniesIdRoute
   '/app/companies/new': typeof AppCompaniesNewRoute
   '/app/deals/$id': typeof AppDealsIdRoute
+  '/app/deals/new': typeof AppDealsNewRoute
+  '/app/forms/$id': typeof AppFormsIdRoute
+  '/app/forms/new': typeof AppFormsNewRoute
   '/app/people/$id': typeof AppPeopleIdRoute
   '/app/people/new': typeof AppPeopleNewRoute
   '/app/sequences/$id': typeof AppSequencesIdRoute
@@ -573,6 +604,7 @@ export interface FileRoutesByTo {
   '/app/tasks': typeof AppTasksIndexRoute
   '/app/visitors': typeof AppVisitorsIndexRoute
   '/app/workflows': typeof AppWorkflowsIndexRoute
+  '/app/sequences/$id/edit': typeof AppSequencesIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -620,6 +652,9 @@ export interface FileRoutesById {
   '/app/companies/$id': typeof AppCompaniesIdRoute
   '/app/companies/new': typeof AppCompaniesNewRoute
   '/app/deals/$id': typeof AppDealsIdRoute
+  '/app/deals/new': typeof AppDealsNewRoute
+  '/app/forms/$id': typeof AppFormsIdRoute
+  '/app/forms/new': typeof AppFormsNewRoute
   '/app/people/$id': typeof AppPeopleIdRoute
   '/app/people/new': typeof AppPeopleNewRoute
   '/app/sequences/$id': typeof AppSequencesIdRoute
@@ -646,6 +681,7 @@ export interface FileRoutesById {
   '/app/tasks/': typeof AppTasksIndexRoute
   '/app/visitors/': typeof AppVisitorsIndexRoute
   '/app/workflows/': typeof AppWorkflowsIndexRoute
+  '/app/sequences/$id_/edit': typeof AppSequencesIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -694,6 +730,9 @@ export interface FileRouteTypes {
     | '/app/companies/$id'
     | '/app/companies/new'
     | '/app/deals/$id'
+    | '/app/deals/new'
+    | '/app/forms/$id'
+    | '/app/forms/new'
     | '/app/people/$id'
     | '/app/people/new'
     | '/app/sequences/$id'
@@ -720,6 +759,7 @@ export interface FileRouteTypes {
     | '/app/tasks/'
     | '/app/visitors/'
     | '/app/workflows/'
+    | '/app/sequences/$id/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -763,6 +803,9 @@ export interface FileRouteTypes {
     | '/app/companies/$id'
     | '/app/companies/new'
     | '/app/deals/$id'
+    | '/app/deals/new'
+    | '/app/forms/$id'
+    | '/app/forms/new'
     | '/app/people/$id'
     | '/app/people/new'
     | '/app/sequences/$id'
@@ -789,6 +832,7 @@ export interface FileRouteTypes {
     | '/app/tasks'
     | '/app/visitors'
     | '/app/workflows'
+    | '/app/sequences/$id/edit'
   id:
     | '__root__'
     | '/'
@@ -835,6 +879,9 @@ export interface FileRouteTypes {
     | '/app/companies/$id'
     | '/app/companies/new'
     | '/app/deals/$id'
+    | '/app/deals/new'
+    | '/app/forms/$id'
+    | '/app/forms/new'
     | '/app/people/$id'
     | '/app/people/new'
     | '/app/sequences/$id'
@@ -861,6 +908,7 @@ export interface FileRouteTypes {
     | '/app/tasks/'
     | '/app/visitors/'
     | '/app/workflows/'
+    | '/app/sequences/$id_/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1321,6 +1369,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPeopleIdRouteImport
       parentRoute: typeof AppPeopleRouteRoute
     }
+    '/app/forms/new': {
+      id: '/app/forms/new'
+      path: '/forms/new'
+      fullPath: '/app/forms/new'
+      preLoaderRoute: typeof AppFormsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/forms/$id': {
+      id: '/app/forms/$id'
+      path: '/forms/$id'
+      fullPath: '/app/forms/$id'
+      preLoaderRoute: typeof AppFormsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/deals/new': {
+      id: '/app/deals/new'
+      path: '/deals/new'
+      fullPath: '/app/deals/new'
+      preLoaderRoute: typeof AppDealsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/deals/$id': {
       id: '/app/deals/$id'
       path: '/deals/$id'
@@ -1384,6 +1453,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/sequences/$id_/edit': {
+      id: '/app/sequences/$id_/edit'
+      path: '/$id/edit'
+      fullPath: '/app/sequences/$id/edit'
+      preLoaderRoute: typeof AppSequencesIdEditRouteImport
+      parentRoute: typeof AppSequencesRouteRoute
+    }
   }
 }
 
@@ -1436,12 +1512,14 @@ interface AppSequencesRouteRouteChildren {
   AppSequencesIdRoute: typeof AppSequencesIdRoute
   AppSequencesNewRoute: typeof AppSequencesNewRoute
   AppSequencesIndexRoute: typeof AppSequencesIndexRoute
+  AppSequencesIdEditRoute: typeof AppSequencesIdEditRoute
 }
 
 const AppSequencesRouteRouteChildren: AppSequencesRouteRouteChildren = {
   AppSequencesIdRoute: AppSequencesIdRoute,
   AppSequencesNewRoute: AppSequencesNewRoute,
   AppSequencesIndexRoute: AppSequencesIndexRoute,
+  AppSequencesIdEditRoute: AppSequencesIdEditRoute,
 }
 
 const AppSequencesRouteRouteWithChildren =
@@ -1455,6 +1533,9 @@ interface AppRouteChildren {
   AppSequencesRouteRoute: typeof AppSequencesRouteRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppDealsIdRoute: typeof AppDealsIdRoute
+  AppDealsNewRoute: typeof AppDealsNewRoute
+  AppFormsIdRoute: typeof AppFormsIdRoute
+  AppFormsNewRoute: typeof AppFormsNewRoute
   AppSettingsBillingRoute: typeof AppSettingsBillingRoute
   AppTasksIdRoute: typeof AppTasksIdRoute
   AppWorkflowsWorkflowIdRoute: typeof AppWorkflowsWorkflowIdRoute
@@ -1484,6 +1565,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppSequencesRouteRoute: AppSequencesRouteRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppDealsIdRoute: AppDealsIdRoute,
+  AppDealsNewRoute: AppDealsNewRoute,
+  AppFormsIdRoute: AppFormsIdRoute,
+  AppFormsNewRoute: AppFormsNewRoute,
   AppSettingsBillingRoute: AppSettingsBillingRoute,
   AppTasksIdRoute: AppTasksIdRoute,
   AppWorkflowsWorkflowIdRoute: AppWorkflowsWorkflowIdRoute,

@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-export type DashSectionId = "prospects" | "engagement" | "deals" | "workflows" | "agenda";
+export type DashSectionId = "prospects" | "companies" | "engagement" | "deals" | "workflows" | "agenda";
 
 export const DASH_SECTIONS: { id: DashSectionId; label: string }[] = [
   { id: "prospects", label: "Prospects" },
+  { id: "companies", label: "Entreprises" },
   { id: "engagement", label: "Engagement" },
   { id: "deals", label: "Opportunités" },
   { id: "workflows", label: "Workflows" },
@@ -80,7 +81,9 @@ export function writeSectionsPrefs(prefs: SectionsPrefs): void {
     window.localStorage.setItem(DASHBOARD_SECTIONS_KEY, JSON.stringify(prefs));
   } catch {
   }
-  queueMicrotask(() => window.dispatchEvent(new Event(DASHBOARD_SECTIONS_EVENT)));
+  queueMicrotask(() => {
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(DASHBOARD_SECTIONS_EVENT));
+  });
 }
 
 export function useSectionsPrefs() {

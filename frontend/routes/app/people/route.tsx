@@ -20,6 +20,8 @@ import {
   Undo2,
   Users,
   X,
+  Eye,
+  EyeOff,
 } from "@/components/icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -29,6 +31,7 @@ import { TableViewSkeleton } from "@/components/skeletons";
 import { KnownPeopleExplorer } from "@/components/discovery/known-people";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { ScoreStepper } from "@/components/ui/score-stepper";
+import { FilterGrid } from "@/components/common/filter-grid";
 import { ReliefGlyph } from "@academy/components/academy/glyphs/relief-glyph";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useContextMenu } from "@/hooks/use-context-menu";
@@ -56,10 +59,7 @@ import {
   MobileFilterSheetLocal,
   PageSizeSelect,
 } from "@/components/people/people-filters";
-import {
-  SettingsMenu,
-  buildLeadContextMenu,
-} from "@/components/people/people-shared";
+import { SettingsMenu, buildLeadContextMenu } from "@/components/people/people-shared";
 import {
   PeopleSearchDropdown,
   useFuzzyLeadSearch,
@@ -533,9 +533,7 @@ function PeopleListContent() {
                     : "border-border",
                 )}
               >
-                {prefs.hideKnownPeople && (
-                  <span className="block size-2 rounded-full bg-current" />
-                )}
+                {prefs.hideKnownPeople && <span className="block size-2 rounded-full bg-current" />}
               </span>
             </button>
 
@@ -577,6 +575,7 @@ function PeopleListContent() {
           <div className="px-3 pt-4 pb-6">
             <MobileEmptyState
               icon={Users}
+              illustration="/images/app/prospects-empty.svg"
               title="Aucun prospect"
               description="Créez votre premier prospect pour commencer à construire votre base de données."
               action={{
@@ -627,9 +626,7 @@ function PeopleListContent() {
                 leads={searched}
                 selectedIds={selectedIds}
                 onSelectRow={toggleSelectRow}
-                onOpen={(lead) =>
-                  navigate({ to: "/app/people/$id", params: { id: lead.id } })
-                }
+                onOpen={(lead) => navigate({ to: "/app/people/$id", params: { id: lead.id } })}
                 bindContext={bindContext}
                 tablesInOwnContainer={false}
               />
@@ -837,6 +834,7 @@ function PeopleListContent() {
         {!hasItems ? (
           <EmptyState
             icon={Users}
+            illustration="/images/app/prospects-empty.svg"
             title="Aucun prospect"
             description="Créez votre premier prospect pour commencer à construire votre base de données."
             actionLabel="Créer un prospect"
@@ -845,7 +843,7 @@ function PeopleListContent() {
         ) : (
           <>
             <section className="section-atelier p-3 md:p-4 space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
+              <FilterGrid>
                 <FilterDropdown
                   label="Industrie"
                   icon={Building2}
@@ -867,7 +865,7 @@ function PeopleListContent() {
                   width={220}
                 />
 
-                <div className="inline-flex items-center gap-1.5 text-xs md:text-sm h-10 px-3 border border-border rounded-lg bg-background">
+                <div className="flex items-center justify-between gap-1.5 text-xs md:text-sm h-10 px-3 border border-border rounded-lg bg-background">
                   <span className="text-muted-foreground inline-flex items-center gap-1">
                     Score
                     <ReliefGlyph kind="gte" size={12} tone="gold" />
@@ -876,6 +874,7 @@ function PeopleListContent() {
                     value={String(prefs.minScore)}
                     onChange={(v) => updatePrefs({ minScore: Number(v) || 0 })}
                     size="sm"
+                    className="w-auto shrink-0"
                   />
                 </div>
 
@@ -890,7 +889,7 @@ function PeopleListContent() {
                             : "score",
                     })
                   }
-                  className="inline-flex items-center gap-1.5 text-xs md:text-sm h-10 px-3 rounded-lg border border-border bg-background hover:bg-surface transition-colors"
+                  className="flex items-center gap-1.5 text-xs md:text-sm h-10 px-3 rounded-lg border border-border bg-background hover:bg-surface transition-colors"
                   title="Basculer Score → Nom → Manuel"
                 >
                   <span className="text-muted-foreground">Trier</span>
@@ -902,7 +901,7 @@ function PeopleListContent() {
                         ? "Nom"
                         : "Manuel"}
                   </span>
-                  <ArrowDown className="size-3 text-muted-foreground" />
+                  <ArrowDown className="ml-auto size-3 text-muted-foreground" />
                 </button>
 
                 <PageSizeSelect
@@ -910,15 +909,13 @@ function PeopleListContent() {
                   onChange={(n) => updatePrefs({ pageSize: n })}
                 />
 
-                <div className="ml-auto inline-flex rounded-lg border border-border p-0.5 bg-surface/40 h-10">
+                <div className="flex rounded-lg border border-border p-0.5 bg-surface/40 h-10">
                   <button
                     onClick={() => updatePrefs({ view: "table" })}
                     title="Vue tableau"
                     className={cn(
-                      "rounded px-3 py-1 transition-colors",
-                      prefs.view === "table"
-                        ? "bg-background shadow-sm"
-                        : "text-muted-foreground",
+                      "grid flex-1 place-items-center rounded px-3 transition-colors",
+                      prefs.view === "table" ? "bg-background shadow-sm" : "text-muted-foreground",
                     )}
                   >
                     <ListIcon className="size-4" />
@@ -927,16 +924,14 @@ function PeopleListContent() {
                     onClick={() => updatePrefs({ view: "cards" })}
                     title="Vue carte"
                     className={cn(
-                      "rounded px-3 py-1 transition-colors",
-                      prefs.view === "cards"
-                        ? "bg-background shadow-sm"
-                        : "text-muted-foreground",
+                      "grid flex-1 place-items-center rounded px-3 transition-colors",
+                      prefs.view === "cards" ? "bg-background shadow-sm" : "text-muted-foreground",
                     )}
                   >
                     <LayoutGrid className="size-4" />
                   </button>
                 </div>
-              </div>
+              </FilterGrid>
 
               <div className="relative w-full">
                 <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
@@ -1075,6 +1070,20 @@ function PeopleListContent() {
             )}
           </>
         )}
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => updatePrefs({ hideKnownPeople: !prefs.hideKnownPeople })}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+            aria-pressed={!prefs.hideKnownPeople}
+          >
+            {prefs.hideKnownPeople ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+            {prefs.hideKnownPeople
+              ? "Afficher les décideurs connus"
+              : "Masquer les décideurs connus"}
+          </button>
+        </div>
 
         {!prefs.hideKnownPeople && <KnownPeopleExplorer />}
       </div>

@@ -108,14 +108,14 @@ export function FilterDropdown({
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-lg border border-border bg-background h-10",
+          "flex w-full min-w-0 items-center gap-1.5 rounded-lg border border-border bg-background h-10",
           "px-3 text-xs md:text-sm font-medium transition-colors hover:bg-surface",
           open && "border-primary/50 bg-primary/5",
         )}
       >
         {Icon && <Icon className="size-4 text-muted-foreground shrink-0" />}
-        <span className="text-muted-foreground">{label}</span>
-        <span className="font-medium truncate max-w-[140px]">{displayLabel}</span>
+        <span className="shrink-0 text-muted-foreground">{label}</span>
+        <span className="min-w-0 flex-1 truncate text-left font-medium">{displayLabel}</span>
         <ChevronDown
           className={cn(
             "size-3.5 shrink-0 text-muted-foreground transition-transform",
@@ -183,7 +183,7 @@ export function PageSizeSelect({
   );
 
   return (
-    <div className="min-w-[140px]">
+    <div className="[&_button]:h-10">
       <SearchSelect
         value={String(value)}
         onChange={(v) => onChange(Number(v))}

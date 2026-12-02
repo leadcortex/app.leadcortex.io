@@ -35,21 +35,18 @@ function writeJson(key: string, value: unknown): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-  }
+  } catch {}
 }
 
 export function loadTemplates(): PromptTemplate[] {
   if (typeof window === "undefined") return [];
-  return safeParseArray<PromptTemplate>(
-    window.localStorage.getItem(TEMPLATES_KEY),
-  ).filter((t) => t && typeof t.id === "string" && typeof t.body === "string");
+  return safeParseArray<PromptTemplate>(window.localStorage.getItem(TEMPLATES_KEY)).filter(
+    (t) => t && typeof t.id === "string" && typeof t.body === "string",
+  );
 }
 
 export function saveTemplates(list: PromptTemplate[]): void {
-  const trimmed = [...list]
-    .sort((a, b) => b.updatedAt - a.updatedAt)
-    .slice(0, MAX_TEMPLATES);
+  const trimmed = [...list].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_TEMPLATES);
   writeJson(TEMPLATES_KEY, trimmed);
 }
 
@@ -107,9 +104,7 @@ export function filterTemplates(
   return list.filter((t) => {
     if (tag && t.tag && t.tag !== tag) return false;
     if (!needle) return true;
-    return (
-      t.title.toLowerCase().includes(needle) || t.body.toLowerCase().includes(needle)
-    );
+    return t.title.toLowerCase().includes(needle) || t.body.toLowerCase().includes(needle);
   });
 }
 

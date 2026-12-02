@@ -68,9 +68,7 @@ export function ProviderActivateDialog({
                   <ProviderBadge slug={p.slug} size={32} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{p.name}</p>
-                    <p className="line-clamp-1 text-xs text-muted-foreground">
-                      {p.description}
-                    </p>
+                    <p className="line-clamp-1 text-xs text-muted-foreground">{p.description}</p>
                   </div>
                   <span
                     className={cn(
@@ -102,8 +100,8 @@ export function ProviderActivateDialog({
             disabled={selected.size === 0}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
           >
-            Activer{selected.size > 0 ? ` ${selected.size} source${selected.size > 1 ? "s" : ""}` : ""}
-
+            Activer
+            {selected.size > 0 ? ` ${selected.size} source${selected.size > 1 ? "s" : ""}` : ""}
           </button>
         </DialogFooter>
       </DialogContent>

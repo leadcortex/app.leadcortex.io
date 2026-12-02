@@ -3,15 +3,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  BookmarkPlus,
-  Check,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-  X,
-} from "@/components/icons";
+import { BookmarkPlus, Check, Pencil, Plus, Search, Trash2, X } from "@/components/icons";
 import { cn } from "@/lib/core/utils";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { MobileSheet } from "@/components/ui/mobile-sheet";
@@ -91,8 +83,7 @@ export function PromptLibraryPanel({
     const trimmedBody = draft.body.trim();
     if (!trimmedBody) return;
     const now = Date.now();
-    const title =
-      draft.title.trim() || previewBody(trimmedBody, 34) || "Sans titre";
+    const title = draft.title.trim() || previewBody(trimmedBody, 34) || "Sans titre";
     const next = upsertTemplate({
       ...draft,
       title,
@@ -337,23 +328,21 @@ export function PromptLibraryPanel({
   );
 
   const content =
-    view.kind === "list" ? (
-      listBody
-    ) : view.kind === "create" ? (
-      editBody(view.draft, "create")
-    ) : (
-      editBody(view.draft, "edit")
-    );
+    view.kind === "list"
+      ? listBody
+      : view.kind === "create"
+        ? editBody(view.draft, "create")
+        : editBody(view.draft, "edit");
 
   if (isMobile) {
     return (
       <MobileSheet
         open={open}
         onOpenChange={onOpenChange}
-        title={view.kind === "list" ? "Prompts" : view.kind === "create" ? "Nouveau prompt" : "Modifier"}
-        {...(view.kind !== "list"
-          ? { onBack: () => setView({ kind: "list" }) }
-          : {})}
+        title={
+          view.kind === "list" ? "Prompts" : view.kind === "create" ? "Nouveau prompt" : "Modifier"
+        }
+        {...(view.kind !== "list" ? { onBack: () => setView({ kind: "list" }) } : {})}
         compact
       >
         <div className="px-3 pb-4 pt-2">{content}</div>
@@ -383,9 +372,7 @@ export function PromptLibraryPanel({
             </button>
           )}
         </div>
-        <div className="max-h-[62vh] overflow-y-auto overscroll-contain pr-1">
-          {content}
-        </div>
+        <div className="max-h-[62vh] overflow-y-auto overscroll-contain pr-1">{content}</div>
       </DialogContent>
     </Dialog>
   );

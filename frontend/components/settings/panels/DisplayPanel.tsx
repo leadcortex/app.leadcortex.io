@@ -14,10 +14,7 @@ import {
   type SidebarSide,
   type MobileNavSide,
 } from "@/lib/core/layout-prefs";
-import {
-  readPeoplePreferences,
-  summarizePeople,
-} from "@/lib/section-display/preferences";
+import { readPeoplePreferences, summarizePeople } from "@/lib/section-display/preferences";
 import { readCompanyPreferences, summarizeCompanies } from "@/lib/companies/preferences";
 import { readSectionsPrefs, summarizeSections } from "@/lib/dashboard/sections";
 import {
@@ -30,13 +27,7 @@ import { SectionConfigDispatcher } from "./section-configs";
 import { PanelIntro, PanelGroup, SettingsCard } from "./primitives";
 import { MobileNavDrilldown } from "./mobile-nav-editor";
 import { NAV_CATALOG } from "@/lib/mobile/nav-layout";
-import {
-  PhoneFrame,
-  PhoneSkeleton,
-  PhoneNavBar,
-  NAV_Y_BOTTOM,
-  NAV_Y_TOP,
-} from "./phone-preview";
+import { PhoneFrame, PhoneSkeleton, PhoneNavBar, NAV_Y_BOTTOM, NAV_Y_TOP } from "./phone-preview";
 
 const SIDEBAR_SIDES: { value: SidebarSide; label: string; hint: string }[] = [
   {
@@ -101,7 +92,15 @@ function DesktopSidebarPreview({ side }: { side: SidebarSide }) {
       <circle cx="16" cy="12" r="3.2" fill="#ff5f57" />
       <circle cx="27" cy="12" r="3.2" fill="#febc2e" />
       <circle cx="38" cy="12" r="3.2" fill="#28c840" />
-      <rect x="58" y="5.5" width={W - 72} height="13" rx="6.5" fill="currentColor" fillOpacity="0.07" />
+      <rect
+        x="58"
+        y="5.5"
+        width={W - 72}
+        height="13"
+        rx="6.5"
+        fill="currentColor"
+        fillOpacity="0.07"
+      />
       <text
         x="68"
         y="14.5"
@@ -192,9 +191,7 @@ function SelectorCard({
       className={cn(
         "group relative flex flex-col gap-2 rounded-xl border p-3 text-left transition-colors",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        active
-          ? "border-primary bg-primary/[0.04]"
-          : "border-border hover:bg-foreground/[0.03]",
+        active ? "border-primary bg-primary/[0.04]" : "border-border hover:bg-foreground/[0.03]",
       )}
     >
       {children}
@@ -219,12 +216,7 @@ function SelectorCard({
         >
           {active && (
             <svg viewBox="0 0 12 12" className="size-2.5" fill="none" stroke="currentColor">
-              <path
-                d="M2 6l3 3 5-6"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+              <path d="M2 6l3 3 5-6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           )}
         </span>
@@ -355,13 +347,7 @@ function SectionsDisplayBlock({ onOpen }: { onOpen: (key: SectionDisplayKey) => 
   );
 }
 
-function DrilldownView({
-  section,
-  onBack,
-}: {
-  section: SectionDisplayKey;
-  onBack: () => void;
-}) {
+function DrilldownView({ section, onBack }: { section: SectionDisplayKey; onBack: () => void }) {
   const meta = getSectionDisplayMeta(section);
 
   return (
@@ -401,10 +387,7 @@ export function DisplayPanel({ initialView }: { initialView?: "mobile-nav" } = {
 
   return (
     <div className="space-y-8 md:space-y-12">
-      <PanelIntro
-        title="Affichage"
-        description="Ces réglages sont enregistrés sur cet appareil."
-      />
+      <PanelIntro title="Affichage" description="Ces réglages sont enregistrés sur cet appareil." />
 
       <GlobalDisplayBlock onOpenMobileNav={() => setMobileNavOpen(true)} />
 

@@ -205,9 +205,7 @@ function MenuView({
       <div className="space-y-6">
         {grouped.map((g) => (
           <section key={g.key}>
-            <h3 className="mb-2 px-4 text-[13px] font-medium text-muted-foreground">
-              {g.label}
-            </h3>
+            <h3 className="mb-2 px-4 text-[13px] font-medium text-muted-foreground">{g.label}</h3>
             <ul className="overflow-hidden rounded-2xl border border-border/70 bg-surface/30">
               {g.items.map((item, i) => {
                 const Icon = ICONS[item.key];

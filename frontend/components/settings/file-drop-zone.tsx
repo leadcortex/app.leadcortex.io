@@ -1,6 +1,7 @@
 // frontend/components/settings/file-drop-zone.tsx
 
-import { useCallback, useRef, useState, type DragEvent } from "react";
+import { useCallback, useRef } from "react";
+import { useDropTarget } from "@/hooks/use-drop-target";
 import { FileText, UploadCloud, X } from "@/components/icons";
 import { cn } from "@/lib/core/utils";
 
@@ -50,7 +51,6 @@ export function FileDropZone({
   onReject,
 }: FileDropZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
 
   const acceptAttr = accept.join(",");
   const computedHint =
@@ -80,27 +80,17 @@ export function FileDropZone({
     [accept, maxSize, onChange, onReject],
   );
 
-  const onDrop = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragging(false);
-    if (disabled) return;
-    const file = e.dataTransfer.files?.[0];
-    if (file) handleFile(file);
-  };
-
-  const onDragOver = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (disabled) return;
-    setDragging(true);
-  };
-
-  const onDragLeave = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragging(false);
-  };
+  const handleRef = useRef(handleFile);
+  handleRef.current = handleFile;
+  const { ref: dropRef, isActive: dragging } = useDropTarget({
+    label: label.toLowerCase().startsWith("déposez")
+      ? "comme fichier de compétence"
+      : `dans « ${label} »`,
+    layer: "dialog",
+    single: true,
+    enabled: !disabled && !value,
+    onFiles: ([file]) => file && handleRef.current(file),
+  });
 
   if (value) {
     return (
@@ -139,9 +129,7 @@ export function FileDropZone({
 
   return (
     <div
-      onDrop={onDrop}
-      onDragOver={onDragOver}
-      onDragLeave={onDragLeave}
+      ref={dropRef}
       onClick={() => !disabled && inputRef.current?.click()}
       role="button"
       tabIndex={disabled ? -1 : 0}

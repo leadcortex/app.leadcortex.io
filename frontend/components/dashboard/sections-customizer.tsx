@@ -17,6 +17,17 @@ const DRAWINGS: Record<DashSectionId, ReactNode> = {
       <path d="M120 4h112l-16 11h-80zM140 19h72l-12 10h-48zM156 33h40v3h-40z" />
     </>
   ),
+  companies: (
+    <>
+      <path d="M4 40V8h28v32zM38 40V18h22v22zM66 40V26h18v14z" />
+      {[6, 18, 30].map((y) => (
+        <g key={y}>
+          <rect x="112" y={y} width="8" height="8" rx="2" />
+          <rect x="128" y={y + 2} width="104" height="4" rx="2" />
+        </g>
+      ))}
+    </>
+  ),
   engagement: (
     <>
       <path

@@ -1,22 +1,26 @@
 // frontend/routes/app/sequences/$id.tsx
 
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Badge, PageHeader } from "@/components/common/ui-primitives";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { PageHeader } from "@/components/common/ui-primitives";
 import { Button } from "@/components/ui/button";
-import { useAppStore } from "@/lib/state/store";
+import { useAppStore, type Sequence } from "@/lib/state/store";
 import {
   ArrowLeft,
   Play,
   Pause,
+  Pencil,
   Edit,
-  MoreHorizontal,
-  Users,
-  BarChart3,
-  Send,
+  Copy,
+  Trash2,
+  Mail,
+  Linkedin,
+  Phone,
 } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DetailViewSkeleton } from "@/components/skeletons";
+import { ActionMenu } from "@/components/common/action-menu";
+import { RenameDialog } from "@/components/common/rename-dialog";
 import { cn } from "@/lib/core/utils";
 
 export const Route = createFileRoute("/app/sequences/$id")({
@@ -27,12 +31,36 @@ export const Route = createFileRoute("/app/sequences/$id")({
   component: SequencesDetailPage,
 });
 
+const CHANNEL = {
+  email: { label: "Email", icon: Mail },
+  linkedin: { label: "LinkedIn", icon: Linkedin },
+  call: { label: "Appel", icon: Phone },
+} as const;
+
+const STATUS_LABEL: Record<Sequence["status"], string> = {
+  active: "Active",
+  paused: "En pause",
+  draft: "Brouillon",
+};
+
+const dayLabel = (d: number) => (d === 0 ? "J0" : `J+${d}`);
+const pct = (v: string) => Math.max(0, Math.min(100, Number.parseFloat(v) || 0));
+
 function SequencesDetailPage() {
   const { id } = Route.useParams();
-  const { sequences, toggleSequenceStatus } = useAppStore();
+  const navigate = useNavigate();
+  const {
+    sequences,
+    toggleSequenceStatus,
+    updateSequence,
+    duplicateSequence,
+    deleteSequence,
+    restoreSequence,
+    addActivity,
+  } = useAppStore();
   const sequence = sequences.find((s) => s.id === id);
-
   const [activeTab, setActiveTab] = useState<"overview" | "steps" | "analytics">("overview");
+  const [renameOpen, setRenameOpen] = useState(false);
 
   if (!sequence) {
     return (
@@ -49,20 +77,45 @@ function SequencesDetailPage() {
   }
 
   const isActive = sequence.status === "active";
+  const steps = [...(sequence.stepsDetail ?? [])].sort((a, b) => a.delay - b.delay);
+
+  const rename = (next: string) => {
+    updateSequence(sequence.id, { name: next });
+    addActivity("Séquence renommée", next);
+    toast.success("Séquence renommée");
+  };
+
+  const remove = () => {
+    const index = sequences.findIndex((s) => s.id === sequence.id);
+    const saved = sequence;
+    deleteSequence(sequence.id);
+    addActivity("Séquence supprimée", saved.name);
+    toast.success(`« ${saved.name} » supprimée`, {
+      action: {
+        label: "Annuler",
+        onClick: () => {
+          restoreSequence(saved, index);
+          navigate({ to: "/app/sequences/$id", params: { id: saved.id } });
+        },
+      },
+      duration: 6000,
+    });
+    navigate({ to: "/app/sequences" });
+  };
 
   return (
-    <div className="max-w-6xl">
+    <div className="mx-auto w-full max-w-[1100px] pb-10">
       <Link
         to="/app/sequences"
-        className="mb-6 inline-flex items-center gap-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
+        className="mb-4 inline-flex h-8 items-center gap-2 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
       >
         <ArrowLeft className="size-4" /> Séquences
       </Link>
 
       <PageHeader
-        eyebrow={isActive ? "Séquence active" : "Séquence en pause"}
+        eyebrow={`Séquence · ${STATUS_LABEL[sequence.status].toLowerCase()}`}
         title={sequence.name}
-        description={`${sequence.leads} leads · ${sequence.replies} de réponses`}
+        description={`${sequence.leads} prospect${sequence.leads > 1 ? "s" : ""} · ${pct(sequence.replies)} % de réponses`}
         actions={
           <>
             <Button
@@ -75,172 +128,235 @@ function SequencesDetailPage() {
               {isActive ? <Pause /> : <Play />}
               {isActive ? "Mettre en pause" : "Activer"}
             </Button>
-            <Button variant="outline" size="icon" aria-label="Modifier" title="Modifier">
-              <Edit />
+            <Button variant="outline" asChild>
+              <Link to="/app/sequences/$id/edit" params={{ id: sequence.id }}>
+                <Edit /> Modifier
+              </Link>
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Plus d'actions" title="Plus d'actions">
-              <MoreHorizontal />
-            </Button>
+            <ActionMenu
+              title="Plus d'actions"
+              items={[
+                { label: "Renommer", icon: Pencil, onSelect: () => setRenameOpen(true) },
+                {
+                  label: "Dupliquer",
+                  icon: Copy,
+                  onSelect: () => {
+                    duplicateSequence(sequence.id);
+                    toast.success(`« ${sequence.name} » dupliquée`);
+                  },
+                },
+                {
+                  label: "Supprimer",
+                  icon: Trash2,
+                  tone: "danger",
+                  separatorBefore: true,
+                  onSelect: remove,
+                },
+              ]}
+            />
           </>
         }
       />
 
-      <div className="mb-6 overflow-x-auto border-b border-border scrollbar-hide md:mb-8">
-        <div className="flex min-w-max gap-6">
-          {(["overview", "steps", "analytics"] as const).map((tab) => {
-            const labels = { overview: "Aperçu", steps: "Étapes", analytics: "Analyses" };
-            return (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={cn(
-                  "-mb-px whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition-colors",
-                  activeTab === tab
-                    ? "border-primary text-foreground"
-                    : "border-transparent text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {labels[tab]}
-              </button>
-            );
-          })}
-        </div>
+      <div
+        role="tablist"
+        className="scrollbar-hide mb-6 flex max-w-full gap-6 overflow-x-auto border-b border-border md:mb-8"
+      >
+        {(["overview", "steps", "analytics"] as const).map((tab) => {
+          const labels = { overview: "Aperçu", steps: "Étapes", analytics: "Résultats" };
+          const on = activeTab === tab;
+          return (
+            <button
+              key={tab}
+              role="tab"
+              aria-selected={on}
+              onClick={() => setActiveTab(tab)}
+              className={cn(
+                "-mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition-colors",
+                on
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {labels[tab]}
+              {tab === "steps" && (
+                <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                  {sequence.steps}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
-      {activeTab === "overview" && <OverviewTab sequence={sequence} />}
-      {activeTab === "steps" && <StepsTab />}
-      {activeTab === "analytics" && <AnalyticsTab />}
+      {activeTab === "overview" && <OverviewTab sequence={sequence} steps={steps} />}
+      {activeTab === "steps" && <StepsTab steps={steps} />}
+      {activeTab === "analytics" && <ResultsTab sequence={sequence} />}
+
+      <RenameDialog
+        open={renameOpen}
+        onOpenChange={setRenameOpen}
+        title="Renommer la séquence"
+        initialName={sequence.name}
+        onRename={rename}
+      />
     </div>
   );
 }
 
-type SequenceRow = ReturnType<typeof useAppStore>["sequences"][number];
-
-function OverviewTab({ sequence }: { sequence: SequenceRow }) {
+function OverviewTab({
+  sequence,
+  steps,
+}: {
+  sequence: Sequence;
+  steps: NonNullable<Sequence["stepsDetail"]>;
+}) {
+  const channels = Array.from(new Set(steps.map((s) => CHANNEL[s.type].label)));
+  const days = steps.reduce((m, s) => Math.max(m, s.delay), 0);
+  const s = sequence.settings;
   const rows: { label: string; value: React.ReactNode }[] = [
-    { label: "Canaux", value: "Email et LinkedIn" },
+    { label: "Statut", value: STATUS_LABEL[sequence.status] },
+    { label: "Objectif", value: sequence.objective },
+    { label: "Audience", value: sequence.audience },
+    { label: "Canaux", value: channels.join(", ") },
     {
-      label: "Statut",
-      value: (
-        <Badge tone={sequence.status === "active" ? "primary" : "muted"}>
-          {sequence.status === "active" ? "Active" : "En pause"}
-        </Badge>
-      ),
+      label: "Durée",
+      value: `${sequence.steps} étape${sequence.steps > 1 ? "s" : ""}${
+        days > 0 ? ` sur ${days} jour${days > 1 ? "s" : ""}` : ""
+      }`,
     },
-    { label: "Leads", value: sequence.leads },
-    { label: "Étapes", value: sequence.steps },
-    { label: "Taux d'ouverture", value: sequence.opens },
-    { label: "Taux de réponse", value: sequence.replies },
+    {
+      label: "Envoi",
+      value: s
+        ? `${s.dailyLimit} par jour, ${s.sendDays.join(", ")}, de ${s.sendWindowStart} à ${s.sendWindowEnd}`
+        : undefined,
+    },
+    { label: "Tags", value: sequence.tags?.length ? sequence.tags.join(", ") : undefined },
   ];
 
   return (
-    <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_280px] md:gap-12">
-      <section>
-        <h2 className="text-base font-semibold">Détails</h2>
-        <dl className="mt-4 divide-y divide-border border-y border-border">
+    <div className="flex flex-wrap items-start gap-x-12 gap-y-8">
+      <section className="min-w-0 flex-[999_1_28rem]">
+        {sequence.description && (
+          <p className="mb-6 max-w-prose text-sm leading-relaxed text-muted-foreground">
+            {sequence.description}
+          </p>
+        )}
+        <dl className="divide-y divide-border border-y border-border">
           {rows.map((r) => (
-            <div key={r.label} className="flex items-center justify-between gap-4 py-3 text-sm">
-              <dt className="text-muted-foreground">{r.label}</dt>
-              <dd className="font-medium tabular-nums">{r.value}</dd>
+            <div key={r.label} className="flex items-start justify-between gap-4 py-3 text-sm">
+              <dt className="shrink-0 text-muted-foreground">{r.label}</dt>
+              <dd
+                className={cn(
+                  "min-w-0 break-words text-right font-medium tabular-nums",
+                  !r.value && "font-normal text-muted-foreground",
+                )}
+              >
+                {r.value || "Non renseigné"}
+              </dd>
             </div>
           ))}
         </dl>
       </section>
 
-      <section>
-        <h2 className="text-base font-semibold">Actions</h2>
-        <div className="mt-4 flex flex-col gap-2">
-          <Button
-            variant="outline"
-            className="justify-start"
-            onClick={() => toast.info("Ajout de leads...")}
-          >
-            <Users /> Ajouter des leads
-          </Button>
-          <Button
-            variant="outline"
-            className="justify-start"
-            onClick={() => toast.info("Édition de la séquence...")}
-          >
-            <Edit /> Modifier la séquence
-          </Button>
-          <Button
-            variant="outline"
-            className="justify-start"
-            onClick={() => toast.info("Export en cours...")}
-          >
-            <Send /> Exporter les données
-          </Button>
-        </div>
+      <section className="section-atelier min-w-0 flex-[1_1_16rem] space-y-4 p-4">
+        <h2 className="section-atelier__title text-base">En bref</h2>
+        <Stat label="Prospects inscrits" value={String(sequence.leads)} />
+        <Stat label="Ouvertures" value={`${pct(sequence.opens)} %`} bar={pct(sequence.opens)} />
+        <Stat label="Réponses" value={`${pct(sequence.replies)} %`} bar={pct(sequence.replies)} />
       </section>
     </div>
   );
 }
 
-function StepsTab() {
-  const steps = [
-    { number: 1, label: "Email de prospection", channel: "Email", delay: "Jour 1" },
-    { number: 2, label: "Relance LinkedIn", channel: "LinkedIn", delay: "Jour 3" },
-    { number: 3, label: "Email de suivi", channel: "Email", delay: "Jour 5" },
-    { number: 4, label: "Relance finale", channel: "Email", delay: "Jour 8" },
-    { number: 5, label: "Appel de clôture", channel: "Appel", delay: "Jour 12" },
-  ];
+function Stat({ label, value, bar }: { label: string; value: string; bar?: number }) {
+  return (
+    <div className="space-y-1">
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="font-semibold tabular-nums">{value}</span>
+      </div>
+      {bar != null && (
+        <div className="h-1 overflow-hidden rounded-full bg-secondary">
+          <div className="h-full rounded-full bg-primary" style={{ width: `${bar}%` }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StepsTab({ steps }: { steps: NonNullable<Sequence["stepsDetail"]> }) {
+  if (steps.length === 0) {
+    return (
+      <p className="py-8 text-center text-sm text-muted-foreground">
+        Le détail des étapes n'est pas enregistré pour cette séquence.
+      </p>
+    );
+  }
 
   return (
-    <ol className="divide-y divide-border border-y border-border">
-      {steps.map((s) => (
-        <li key={s.number} className="flex items-center gap-4 py-3">
-          <span className="w-6 shrink-0 text-sm tabular-nums text-muted-foreground">
-            {s.number}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{s.label}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {s.channel} · {s.delay}
-            </p>
-          </div>
-          <Button variant="ghost" size="sm">
-            Modifier
-          </Button>
-        </li>
-      ))}
+    <ol className="relative max-w-3xl">
+      <span aria-hidden className="absolute bottom-6 left-[1.125rem] top-6 w-px bg-border" />
+      {steps.map((s, i) => {
+        const Icon = CHANNEL[s.type].icon;
+        return (
+          <li key={s.id} className="relative flex gap-4 pb-4 last:pb-0">
+            <span className="relative z-10 mt-3 grid size-9 shrink-0 place-items-center rounded-full border border-primary/40 bg-background text-primary">
+              <Icon className="size-4" />
+            </span>
+            <div className="min-w-0 flex-1 rounded-xl border border-border bg-background p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-medium">
+                  Étape {i + 1} · {CHANNEL[s.type].label}
+                </p>
+                <span className="rounded-md bg-surface px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
+                  {dayLabel(s.delay)}
+                </span>
+              </div>
+              {s.subject && <p className="mt-2 text-sm font-medium">{s.subject}</p>}
+              {s.content && (
+                <p className="mt-1 line-clamp-3 whitespace-pre-line text-sm text-muted-foreground">
+                  {s.content}
+                </p>
+              )}
+            </div>
+          </li>
+        );
+      })}
     </ol>
   );
 }
 
-function AnalyticsTab() {
-  const items = [
-    { label: "Email 1 envoyé", value: 42, total: 42 },
-    { label: "Email 1 ouvert", value: 28, total: 42 },
-    { label: "Relance LinkedIn", value: 18, total: 42 },
-    { label: "Email 2 envoyé", value: 12, total: 42 },
-  ];
+function ResultsTab({ sequence }: { sequence: Sequence }) {
+  const opens = pct(sequence.opens);
+  const replies = pct(sequence.replies);
   return (
-    <section className="max-w-2xl">
-      <h2 className="text-base font-semibold">Leads par étape</h2>
-      <div className="mt-4 space-y-3">
-        {items.map((item) => (
-          <div key={item.label} className="flex items-center gap-3">
-            <span className="w-32 shrink-0 truncate text-[13px] text-muted-foreground md:w-40">
-              {item.label}
+    <section className="max-w-2xl space-y-6">
+      <p className="text-sm text-muted-foreground">
+        Sur {sequence.leads} prospect{sequence.leads > 1 ? "s" : ""} inscrit
+        {sequence.leads > 1 ? "s" : ""}.
+      </p>
+      {[
+        { label: "Ont ouvert", value: opens },
+        { label: "Ont répondu", value: replies },
+      ].map((r) => (
+        <div key={r.label} className="space-y-2">
+          <div className="flex items-baseline justify-between text-sm">
+            <span>{r.label}</span>
+            <span className="tabular-nums text-muted-foreground">
+              {Math.round((r.value / 100) * sequence.leads)} · {r.value} %
             </span>
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-secondary">
-              <div
-                className="h-full rounded-full bg-primary"
-                style={{ width: `${(item.value / item.total) * 100}%` }}
-              />
-            </div>
-            <span className="w-8 shrink-0 text-right text-[13px] tabular-nums">{item.value}</span>
           </div>
-        ))}
-      </div>
-      <Button
-        variant="link"
-        className="mt-6 px-0"
-        onClick={() => toast.info("Rapport détaillé en cours...")}
-      >
-        <BarChart3 /> Voir le rapport complet
-      </Button>
+          <div className="h-2 overflow-hidden rounded-full bg-secondary">
+            <div className="h-full rounded-full bg-primary" style={{ width: `${r.value}%` }} />
+          </div>
+        </div>
+      ))}
+      {sequence.leads === 0 && (
+        <p className="text-xs text-muted-foreground">
+          Les résultats apparaîtront quand la séquence aura des prospects inscrits.
+        </p>
+      )}
     </section>
   );
 }

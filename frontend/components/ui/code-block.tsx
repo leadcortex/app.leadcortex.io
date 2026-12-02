@@ -1,66 +1,26 @@
 // frontend/components/ui/code-block.tsx
+// Bloc de code du chat : sobre et clair, aux couleurs du thème (suit aussi le mode sombre).
 
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { ChevronDown } from "@/components/icons";
 import { cn } from "@/lib/core/utils";
 import { CopyButton } from "@/components/ui/copy-button";
+import { highlightLine, normalizeLanguage } from "@/lib/ui/code-highlight";
 
-const KEYWORDS: Record<string, Set<string>> = {
-  javascript: new Set(
-    "const let var function return if else for while class new await async import from export try catch throw typeof of in null true false undefined this".split(
-      " ",
-    ),
-  ),
-  typescript: new Set(
-    "const let var function return if else for while class new await async import from export try catch throw typeof of in type interface implements extends public private readonly enum null true false undefined this".split(
-      " ",
-    ),
-  ),
-  python: new Set(
-    "def class return if elif else for while import from as try except finally with lambda None True False and or not in is pass raise yield async await".split(
-      " ",
-    ),
-  ),
-  sql: new Set(
-    "select from where group by order having limit insert into values update set delete join left right inner outer on as and or not null distinct count sum avg case when then end".split(
-      " ",
-    ),
-  ),
-  bash: new Set(
-    "cd ls pwd mkdir rm cp mv echo export alias source sudo apt npm pnpm yarn git docker curl wget".split(
-      " ",
-    ),
-  ),
-  json: new Set(["true", "false", "null"]),
-  html: new Set(["div", "span", "class", "id", "href", "src", "style"]),
-  css: new Set(["important", "media", "import"]),
+const LANGUAGE_LABEL: Record<string, string> = {
+  javascript: "JavaScript",
+  typescript: "TypeScript",
+  python: "Python",
+  sql: "SQL",
+  bash: "Terminal",
+  json: "JSON",
+  html: "HTML",
+  css: "CSS",
+  go: "Go",
+  rust: "Rust",
 };
-
-type Token = { text: string; cls: string };
-
-const RE_TOKEN =
-  /(\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/|--[^\n]*)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)|\b(\d+(?:\.\d+)?)\b|([A-Za-z_$][\w$]*)/g;
-
-function highlight(line: string, language: string): Token[] {
-  const kw = KEYWORDS[language] ?? KEYWORDS.javascript!;
-  const out: Token[] = [];
-  let last = 0;
-  let m: RegExpExecArray | null;
-  RE_TOKEN.lastIndex = 0;
-  while ((m = RE_TOKEN.exec(line))) {
-    if (m.index > last) out.push({ text: line.slice(last, m.index), cls: "" });
-    const [raw, comment, str, num, word] = m;
-    if (comment) out.push({ text: raw, cls: "text-emerald-500/85 italic" });
-    else if (str) out.push({ text: raw, cls: "text-amber-300/90" });
-    else if (num) out.push({ text: raw, cls: "text-fuchsia-300/90" });
-    else if (word && kw.has(word)) out.push({ text: raw, cls: "text-sky-300/95 font-medium" });
-    else out.push({ text: raw, cls: "" });
-    last = m.index + raw.length;
-  }
-  if (last < line.length) out.push({ text: line.slice(last), cls: "" });
-  return out;
-}
 
 export type CodeBlockProps = {
   code: string;
@@ -68,60 +28,68 @@ export type CodeBlockProps = {
   maxHeight?: number;
   className?: string;
   lineNumbers?: boolean;
+  /** Nom de fichier affiché à la place du langage. */
+  filename?: string;
 };
+
+const COLLAPSE_AFTER = 18;
 
 export function CodeBlock({
   code,
   language = "text",
-  maxHeight = 320,
+  maxHeight = 360,
   className,
   lineNumbers = true,
+  filename,
 }: CodeBlockProps) {
   const lines = useMemo(() => code.replace(/\n$/, "").split("\n"), [code]);
-  const displayLang = language === "text" ? "" : language;
+  const lang = normalizeLanguage(language);
+  const label = filename ?? LANGUAGE_LABEL[lang] ?? (lang && lang !== "text" ? lang : "Code");
+  const long = lines.length > COLLAPSE_AFTER;
+  const [expanded, setExpanded] = useState(false);
 
   return (
     <div
       className={cn(
-        "not-prose my-2 flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[oklch(0.18_0.02_260)] text-zinc-100 shadow-sm",
+        "not-prose my-2 overflow-hidden rounded-xl border border-border bg-surface/40 text-foreground",
         className,
       )}
     >
-      <div className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-white/[0.03] px-2.5 py-1.5">
-        <span className="flex items-center gap-1.5 text-[10.5px] font-medium uppercase tracking-wide text-zinc-400">
-          <span className="inline-block size-1.5 rounded-full bg-emerald-400/80" />
-          {displayLang || "code"}
-        </span>
-        <span className="text-[10px] tabular-nums text-zinc-500">
+      <div className="flex items-center gap-2 border-b border-border bg-background/60 px-3 py-1.5">
+        <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">{label}</span>
+        <span className="text-[11px] tabular-nums text-muted-foreground/70">
           {lines.length} ligne{lines.length > 1 ? "s" : ""}
         </span>
-        <div className="ml-auto -mr-0.5">
-          <CopyButton
-            text={code}
-            size="xs"
-            variant="ghost"
-            className="text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-            label="Copier le code"
-            copiedLabel="Code copié"
-          />
-        </div>
+        <CopyButton
+          text={code}
+          size="xs"
+          variant="ghost"
+          className="-mr-1 ml-auto text-muted-foreground hover:text-foreground"
+          label="Copier le code"
+          copiedLabel="Code copié"
+        />
       </div>
 
       <div
-        className="scrollbar-compact min-h-0 overflow-auto overscroll-contain font-mono text-[11.5px] leading-[1.6]"
-        style={{ maxHeight: `min(${maxHeight}px, 60vh)` }}
+        // Défilement horizontal seulement : la molette et le doigt font défiler la conversation.
+        // Un long bloc replié est coupé (avec un fondu) et se déplie avec le bouton du bas.
+        className={cn(
+          "scroll-x-bar relative overflow-x-auto overflow-y-hidden overscroll-x-contain font-mono text-[12px] leading-[1.65]",
+          long && !expanded && "[mask-image:linear-gradient(to_bottom,black_80%,transparent)]",
+        )}
+        style={{ maxHeight: long && !expanded ? `min(${maxHeight}px, 60vh)` : undefined }}
       >
         <table className="w-full border-collapse">
           <tbody>
             {lines.map((line, i) => (
               <tr key={i} className="align-top">
                 {lineNumbers && (
-                  <td className="sticky left-0 select-none bg-[oklch(0.18_0.02_260)] py-px pl-2.5 pr-2 text-right text-zinc-500/80 tabular-nums">
+                  <td className="sticky left-0 w-px select-none bg-surface/80 py-px pl-3 pr-3 text-right tabular-nums text-muted-foreground/60 backdrop-blur">
                     {i + 1}
                   </td>
                 )}
-                <td className="whitespace-pre py-px pr-3">
-                  {highlight(line, language).map((t, j) => (
+                <td className={cn("whitespace-pre py-px pr-4", !lineNumbers && "pl-3")}>
+                  {highlightLine(line, lang).map((t, j) => (
                     <span key={j} className={t.cls || undefined}>
                       {t.text}
                     </span>
@@ -132,6 +100,20 @@ export function CodeBlock({
           </tbody>
         </table>
       </div>
+
+      {long && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          className="flex w-full items-center justify-center gap-1.5 border-t border-border bg-background/60 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ChevronDown
+            className={cn("size-3.5 transition-transform duration-200", expanded && "rotate-180")}
+          />
+          {expanded ? "Réduire" : `Afficher les ${lines.length} lignes`}
+        </button>
+      )}
     </div>
   );
 }

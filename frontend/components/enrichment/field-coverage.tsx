@@ -1,19 +1,15 @@
 // frontend/components/enrichment/field-coverage.tsx
+// Ce que les sources actives trouvent au mieux, champ par champ.
 
-import { Building2, Linkedin, Mail, Phone } from "@/components/icons";
 import type { EnrichmentProvider } from "@/lib/enrichment/mock";
-import { FIELD_LABELS, type EnrichableField, sourcesFor } from "@/lib/enrichment/metrics";
-import { CoverageBar } from "@/components/charts/coverage-bar";
-import { ProviderBadge } from "./provider-badge";
+import { type EnrichableField, sourcesFor } from "@/lib/enrichment/metrics";
 
-const FIELDS: EnrichableField[] = ["email", "phone", "linkedin", "company"];
-
-const ICONS: Record<EnrichableField, typeof Mail> = {
-  email: Mail,
-  phone: Phone,
-  linkedin: Linkedin,
-  company: Building2,
-};
+const FIELDS: { id: EnrichableField; label: string }[] = [
+  { id: "email", label: "Email" },
+  { id: "phone", label: "Téléphone" },
+  { id: "linkedin", label: "LinkedIn" },
+  { id: "company", label: "Entreprise" },
+];
 
 export function FieldCoverage({
   providers,
@@ -24,39 +20,20 @@ export function FieldCoverage({
 }) {
   return (
     <ul className="space-y-3">
-      {FIELDS.map((f) => {
-        const Icon = ICONS[f];
-        const pct = coverage[f];
-        const sources = sourcesFor(providers, f);
-
+      {FIELDS.map(({ id, label }) => {
+        const pct = coverage[id];
+        const count = sourcesFor(providers, id).length;
         return (
-          <li key={f}>
-            <CoverageBar
-              icon={<Icon className="size-4" strokeWidth={1.75} />}
-              label={FIELD_LABELS[f]}
-              value={pct}
-              providers={
-                sources.length === 0 ? (
-                  <span className="text-xs text-muted-foreground">Aucune source</span>
-                ) : (
-                  <>
-                    {sources.slice(0, 3).map((p) => (
-                      <span
-                        key={p.id}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2 py-0.5 text-xs"
-
-                        title={`${p.name} · ${p.coverage[f]}%`}
-                      >
-                        <ProviderBadge slug={p.slug} size={14} ring={false} />
-                        <span className="max-w-[80px] truncate">
-                          {p.name.split(" ")[0]}
-                        </span>
-                      </span>
-                    ))}
-                  </>
-                )
-              }
-            />
+          <li key={id} className="space-y-1">
+            <div className="flex items-baseline justify-between gap-2 text-sm">
+              <span>{label}</span>
+              <span className="tabular-nums text-muted-foreground">
+                {count === 0 ? "Aucune source" : `${pct} %`}
+              </span>
+            </div>
+            <div className="h-1 overflow-hidden rounded-full bg-secondary">
+              <div className="h-full rounded-full bg-primary/70" style={{ width: `${pct}%` }} />
+            </div>
           </li>
         );
       })}

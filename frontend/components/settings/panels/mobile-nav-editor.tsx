@@ -156,15 +156,11 @@ export function MobileNavEditorView({
       <div className="space-y-3">
         <div className="flex items-baseline justify-between gap-2 px-1">
           <h4 className="text-base font-semibold">Ajouter une section</h4>
-          {full && (
-            <span className="text-xs text-muted-foreground">Barre complète (5 max)</span>
-          )}
+          {full && <span className="text-xs text-muted-foreground">Barre complète (5 max)</span>}
         </div>
         {groups.map((g) => (
           <div key={g.label}>
-            <p className="mb-2 px-1 text-[13px] font-medium text-muted-foreground">
-              {g.label}
-            </p>
+            <p className="mb-2 px-1 text-[13px] font-medium text-muted-foreground">{g.label}</p>
             <div className="flex flex-wrap gap-2">
               {g.pages.map((p) => (
                 <button

@@ -32,6 +32,7 @@ describe("préférences des sections", () => {
     expect(sanitizeSectionsPrefs({ order: ["agenda", "agenda"], hidden: [] }).order).toEqual([
       "agenda",
       "prospects",
+      "companies",
       "engagement",
       "deals",
       "workflows",
@@ -42,7 +43,7 @@ describe("préférences des sections", () => {
     const p = DEFAULT_SECTIONS_PREFS;
     expect(toggleSection(p, "deals").hidden).toEqual(["deals"]);
     expect(toggleSection(toggleSection(p, "deals"), "deals").hidden).toEqual([]);
-    expect(moveSection(p, "engagement", -1).order[0]).toBe("engagement");
+    expect(moveSection(p, "companies", -1).order[0]).toBe("companies");
     expect(moveSection(p, "prospects", -1)).toEqual(p);
     expect(moveSection(p, "agenda", 1)).toEqual(p);
   });

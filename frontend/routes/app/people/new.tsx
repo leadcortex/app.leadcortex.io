@@ -3,31 +3,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
-  Save,
   Sparkles,
-  Check,
-  User as UserIcon,
-  UserRound,
-  Briefcase,
-  Building2,
   Mail,
   Phone as PhoneIcon,
-  Linkedin,
   ChevronDown,
   Search,
   Loader2,
-  MapPin,
-  Globe,
-  Tag,
   Radio,
-  Gauge,
-  StickyNote,
   X,
-  Image as ImageIcon,
-  TrendingUp,
-  CheckCircle2,
-  Circle,
-  Info,
 } from "@/components/icons";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -44,19 +27,22 @@ import {
 import { openAssistant } from "@/components/ai-assistant/assistant-bus";
 import { CompanyLogo } from "@/components/company-logo";
 import { LetterAvatar } from "@/components/ui/letter-avatar";
-import { ProgressCapsule } from "@/components/ui/capsule-progress";
 import { PageHeader } from "@/components/common/ui-primitives";
 import { ScoreStepper } from "@/components/ui/score-stepper";
 import { ImageUploader } from "@/components/ui/image-uploader";
 import { KeyboardShortcutsDialog } from "@/components/common/keyboard-shortcuts-dialog";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { searchCompanies, type CompanyResult, guessDomainFromName } from "@/lib/companies/database";
-import {
-  INDUSTRY_OPTIONS,
-  SIGNAL_OPTIONS,
-  STAGE_OPTIONS,
-} from "@/lib/people/helpers";
+import { INDUSTRY_OPTIONS, SIGNAL_OPTIONS, STAGE_OPTIONS } from "@/lib/people/helpers";
 import { cn } from "@/lib/core/utils";
+import {
+  EMAIL_PATTERN,
+  FORM_INPUT_CLASS as inputCls,
+  FormCompletion,
+  FormField as Field,
+  FormFooter,
+  OptionalSection,
+} from "@/components/common/form-kit";
 
 export const Route = createFileRoute("/app/people/new")({
   head: () => ({ meta: [{ title: "Nouveau prospect — LeadCortex" }] }),
@@ -131,86 +117,6 @@ const COUNTRY_OPTIONS: SearchSelectOption[] = (() => {
     group: c.region,
   }));
 })();
-
-const inputCls =
-  "w-full px-3 py-2 text-sm rounded-lg border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all";
-
-function ProgressRow({
-  label,
-  value,
-  max,
-}: {
-  label: string;
-  value: number;
-  max: number;
-}) {
-  const complete = value === max;
-  return (
-    <li className="list-item-atelier p-2.5">
-      <div className="flex items-center justify-between gap-2 mb-1.5">
-        <span className="text-[11px] font-medium truncate">{label}</span>
-        <span className="counter-pill counter-pill--sm">
-          {value}/{max}
-        </span>
-      </div>
-      <ProgressCapsule value={value} max={max} size="sm" tone={complete ? "success" : "primary"} />
-    </li>
-  );
-}
-
-function ProgressCard({
-  requiredFilled,
-  requiredTotal,
-  optionalFilled,
-  optionalTotal,
-  percent,
-}: {
-  requiredFilled: number;
-  requiredTotal: number;
-  optionalFilled: number;
-  optionalTotal: number;
-  percent: number;
-}) {
-  const requiredComplete = requiredFilled === requiredTotal;
-  return (
-    <div className="rounded-2xl border-2 border-border bg-background p-4 md:p-5 shadow-[0_3px_0_var(--border)]">
-      <div className="mb-2.5 flex items-center justify-between">
-        <h3 className="text-[10px] md:text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground flex items-center gap-1.5">
-          <TrendingUp className="size-3.5 text-primary" />
-          Complétion de la fiche
-        </h3>
-        <span className="font-display text-lg md:text-xl italic text-primary tabular-nums">
-          {percent}%
-        </span>
-      </div>
-      <div className="mb-3 h-2 overflow-hidden rounded-full bg-secondary shadow-inner">
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-primary/60 via-primary to-primary shadow-[inset_0_1px_0_color-mix(in_oklab,white_45%,transparent)] transition-all duration-500 ease-out"
-          style={{ width: `${percent}%` }}
-        />
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          className={cn(
-            "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium",
-            requiredComplete ? "bg-success/10 text-success" : "bg-warning/10 text-warning",
-          )}
-        >
-          {requiredComplete ? (
-            <CheckCircle2 className="size-2.5" />
-          ) : (
-            <Circle className="size-2.5" />
-          )}
-          Obligatoires : {requiredFilled}/{requiredTotal}
-        </span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
-          <Sparkles className="size-2.5" />
-          Optionnels : {optionalFilled}/{optionalTotal}
-        </span>
-      </div>
-    </div>
-  );
-}
 
 function LivePreviewCard({ form, companyQuery }: { form: FormData; companyQuery: string }) {
   const displayName = form.name.trim() || "Nouveau prospect";
@@ -308,28 +214,6 @@ function LivePreviewCard({ form, companyQuery }: { form: FormData; companyQuery:
   );
 }
 
-function Field({
-  label,
-  required,
-  icon: Icon,
-  children,
-}: {
-  label: string;
-  required?: boolean;
-  icon?: React.ComponentType<{ className?: string }>;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <label className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-        {Icon && <Icon className="size-3.5 text-muted-foreground" />}
-        {label} {required && <span className="text-destructive">*</span>}
-      </label>
-      {children}
-    </div>
-  );
-}
-
 function NewPeoplePage() {
   const navigate = useNavigate();
   const { addActivity, addLead, companies } = useAppStore();
@@ -337,6 +221,14 @@ function NewPeoplePage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [form, setForm] = useState<FormData>(emptyForm);
+  const [openSections, setOpenSections] = useState({
+    profile: false,
+    contact: false,
+    qualif: false,
+  });
+  const [emailChecked, setEmailChecked] = useState(false);
+  const toggleSection = (key: keyof typeof openSections) =>
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
 
   const [companyOpen, setCompanyOpen] = useState(false);
   const [companyQuery, setCompanyQuery] = useState("");
@@ -372,9 +264,7 @@ function NewPeoplePage() {
     const q = companyQuery.trim().toLowerCase();
     if (!q) return companies.slice(0, 5);
     return companies
-      .filter(
-        (c) => c.name.toLowerCase().includes(q) || (c.domain ?? "").toLowerCase().includes(q),
-      )
+      .filter((c) => c.name.toLowerCase().includes(q) || (c.domain ?? "").toLowerCase().includes(q))
       .slice(0, 6);
   }, [companies, companyQuery]);
 
@@ -385,7 +275,7 @@ function NewPeoplePage() {
     const r = companyInputRef.current.getBoundingClientRect();
     const spaceAbove = r.top - 8;
     const vh = window.innerHeight;
-    if (spaceAbove >= 200) {
+    if (vh - r.bottom < 240 && spaceAbove >= 200) {
       setCompanyDropdownStyle({
         position: "fixed",
         top: r.top - 4,
@@ -484,10 +374,18 @@ function NewPeoplePage() {
 
   const visualFilled = OPTIONAL_GROUPS.visual.filter((k) => String(form[k]).trim() !== "").length;
   const basicsFilled = OPTIONAL_GROUPS.basics.filter((k) => String(form[k]).trim() !== "").length;
-  const contactFilled = OPTIONAL_GROUPS.contact.filter(
-    (k) => String(form[k]).trim() !== "",
-  ).length;
+  const contactFilled = OPTIONAL_GROUPS.contact.filter((k) => String(form[k]).trim() !== "").length;
   const qualifFilled = OPTIONAL_GROUPS.qualif.filter((k) => String(form[k]).trim() !== "").length;
+
+  const emailError =
+    emailChecked && form.email.trim() && !EMAIL_PATTERN.test(form.email.trim())
+      ? "Adresse incomplète, par exemple jean@entreprise.fr"
+      : undefined;
+  const missing = [
+    !form.name.trim() && "nom",
+    !form.title.trim() && "poste",
+    !computedCompany && "entreprise",
+  ].filter(Boolean);
 
   const optionalFilled = visualFilled + basicsFilled + contactFilled + qualifFilled;
   const totalFilled = requiredFilled + optionalFilled;
@@ -496,9 +394,16 @@ function NewPeoplePage() {
 
   const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
+    if (isSubmitting) return;
     const finalCompany = form.company.trim() || companyQuery.trim();
     if (!form.name.trim() || !form.title.trim() || !finalCompany) {
       toast.error("Remplissez les champs obligatoires : nom, poste et entreprise");
+      return;
+    }
+    if (form.email.trim() && !EMAIL_PATTERN.test(form.email.trim())) {
+      setEmailChecked(true);
+      setOpenSections((prev) => ({ ...prev, contact: true }));
+      toast.error("Vérifiez l'adresse email");
       return;
     }
     setIsSubmitting(true);
@@ -522,8 +427,15 @@ function NewPeoplePage() {
         saved: false,
         avatarUrl: form.avatarUrl || undefined,
         companyLogoUrl: form.companyLogoUrl || undefined,
+        linkedin: form.linkedin.trim() || undefined,
+        website: form.website.trim() || undefined,
+        tags: form.tags
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean),
+        notes: form.notes.trim(),
       });
-      addActivity("Prospect créé", `${form.name} — ${finalCompany}`);
+      addActivity("Prospect créé", `${form.name} · ${finalCompany}`);
       toast.success(`Prospect ${form.name.trim()} créé`, {
         description: "Vous pouvez compléter la fiche à tout moment.",
       });
@@ -535,96 +447,168 @@ function NewPeoplePage() {
     }
   };
 
+  // « ? » se tape avec Maj sur les claviers courants, d'où shift: true.
   useKeyboardShortcuts([
-    { key: "s", mod: true, handler: () => handleSubmit() },
-    { key: "enter", mod: true, handler: () => handleSubmit() },
-    { key: "/", mod: true, handler: () => setShortcutsOpen(true) },
-    { key: "?", handler: () => setShortcutsOpen(true) },
-    {
-      key: "escape",
-      handler: () => {
-        if (shortcutsOpen) setShortcutsOpen(false);
-        else if (companyOpen) setCompanyOpen(false);
-      },
-    },
+    { key: "s", mod: true, allowInInput: true, handler: () => void handleSubmit() },
+    { key: "enter", mod: true, allowInInput: true, handler: () => void handleSubmit() },
+    { key: "?", shift: true, handler: () => setShortcutsOpen(true) },
   ]);
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] pb-10">
-      <div className="mb-2 flex items-center gap-2">
+    <div className="mx-auto w-full max-w-[1100px] pb-10">
+      <div className="mb-4 flex items-center justify-between gap-2">
         <button
+          type="button"
           onClick={() => navigate({ to: "/app/people" })}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-surface hover:text-foreground shadow-[0_1px_0_var(--border)]"
+          className="inline-flex h-8 items-center gap-2 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
         >
-          <ArrowLeft className="size-3.5" />
-          <span className="hidden sm:inline">Prospects</span>
+          <ArrowLeft className="size-4" />
+          Prospects
         </button>
         <button
+          type="button"
           onClick={() => setShortcutsOpen(true)}
-          className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground shadow-[0_1px_0_var(--border)]"
-          title="Raccourcis (⌘/)"
+          className="hidden h-8 items-center gap-2 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-surface hover:text-foreground md:inline-flex"
+          title="Voir les raccourcis clavier"
         >
-          <kbd className="font-mono">?</kbd>
-          <span className="hidden sm:inline">Raccourcis</span>
+          <kbd className="rounded border border-border px-1 font-mono">?</kbd>
+          Raccourcis
         </button>
       </div>
 
       <PageHeader
         eyebrow="Nouveau prospect"
         title="Créer une fiche."
-        description="Tous les champs obligatoires en haut. Complétez le reste à votre rythme."
+        description="Le nom, le poste et l'entreprise suffisent."
         actions={
           <button
             type="button"
             onClick={handleOpenAiAssistant}
             disabled={isGenerating}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-primary/10 text-primary border border-primary/20 rounded-lg hover:bg-primary/15 transition-colors disabled:opacity-50 shadow-[0_1px_0_color-mix(in_oklab,var(--primary)_20%,transparent)]"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface disabled:opacity-50"
           >
-            <Sparkles className="size-3.5" />
+            <Sparkles className="size-4 text-primary" />
             {isGenerating ? "…" : "Remplir avec l'IA"}
           </button>
         }
       />
 
-      <div className="mb-5 md:mb-6">
-        <ProgressCard
-          requiredFilled={requiredFilled}
-          requiredTotal={requiredTotal}
-          optionalFilled={optionalFilled}
-          optionalTotal={OPTIONAL_TOTAL}
-          percent={completionPercent}
-        />
-      </div>
+      <form onSubmit={handleSubmit} noValidate autoComplete="off">
+        <div className="mt-6 flex flex-wrap items-start gap-x-12 gap-y-8">
+          <div className="min-w-0 flex-[999_1_34rem] space-y-6">
+            <FormCompletion
+              percent={completionPercent}
+              requiredFilled={requiredFilled}
+              requiredTotal={requiredTotal}
+              optionalFilled={optionalFilled}
+              optionalTotal={OPTIONAL_TOTAL}
+            />
 
-      <form onSubmit={handleSubmit}>
-        <div className="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-5 md:gap-6 items-start pb-4 lg:pb-0">
-          <div className="space-y-4 md:space-y-5 min-w-0">
-            <section className="section-atelier p-4 md:p-6">
-              <div className="section-atelier__head">
-                <div className="flex items-center gap-2 min-w-0">
-                  <UserRound className="size-4 shrink-0 text-muted-foreground" />
-                  <h2 className="section-atelier__title truncate text-base md:text-lg">
-                    L'essentiel
-                  </h2>
-                </div>
-                <span className="counter-pill shrink-0">
-                  {[form.name, form.title, computedCompany].filter(Boolean).length}/3
-                </span>
+            <section className="section-atelier space-y-4 p-4 md:p-6">
+              <h2 className="section-atelier__title text-base">L'essentiel</h2>
+              <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
+                <Field label="Nom complet" required htmlFor="np-name">
+                  <input
+                    id="np-name"
+                    type="text"
+                    value={form.name}
+                    onChange={(e) => update("name", e.target.value)}
+                    placeholder="Jean Dupont"
+                    aria-required
+                    className={inputCls}
+                    autoFocus
+                  />
+                </Field>
+
+                <Field label="Poste" required htmlFor="np-title">
+                  <input
+                    id="np-title"
+                    type="text"
+                    value={form.title}
+                    onChange={(e) => update("title", e.target.value)}
+                    placeholder="Directrice marketing"
+                    aria-required
+                    className={inputCls}
+                  />
+                </Field>
               </div>
 
-              <p className="mb-4 text-xs text-muted-foreground">
-                Qui est ce prospect et où travaille-t-il ?
-              </p>
-
-              <div className="mb-4 rounded-xl border border-border bg-surface/20 p-3">
-                <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground mb-2.5">
-                  <ImageIcon className="size-3 text-primary" />
-                  Identité visuelle
-                  <span className="ml-auto text-[9px] font-normal normal-case tracking-normal text-muted-foreground/70">
-                    Optionnel
-                  </span>
+              <Field label="Entreprise" required htmlFor="np-company">
+                <div className="relative">
+                  {!companyOpen && form.company ? (
+                    <div className="flex h-11 items-center gap-2 rounded-lg border border-border bg-background pl-3 pr-1">
+                      <CompanyLogo
+                        name={form.company}
+                        domain={form.companyDomain || undefined}
+                        logoUrl={form.companyLogoUrl || undefined}
+                        size={20}
+                        className="shrink-0"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCompanyQuery(form.company);
+                          setCompanyOpen(true);
+                        }}
+                        className="min-w-0 flex-1 truncate text-left text-sm"
+                      >
+                        {form.company}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          update("company", "");
+                          update("companyDomain", "");
+                          setCompanyQuery("");
+                        }}
+                        className="grid size-8 shrink-0 place-items-center rounded-md transition-colors hover:bg-surface"
+                        aria-label="Effacer l'entreprise"
+                      >
+                        <X className="size-4 text-muted-foreground" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                      <input
+                        id="np-company"
+                        ref={companyInputRef}
+                        type="text"
+                        value={companyQuery}
+                        onChange={(e) => {
+                          setCompanyQuery(e.target.value);
+                          setCompanyOpen(true);
+                        }}
+                        onFocus={() => setCompanyOpen(true)}
+                        placeholder="Rechercher ou saisir une entreprise"
+                        aria-required
+                        className={cn(inputCls, "pl-10 pr-10")}
+                        autoFocus={companyOpen}
+                      />
+                      {companyLoading && (
+                        <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+                      )}
+                    </div>
+                  )}
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                {!form.company && companyQuery.trim() && (
+                  <p className="text-xs text-muted-foreground">
+                    Le nom sera gardé tel quel. Une suggestion remplit aussi le secteur et la ville.
+                  </p>
+                )}
+              </Field>
+            </section>
+
+            <div className="border-t border-border">
+              <OptionalSection
+                title="Profil"
+                hint="Photo, logo, secteur, ville"
+                filled={visualFilled + basicsFilled}
+                total={OPTIONAL_GROUPS.visual.length + OPTIONAL_GROUPS.basics.length}
+                open={openSections.profile}
+                onToggle={() => toggleSection("profile")}
+              >
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-4">
                   <ImageUploader
                     type="avatar"
                     name={form.name}
@@ -640,387 +624,196 @@ function NewPeoplePage() {
                     label="Logo entreprise"
                   />
                 </div>
-              </div>
-
-              <div className="space-y-4">
-                <Field label="Nom complet" required icon={UserIcon}>
-                  <input
-                    type="text"
-                    value={form.name}
-                    onChange={(e) => update("name", e.target.value)}
-                    placeholder="Jean Dupont"
-                    required
-                    className={inputCls}
-                    autoFocus
-                  />
-                </Field>
-
-                <Field label="Poste" required icon={Briefcase}>
-                  <input
-                    type="text"
-                    value={form.title}
-                    onChange={(e) => update("title", e.target.value)}
-                    placeholder="Quelle est sa fonction…"
-                    required
-                    className={inputCls}
-                  />
-                </Field>
-
-                <Field label="Entreprise" required icon={Building2}>
-                  <div className="relative">
-                    {!companyOpen && form.company ? (
-                      <div className="flex items-center gap-2 rounded-lg border border-border bg-background pl-2.5 pr-1 h-[38px]">
-                        <CompanyLogo
-                          name={form.company}
-                          domain={form.companyDomain || undefined}
-                          logoUrl={form.companyLogoUrl || undefined}
-                          size={20}
-                          className="shrink-0"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCompanyQuery(form.company);
-                            setCompanyOpen(true);
-                          }}
-                          className="flex-1 min-w-0 text-left text-sm truncate"
-                        >
-                          {form.company}
-                        </button>
-                        {form.industry && (
-                          <span className="shrink-0 truncate text-[10px] text-muted-foreground max-w-[100px]">
-                            {form.industry}
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            update("company", "");
-                            update("companyDomain", "");
-                            setCompanyQuery("");
-                          }}
-                          className="shrink-0 rounded p-1 hover:bg-surface transition-colors"
-                          aria-label="Effacer l'entreprise"
-                        >
-                          <X className="size-3.5 text-muted-foreground" />
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="relative">
-                        <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                        <input
-                          ref={companyInputRef}
-                          type="text"
-                          value={companyQuery}
-                          onChange={(e) => {
-                            setCompanyQuery(e.target.value);
-                            setCompanyOpen(true);
-                          }}
-                          onFocus={() => setCompanyOpen(true)}
-                          placeholder="Rechercher ou saisir une entreprise…"
-                          className={cn(inputCls, "pl-9 pr-8")}
-                          autoFocus
-                        />
-                        {companyLoading && (
-                          <Loader2 className="absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 animate-spin text-muted-foreground" />
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  {!form.company && companyQuery.trim() && (
-                    <p className="mt-1 text-[10px] text-muted-foreground inline-flex items-center gap-1">
-                      <Info className="size-3" />
-                      Sera utilisé tel quel. Sélectionnez une suggestion pour plus de détails.
-                    </p>
-                  )}
-                </Field>
-
-                <Field label="Secteur">
-                  <SearchSelect
-                    value={form.industry}
-                    onChange={(v) => update("industry", v)}
-                    options={INDUSTRY_OPTIONS.map((i) => ({ value: i, label: i }))}
-                    placeholder="Sélectionner un secteur…"
-                    searchPlaceholder="Marketing…"
-                    title="Secteurs"
-                    allowCustom
-                    allowClear
-                  />
-                </Field>
-
-                <Field label="Localisation" icon={MapPin}>
-                  <input
-                    type="text"
-                    value={form.location}
-                    onChange={(e) => update("location", e.target.value)}
-                    placeholder="Paris"
-                    className={inputCls}
-                  />
-                </Field>
-              </div>
-            </section>
-
-            <section className="section-atelier p-4 md:p-6">
-              <div className="section-atelier__head">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Mail className="size-4 shrink-0 text-muted-foreground" />
-                  <h2 className="section-atelier__title truncate text-base md:text-lg">
-                    Coordonnées
-                  </h2>
-                </div>
-                <span className="counter-pill shrink-0">{contactFilled}/4</span>
-              </div>
-              <p className="mb-4 text-xs text-muted-foreground">
-                Comment allez-vous contacter ce prospect ? Tout est optionnel.
-              </p>
-              <div className="space-y-4">
-                <Field label="Email" icon={Mail}>
-                  <input
-                    type="email"
-                    value={form.email}
-                    onChange={(e) => update("email", e.target.value)}
-                    placeholder="jean.dupont@entreprise.fr"
-                    className={inputCls}
-                  />
-                </Field>
-
-                <Field label="Téléphone" icon={PhoneIcon}>
-                  <div className="flex items-stretch gap-2">
+                <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
+                  <Field label="Secteur">
                     <SearchSelect
-                      className="w-[120px] shrink-0"
-                      value={form.phoneCountry}
-                      onChange={(v) => update("phoneCountry", v)}
-                      options={COUNTRY_OPTIONS}
-                      placeholder="FR"
-                      searchPlaceholder="Pays…"
-                      title="Choisir un pays"
-                      minPanelWidth={340}
-                      renderTrigger={(selected) => {
-                        const dial = selected ? getCountryByIso(selected.value)?.dial : "+33";
-                        return (
-                          <span className="flex h-[38px] items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-sm hover:border-primary/40 transition-colors">
-                            <span className="text-base leading-none">
-                              {flagFromIso(selected?.value ?? "FR")}
-                            </span>
-                            <span className="font-mono text-[12px]">{dial}</span>
-                            <ChevronDown className="size-3 text-muted-foreground" />
-                          </span>
-                        );
-                      }}
+                      className="[&>button]:h-11"
+                      value={form.industry}
+                      onChange={(v) => update("industry", v)}
+                      options={INDUSTRY_OPTIONS.map((i) => ({ value: i, label: i }))}
+                      placeholder="Sélectionner ou créer"
+                      searchPlaceholder="Rechercher ou créer un secteur"
+                      title="Secteurs"
+                      allowCustom
+                      allowClear
                     />
+                  </Field>
+                  <Field label="Ville" htmlFor="np-location">
                     <input
-                      type="tel"
-                      inputMode="tel"
-                      value={form.phoneLocal}
-                      onChange={(e) => update("phoneLocal", e.target.value)}
-                      placeholder="6 12 34 56 78"
-                      className={cn(inputCls, "flex-1")}
+                      id="np-location"
+                      type="text"
+                      value={form.location}
+                      onChange={(e) => update("location", e.target.value)}
+                      placeholder="Paris"
+                      className={inputCls}
                     />
-                  </div>
-                </Field>
-
-                <Field label="LinkedIn" icon={Linkedin}>
-                  <input
-                    type="text"
-                    value={form.linkedin}
-                    onChange={(e) => update("linkedin", e.target.value)}
-                    placeholder="linkedin.com/in/jean-dupont"
-                    className={inputCls}
-                  />
-                </Field>
-
-                <Field label="Site web" icon={Globe}>
-                  <input
-                    type="text"
-                    value={form.website}
-                    onChange={(e) => update("website", e.target.value)}
-                    placeholder="https://entreprise.com"
-                    className={inputCls}
-                  />
-                </Field>
-              </div>
-            </section>
-
-            <section className="section-atelier p-4 md:p-6">
-              <div className="section-atelier__head">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Sparkles className="size-4 shrink-0 text-muted-foreground" />
-                  <h2 className="section-atelier__title truncate text-base md:text-lg">
-                    Qualification
-                  </h2>
+                  </Field>
                 </div>
-                <span className="counter-pill shrink-0">{qualifFilled}/4</span>
-              </div>
-              <p className="mb-4 text-xs text-muted-foreground">
-                Aidez l'IA à prioriser. Tout est optionnel.
-              </p>
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Field label="Étape" icon={Check}>
+              </OptionalSection>
+
+              <OptionalSection
+                title="Coordonnées"
+                hint="Email, téléphone, LinkedIn, site web"
+                filled={contactFilled}
+                total={OPTIONAL_GROUPS.contact.length}
+                open={openSections.contact}
+                onToggle={() => toggleSection("contact")}
+              >
+                <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
+                  <Field label="Email" htmlFor="np-email" error={emailError}>
+                    <input
+                      id="np-email"
+                      type="email"
+                      value={form.email}
+                      onChange={(e) => update("email", e.target.value)}
+                      onBlur={() => setEmailChecked(true)}
+                      placeholder="jean.dupont@entreprise.fr"
+                      aria-invalid={Boolean(emailError)}
+                      className={cn(inputCls, emailError && "border-destructive")}
+                    />
+                  </Field>
+
+                  <Field label="Téléphone" htmlFor="np-phone">
+                    <div className="flex items-stretch gap-2">
+                      <SearchSelect
+                        className="shrink-0"
+                        value={form.phoneCountry}
+                        onChange={(v) => update("phoneCountry", v)}
+                        options={COUNTRY_OPTIONS}
+                        placeholder="FR"
+                        searchPlaceholder="Pays"
+                        title="Choisir un pays"
+                        minPanelWidth={340}
+                        renderTrigger={(selected) => {
+                          const dial = selected ? getCountryByIso(selected.value)?.dial : "+33";
+                          return (
+                            <span className="flex h-11 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm transition-colors hover:border-primary/40">
+                              <span className="text-base leading-none">
+                                {flagFromIso(selected?.value ?? "FR")}
+                              </span>
+                              <span className="tabular-nums">{dial}</span>
+                              <ChevronDown className="size-3 text-muted-foreground" />
+                            </span>
+                          );
+                        }}
+                      />
+                      <input
+                        id="np-phone"
+                        type="tel"
+                        inputMode="tel"
+                        value={form.phoneLocal}
+                        onChange={(e) => update("phoneLocal", e.target.value)}
+                        placeholder="6 12 34 56 78"
+                        className={cn(inputCls, "min-w-0 flex-1")}
+                      />
+                    </div>
+                  </Field>
+
+                  <Field label="LinkedIn" htmlFor="np-linkedin">
+                    <input
+                      id="np-linkedin"
+                      type="text"
+                      value={form.linkedin}
+                      onChange={(e) => update("linkedin", e.target.value)}
+                      placeholder="linkedin.com/in/jean-dupont"
+                      className={inputCls}
+                    />
+                  </Field>
+
+                  <Field label="Site web" htmlFor="np-website">
+                    <input
+                      id="np-website"
+                      type="text"
+                      value={form.website}
+                      onChange={(e) => update("website", e.target.value)}
+                      placeholder="entreprise.com"
+                      className={inputCls}
+                    />
+                  </Field>
+                </div>
+              </OptionalSection>
+
+              <OptionalSection
+                title="Qualification"
+                hint="Étape, score, signal, tags, notes"
+                filled={qualifFilled}
+                total={OPTIONAL_GROUPS.qualif.length}
+                open={openSections.qualif}
+                onToggle={() => toggleSection("qualif")}
+              >
+                <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
+                  <Field label="Étape">
                     <SearchSelect
+                      className="[&>button]:h-11"
                       value={form.stage}
                       onChange={(v) => update("stage", v)}
                       options={STAGE_OPTIONS}
-                      placeholder="Sélectionner…"
-                      searchPlaceholder="Rechercher une étape…"
+                      placeholder="Sélectionner"
+                      searchPlaceholder="Rechercher une étape"
                       title="Étapes"
                     />
                   </Field>
-                  <Field label="Score (0-10)" icon={Gauge}>
+                  <Field label="Score sur 10">
                     <ScoreStepper
+                      className="h-11"
                       value={form.score}
                       onChange={(v) => update("score", v)}
                       step={1}
-                      placeholder="8.5"
+                      placeholder="-"
+                    />
+                  </Field>
+                  <Field label="Signal d'intérêt">
+                    <SearchSelect
+                      className="[&>button]:h-11"
+                      value={form.signal}
+                      onChange={(v) => update("signal", v)}
+                      options={SIGNAL_OPTIONS.map((v) => ({ value: v, label: v }))}
+                      placeholder="Sélectionner ou créer"
+                      searchPlaceholder="Rechercher ou créer un signal"
+                      title="Signaux"
+                      allowCustom
+                      allowClear
+                    />
+                  </Field>
+                  <Field label="Tags" htmlFor="np-tags">
+                    <input
+                      id="np-tags"
+                      type="text"
+                      value={form.tags}
+                      onChange={(e) => update("tags", e.target.value)}
+                      placeholder="prioritaire, salon 2026"
+                      className={inputCls}
                     />
                   </Field>
                 </div>
-
-                <Field label="Signal d'intérêt" icon={Radio}>
-                  <SearchSelect
-                    value={form.signal}
-                    onChange={(v) => update("signal", v)}
-                    options={SIGNAL_OPTIONS.map((s) => ({ value: s, label: s }))}
-                    placeholder="Sélectionner ou créer…"
-                    searchPlaceholder="Rechercher un signal…"
-                    title="Signaux"
-                    allowCustom
-                    allowClear
-                  />
-                </Field>
-
-                <Field label="Tags" icon={Tag}>
-                  <input
-                    type="text"
-                    value={form.tags}
-                    onChange={(e) => update("tags", e.target.value)}
-                    placeholder="prioritaire, salon 2026…"
-                    className={inputCls}
-                  />
-                </Field>
-
-                <Field label="Notes internes" icon={StickyNote}>
+                <Field label="Notes internes" htmlFor="np-notes">
                   <textarea
+                    id="np-notes"
                     value={form.notes}
                     onChange={(e) => update("notes", e.target.value)}
                     rows={3}
-                    placeholder="Contexte, historique, prochaine action…"
-                    className={cn(inputCls, "resize-none")}
+                    placeholder="Contexte, historique, prochaine action"
+                    className={cn(inputCls, "h-auto resize-y py-2")}
                   />
                 </Field>
-              </div>
-            </section>
+              </OptionalSection>
+            </div>
+
+            <FormFooter
+              missing={missing as string[]}
+              submitting={isSubmitting}
+              disabled={!canGoStep2}
+              submitLabel="Créer le prospect"
+              onCancel={() => navigate({ to: "/app/people" })}
+            />
           </div>
 
-          <aside className="hidden lg:block lg:sticky lg:top-4 space-y-4">
-            <section className="section-atelier p-4">
-              <div className="section-atelier__head">
-                <div className="flex items-center gap-2 min-w-0">
-                  <UserRound className="size-4 shrink-0 text-muted-foreground" />
-                  <h2 className="section-atelier__title truncate text-base">Aperçu</h2>
-                </div>
-                <span className="counter-pill counter-pill--sm">{completionPercent}%</span>
-              </div>
+          <aside className="min-w-0 flex-[1_1_18rem] self-start @container lg:sticky lg:top-4">
+            <section className="section-atelier space-y-4 p-4">
+              <h2 className="section-atelier__title text-base">Aperçu</h2>
               <LivePreviewCard form={form} companyQuery={companyQuery} />
             </section>
-
-            <section className="section-atelier p-4">
-              <div className="section-atelier__head">
-                <div className="flex items-center gap-2 min-w-0">
-                  <TrendingUp className="size-4 shrink-0 text-muted-foreground" />
-                  <h2 className="section-atelier__title truncate text-base">Progression</h2>
-                </div>
-                <span className="counter-pill counter-pill--sm">
-                  {optionalFilled}/{OPTIONAL_TOTAL}
-                </span>
-              </div>
-              <ul className="space-y-2">
-                <ProgressRow
-                  label="Identité visuelle"
-                  value={visualFilled}
-                  max={OPTIONAL_GROUPS.visual.length}
-                />
-                <ProgressRow
-                  label="Infos de base"
-                  value={basicsFilled}
-                  max={OPTIONAL_GROUPS.basics.length}
-                />
-                <ProgressRow
-                  label="Coordonnées"
-                  value={contactFilled}
-                  max={OPTIONAL_GROUPS.contact.length}
-                />
-                <ProgressRow
-                  label="Qualification"
-                  value={qualifFilled}
-                  max={OPTIONAL_GROUPS.qualif.length}
-                />
-              </ul>
-            </section>
-
-            <section className="section-atelier p-4">
-              <div className="section-atelier__head">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Info className="size-4 shrink-0 text-muted-foreground" />
-                  <h2 className="section-atelier__title truncate text-base">Astuces</h2>
-                </div>
-              </div>
-              <ul className="space-y-2.5 text-[11px] text-muted-foreground leading-relaxed">
-                <li className="flex items-start gap-2">
-                  <CheckCircle2 className="size-3 mt-0.5 shrink-0 text-primary" />
-                  <span>
-                    Remplissez au moins{" "}
-                    <b className="text-foreground">nom, poste et entreprise</b> pour enregistrer.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Circle className="size-3 mt-0.5 shrink-0 text-primary" />
-                  <span>Tout le reste est optionnel — complétez plus tard si besoin.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Sparkles className="size-3 mt-0.5 shrink-0 text-primary" />
-                  <span>Le score et les signaux aident l'IA à prioriser vos actions.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <kbd className="rounded border border-border bg-surface px-1 font-mono text-[9.5px]">
-                    ⌘S
-                  </kbd>
-                  <span>enregistre la fiche depuis n'importe où.</span>
-                </li>
-              </ul>
-            </section>
           </aside>
-        </div>
-
-        <div className="sticky bottom-0 z-30 -mx-3 md:mx-0 md:static mt-4 md:mt-6">
-          <div className="rounded-t-2xl md:rounded-2xl border border-border bg-background/95 px-4 py-3 md:px-4 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.18)] backdrop-blur md:shadow-none md:backdrop-blur-none md:bg-background">
-            <div className="flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => navigate({ to: "/app/people" })}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm border border-border rounded-lg bg-background hover:bg-surface transition-colors shadow-[0_2px_0_var(--border)] active:translate-y-[2px] active:shadow-none"
-              >
-                Annuler
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting || !canGoStep2}
-                title={!canGoStep2 ? "Remplissez nom, poste et entreprise" : undefined}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm bg-foreground text-background rounded-lg shadow-[0_2px_0_color-mix(in_oklab,var(--foreground)_70%,black)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-all active:translate-y-[2px] active:shadow-none"
-              >
-                {isSubmitting ? (
-                  <>
-                    <span className="size-4 border-2 border-background border-t-transparent rounded-full animate-spin" />
-                    Création…
-                  </>
-                ) : (
-                  <>
-                    <Save className="size-4" /> Créer le prospect
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
         </div>
       </form>
 
@@ -1102,7 +895,7 @@ function NewPeoplePage() {
             {!companyLoading && !hasAnyResult && (
               <p className="px-3 py-5 text-center text-[11px] text-muted-foreground">
                 {companyQuery.trim()
-                  ? "Aucune entreprise trouvée — le nom saisi sera conservé."
+                  ? "Aucune entreprise trouvée. Le nom saisi sera gardé."
                   : "Tapez pour rechercher une entreprise"}
               </p>
             )}

@@ -197,6 +197,11 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 const TAB_SECTION_KEY = "settings.section";
 const DEFAULT_SECTION: SettingsSection = "general";
 
+/** Comme useSettings, mais sans erreur hors du fournisseur (renvoie null). */
+export function useSettingsOptional(): SettingsContextValue | null {
+  return useContext(SettingsContext);
+}
+
 export function useSettings(): SettingsContextValue {
   const ctx = useContext(SettingsContext);
   if (!ctx) throw new Error("useSettings doit être utilisé dans <SettingsProvider>.");

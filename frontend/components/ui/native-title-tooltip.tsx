@@ -24,6 +24,18 @@ type PointerPosition = {
 
 const SHOW_DELAY_MS = 450;
 const CURSOR_OFFSET = 10;
+// Temps d'immobilité du curseur avant que la bulle revienne à côté de lui.
+const REST_DELAY_MS = 600;
+// En dessous de cette distance, la bulle ne bouge pas (tremblement de la main).
+const REST_TOLERANCE_PX = 8;
+
+function isKeyboardFocus(element: Element) {
+  try {
+    return element.matches(":focus-visible");
+  } catch {
+    return true;
+  }
+}
 
 function getTooltipPosition(
   element: Element,
@@ -59,12 +71,17 @@ export function NativeTitleTooltip() {
   const tooltipRef = useRef<HTMLDivElement>(null);
   const pointerPosition = useRef<PointerPosition | null>(null);
   const followsPointer = useRef(false);
+  // Endroit où la bulle est figée : elle ne suit pas le curseur.
+  const anchorPosition = useRef<PointerPosition | null>(null);
+  // Change à chaque réapparition pour rejouer le fondu.
+  const [appearance, setAppearance] = useState(0);
 
   useEffect(() => {
     const titleValues = titles.current;
     let pointerTarget: Element | null = null;
     let focusedTarget: Element | null = null;
-    let pendingTimer: ReturnType<typeof setTimeout> | undefined;
+    let pendingTimer: number | undefined;
+    let restTimer: number | undefined;
 
     const setTitle = (element: Element) => {
       const text = element.getAttribute("title");
@@ -115,12 +132,13 @@ export function NativeTitleTooltip() {
     };
 
     const updatePosition = (element: Element) => {
-      const pointer = followsPointer.current ? pointerPosition.current : null;
-      setPosition(getTooltipPosition(element, tooltipRef.current, pointer));
+      anchorPosition.current = followsPointer.current ? pointerPosition.current : null;
+      setPosition(getTooltipPosition(element, tooltipRef.current, anchorPosition.current));
     };
 
     const hide = () => {
       window.clearTimeout(pendingTimer);
+      window.clearTimeout(restTimer);
       pendingTimer = undefined;
       activeRef.current = null;
       setActive(null);
@@ -133,6 +151,7 @@ export function NativeTitleTooltip() {
 
       const next = findTarget(target);
       if (!next) {
+        window.clearTimeout(restTimer);
         activeRef.current = null;
         followsPointer.current = false;
         setActive(null);
@@ -142,6 +161,7 @@ export function NativeTitleTooltip() {
       if (activeRef.current?.element === next.element && activeRef.current.text === next.text)
         return;
 
+      window.clearTimeout(restTimer);
       followsPointer.current =
         pointerTarget !== null && findTarget(pointerTarget)?.element === next.element;
       pendingTimer = window.setTimeout(() => {
@@ -163,26 +183,43 @@ export function NativeTitleTooltip() {
       if (event.pointerType === "touch") return;
       pointerPosition.current = { x: event.clientX, y: event.clientY };
       const target = event.target instanceof Element ? event.target : null;
-      if (activeRef.current && findTarget(target)?.element === activeRef.current.element) {
+      const current = activeRef.current;
+      if (!current || findTarget(target)?.element !== current.element) return;
+
+      window.clearTimeout(restTimer);
+      restTimer = window.setTimeout(() => {
+        const pointer = pointerPosition.current;
+        const anchor = anchorPosition.current;
+        if (!pointer || !current.element.isConnected) return;
+        if (
+          anchor &&
+          Math.hypot(pointer.x - anchor.x, pointer.y - anchor.y) < REST_TOLERANCE_PX
+        )
+          return;
+
         followsPointer.current = true;
-        updatePosition(activeRef.current.element);
-      }
+        updatePosition(current.element);
+        setAppearance((count) => count + 1);
+      }, REST_DELAY_MS);
     };
 
     const onPointerOut = (event: PointerEvent) => {
       const related = event.relatedTarget instanceof Element ? event.relatedTarget : null;
       const currentTarget = findTarget(event.target instanceof Element ? event.target : null);
-      if (currentTarget && findTarget(related)?.element === currentTarget.element) return;
+      if (!currentTarget || findTarget(related)?.element === currentTarget.element) return;
 
       pointerTarget = null;
       followsPointer.current = false;
-      schedule(focusedTarget, focusedTarget ? 0 : SHOW_DELAY_MS);
-      if (!focusedTarget) hide();
+      hide();
     };
 
+    // Comme dans le navigateur : un clic ou un défilement ferme la bulle.
+    const onPointerDown = () => hide();
+
     const onFocusIn = (event: FocusEvent) => {
-      focusedTarget = event.target instanceof Element ? event.target : null;
-      schedule(focusedTarget, SHOW_DELAY_MS);
+      const target = event.target instanceof Element ? event.target : null;
+      focusedTarget = target && isKeyboardFocus(target) ? target : null;
+      if (focusedTarget) schedule(focusedTarget, SHOW_DELAY_MS);
     };
 
     const onFocusOut = (event: FocusEvent) => {
@@ -220,11 +257,13 @@ export function NativeTitleTooltip() {
     document.addEventListener("pointerover", onPointerOver);
     document.addEventListener("pointermove", onPointerMove);
     document.addEventListener("pointerout", onPointerOut);
+    document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("focusin", onFocusIn);
     document.addEventListener("focusout", onFocusOut);
 
     const onViewportChange = () => {
-      if (activeRef.current?.element.isConnected) updatePosition(activeRef.current.element);
+      if (followsPointer.current) hide();
+      else if (activeRef.current?.element.isConnected) updatePosition(activeRef.current.element);
     };
     window.addEventListener("resize", onViewportChange);
     window.addEventListener("scroll", onViewportChange, true);
@@ -234,11 +273,13 @@ export function NativeTitleTooltip() {
       document.removeEventListener("pointerover", onPointerOver);
       document.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("pointerout", onPointerOut);
+      document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("focusout", onFocusOut);
       window.removeEventListener("resize", onViewportChange);
       window.removeEventListener("scroll", onViewportChange, true);
       window.clearTimeout(pendingTimer);
+      window.clearTimeout(restTimer);
     };
   }, []);
 
@@ -247,8 +288,7 @@ export function NativeTitleTooltip() {
       const tooltip = tooltipRef.current;
       if (!tooltip) return;
 
-      const pointer = followsPointer.current ? pointerPosition.current : null;
-      const next = getTooltipPosition(active.element, tooltip, pointer);
+      const next = getTooltipPosition(active.element, tooltip, anchorPosition.current);
       if (Math.abs(position.left - next.left) > 1 || Math.abs(position.top - next.top) > 1) {
         setPosition(next);
       }
@@ -259,6 +299,7 @@ export function NativeTitleTooltip() {
 
   return createPortal(
     <div
+      key={appearance}
       role="tooltip"
       ref={tooltipRef}
       className={cn(

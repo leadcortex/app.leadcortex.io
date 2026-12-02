@@ -24,8 +24,7 @@ export function persistDensity(density: ChatDensity): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, density);
-  } catch {
-  }
+  } catch {}
 }
 
 export function DensityToggle({

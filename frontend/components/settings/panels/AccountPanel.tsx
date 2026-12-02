@@ -1,6 +1,7 @@
 // frontend/components/settings/panels/AccountPanel.tsx
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useDropTarget } from "@/hooks/use-drop-target";
 import { createPortal } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -25,15 +26,7 @@ import { useAppStore } from "@/lib/state/store";
 import { useCurrentUser, useUpdateCurrentUser } from "@/hooks/use-current-user";
 import { LoadingButton } from "../loading-button";
 import { ConnectionsBlock } from "./ConnectionsBlock";
-import {
-  PanelIntro,
-  PanelGroup,
-  SettingsCard,
-  Field,
-  inputCls,
-  fakeRequest,
-} from "./primitives";
-
+import { PanelIntro, PanelGroup, SettingsCard, Field, inputCls, fakeRequest } from "./primitives";
 
 function AvatarUploader({
   name,
@@ -45,7 +38,14 @@ function AvatarUploader({
   onChange: (next: string | null) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
+  const readFileRef = useRef<(file: File) => void>(() => {});
+  const { ref: dropRef, isActive: dragging } = useDropTarget({
+    label: "comme photo de profil",
+    layer: "dialog",
+    accept: "image/*",
+    single: true,
+    onFiles: ([file]) => file && readFileRef.current(file),
+  });
 
   const readFile = (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -61,6 +61,8 @@ function AvatarUploader({
     toast.success("Photo de profil mise à jour");
   };
 
+  readFileRef.current = readFile;
+
   const onInput = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (f) readFile(f);
@@ -68,17 +70,7 @@ function AvatarUploader({
 
   return (
     <div
-      onDragOver={(e) => {
-        e.preventDefault();
-        setDragging(true);
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setDragging(false);
-        const f = e.dataTransfer.files?.[0];
-        if (f) readFile(f);
-      }}
+      ref={dropRef}
       className={cn(
         "flex flex-col items-start gap-4 rounded-xl border border-dashed p-4 transition-colors sm:flex-row sm:items-center",
         dragging ? "border-primary bg-primary/5" : "border-border bg-surface/30",
@@ -144,13 +136,9 @@ function LogoutBlock() {
 
   return (
     <>
-      <SettingsCard
-        title="Déconnexion"
-      >
+      <SettingsCard title="Déconnexion">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">
-            Fermer la session sur cet appareil.
-          </p>
+          <p className="text-xs text-muted-foreground">Fermer la session sur cet appareil.</p>
           <Button
             variant="outline"
             size="sm"
@@ -188,12 +176,10 @@ function purgeAllLocalData() {
       }
     }
     keysToRemove.forEach((k) => window.localStorage.removeItem(k));
-  } catch {
-  }
+  } catch {}
   try {
     window.sessionStorage.clear();
-  } catch {
-  }
+  } catch {}
 }
 
 function DangerZoneBlock() {
@@ -233,8 +219,7 @@ function DangerZoneBlock() {
 
     try {
       reset();
-    } catch {
-    }
+    } catch {}
 
     toast.dismiss(t);
     toast.success("Compte supprimé", {
@@ -325,7 +310,8 @@ function DangerZoneBlock() {
                   <h2 className="text-base font-semibold md:text-lg">Supprimer votre compte ?</h2>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground md:text-sm">
-                  Cette action est <b className="text-foreground">définitive</b>. Toutes vos données seront effacées.
+                  Cette action est <b className="text-foreground">définitive</b>. Toutes vos données
+                  seront effacées.
                 </p>
               </div>
 
@@ -335,9 +321,7 @@ function DangerZoneBlock() {
                 </div>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-muted-foreground">
-                    Confirmation
-                  </span>
+                  <span className="text-xs font-medium text-muted-foreground">Confirmation</span>
                   <input
                     type="text"
                     value={confirmText}
@@ -432,9 +416,7 @@ export function AccountPanel() {
       />
 
       <PanelGroup label="Profil">
-        <SettingsCard
-          title="Identité"
-        >
+        <SettingsCard title="Identité">
           <AvatarUploader name={fullName} src={avatar} onChange={setAvatar} />
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <Field label="Prénom">
@@ -485,16 +467,13 @@ export function AccountPanel() {
             </Field>
           </div>
         </SettingsCard>
-
       </PanelGroup>
 
       <PanelGroup label="Connexions">
         <ConnectionsBlock />
       </PanelGroup>
 
-      <PanelGroup
-        label="Session & zone à risque"
-      >
+      <PanelGroup label="Session & zone à risque">
         <LogoutBlock />
         <DangerZoneBlock />
       </PanelGroup>

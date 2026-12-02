@@ -1,18 +1,10 @@
 // frontend/routes/app/analytics/index.tsx
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
 import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
   CartesianGrid,
-  Cell,
   Line,
   LineChart,
-  Pie,
-  PieChart,
   PolarAngleAxis,
   PolarGrid,
   Radar,
@@ -21,17 +13,26 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useMemo, useState } from "react";
 
 import { AnalyticsSkeleton } from "@/components/skeletons";
+import { PageHeader } from "@/components/common/ui-primitives";
 import {
   CHART_COLORS,
-  ChartLegend,
   ChartTooltip,
   ClientChart,
   GRID_COLOR,
-  RangeToggle,
   ScrollFrame,
 } from "@/components/charts/charts";
+import { DashSection } from "@/components/dashboard/dashboard-section";
+import { ChevronDown } from "@/components/icons";
+import { cn } from "@/lib/core/utils";
+import { BreakdownCard } from "@/components/analytics/breakdown-card";
+import { ChannelChart } from "@/components/dashboard/channel-chart";
+import { TrendChart, type Range } from "@/components/dashboard/dashboard-charts";
+import { FunnelCard } from "@/components/dashboard/prospects-cards";
+import { SectionDivider } from "@/components/dashboard/section-divider";
+import { WorkflowsCard } from "@/components/dashboard/workflows-card";
 import { useAppStore } from "@/lib/state/store";
 import {
   buyingSignals,
@@ -41,13 +42,8 @@ import {
   resolveSource,
   visitorIntent,
   volumeSeries,
-  workflowRunsSeries,
 } from "@/lib/analytics/dashboard-metrics";
-import { ProgressCapsule } from "@/components/ui/capsule-progress";
-import { ChevronDown } from "@/components/icons";
-import { cn } from "@/lib/core/utils";
-import { PageHeader } from "@/components/common/ui-primitives";
-import { DashSection } from "@/components/dashboard/dashboard-section";
+import { buildChannels, buildFunnel, workflowHealth } from "@/lib/analytics/dashboard-insights";
 
 export const Route = createFileRoute("/app/analytics/")({
   head: () => ({
@@ -69,9 +65,11 @@ export const Route = createFileRoute("/app/analytics/")({
   component: AnalyticsPage,
 });
 
+const RANGE_LABEL: Record<Range, string> = { "7j": "7 jours", "30j": "30 jours", "90j": "90 jours" };
+
 function AnalyticsPage() {
   const store = useAppStore();
-  const [range, setRange] = useState<"7j" | "30j" | "90j">("30j");
+  const [range, setRange] = useState<Range>("30j");
   const [showMore, setShowMore] = useState(false);
 
   const src = useMemo(
@@ -103,250 +101,71 @@ function AnalyticsPage() {
   );
 
   const volume = useMemo(() => volumeSeries(range), [range]);
-  const funnel = useMemo(() => funnelSteps(src), [src]);
-  const channels = useMemo(() => channelMix(src), [src]);
+  const funnel = useMemo(() => buildFunnel(src.leads), [src.leads]);
+  const channels = useMemo(() => buildChannels(src), [src]);
   const outcomes = useMemo(() => emailOutcomes(src.emails), [src.emails]);
   const intents = useMemo(() => visitorIntent(src.visitors), [src.visitors]);
-  const automation = useMemo(() => workflowRunsSeries(src.workflows), [src.workflows]);
+  const health = useMemo(() => workflowHealth(src), [src]);
+  const allChannels = useMemo(() => channelMix(src), [src]);
+  const conversion = useMemo(() => {
+    const steps = funnelSteps(src);
+    const base = steps[0]?.value || 1;
+    return steps.map((f) => ({ step: f.step, rate: Math.round((f.value / base) * 1000) / 10 }));
+  }, [src]);
 
   const totalLeads = volume.reduce((n, d) => n + d.leads, 0);
   const totalReplies = volume.reduce((n, d) => n + d.replies, 0);
-  const replyRate = totalLeads ? (totalReplies / totalLeads) * 100 : 0;
-
-  const conversion = useMemo(() => {
-    const base = funnel[0]?.value || 1;
-    return funnel.map((f) => ({ step: f.step, rate: Math.round((f.value / base) * 1000) / 10 }));
-  }, [funnel]);
+  const replyRate = totalLeads ? Math.round((totalReplies / totalLeads) * 100) : 0;
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] pb-12">
+    <div className="analytics-flat mx-auto w-full max-w-[1400px] space-y-6 pb-12">
       <PageHeader
         eyebrow="Analyses"
         title="Ce qui convertit."
-        description={`${totalLeads.toLocaleString("fr-FR")} prospects sur ${range.replace("j", " jours")} · ${replyRate.toFixed(1).replace(".", ",")} % de réponse`}
+        description={`${totalLeads.toLocaleString("fr-FR")} prospects sur ${RANGE_LABEL[range]} · ${replyRate} % de réponse`}
       />
 
-      <div className="grid gap-8 xl:grid-cols-[1.6fr_1fr] xl:gap-12">
-        <DashSection
-          title="Évolution du volume"
-          subtitle="Prospects, enrichissements et réponses"
-          actions={<RangeToggle value={range} onChange={(v) => setRange(v as "7j")} />}
-          footer={
-            <ChartLegend
-              items={[
-                { label: "Prospects", color: CHART_COLORS[0] },
-                { label: "Enrichis", color: CHART_COLORS[1] },
-                { label: "Réponses", color: CHART_COLORS[2] },
-              ]}
+      <Section label="Prospection">
+        <div className="grid gap-8 xl:grid-cols-12 xl:gap-12">
+          <div className="min-w-0 xl:col-span-7">
+            <TrendChart range={range} onRangeChange={setRange} />
+          </div>
+          <div className="min-w-0 xl:col-span-5">
+            <FunnelCard steps={funnel} />
+          </div>
+        </div>
+      </Section>
+
+      <Section label="Engagement">
+        <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-3 xl:gap-12">
+          <BreakdownCard title="Résultats des envois" rows={outcomes} total="emails suivis" />
+          {channels.length > 0 && <ChannelChart channels={channels} />}
+          <BreakdownCard
+            title="Intention des visiteurs"
+            rows={intents}
+            total="visiteurs identifiés"
+          />
+        </div>
+      </Section>
+
+      <Section label="Automatisations et signaux">
+        <div className="grid gap-8 xl:grid-cols-12 xl:gap-12">
+          <div className="min-w-0 xl:col-span-7">
+            <WorkflowsCard
+              series={health.series}
+              successRate={health.successRate}
+              total={health.total}
             />
-          }
-        >
-          <ScrollFrame minWidth={580}>
-            <ClientChart height={300}>
-              <AreaChart data={volume} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                <defs>
-                  {[0, 1, 2].map((i) => (
-                    <linearGradient key={i} id={`anaArea${i}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={CHART_COLORS[i]} stopOpacity={0.14} />
-                      <stop offset="100%" stopColor={CHART_COLORS[i]} stopOpacity={0.02} />
-                    </linearGradient>
-                  ))}
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} vertical={false} />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
-                <YAxis tickLine={false} axisLine={false} width={44} fontSize={11} />
-                <Tooltip content={<ChartTooltip />} cursor={{ stroke: GRID_COLOR }} />
-                <Area
-                  type="monotone"
-                  name="Prospects"
-                  dataKey="leads"
-                  stroke={CHART_COLORS[0]}
-                  strokeWidth={2.5}
-                  fill="url(#anaArea0)"
-                />
-                <Area
-                  type="monotone"
-                  name="Enrichis"
-                  dataKey="enriched"
-                  stroke={CHART_COLORS[1]}
-                  strokeWidth={2.5}
-                  fill="url(#anaArea1)"
-                />
-                <Area
-                  type="monotone"
-                  name="Réponses"
-                  dataKey="replies"
-                  stroke={CHART_COLORS[2]}
-                  strokeWidth={2.5}
-                  fill="url(#anaArea2)"
-                />
-              </AreaChart>
-            </ClientChart>
-          </ScrollFrame>
-        </DashSection>
-
-        <DashSection
-          title="Entonnoir de conversion"
-          subtitle={`Du prospect détecté à l'affaire signée · ${conversion[conversion.length - 1]?.rate ?? 0} % au total`}
-        >
-          <ScrollFrame minWidth={320}>
-            <ClientChart height={300}>
-              <BarChart
-                data={funnel}
-                layout="vertical"
-                margin={{ top: 4, right: 16, left: 4, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} horizontal={false} />
-                <XAxis type="number" tickLine={false} axisLine={false} fontSize={11} />
-                <YAxis
-                  type="category"
-                  dataKey="step"
-                  tickLine={false}
-                  axisLine={false}
-                  width={78}
-                  fontSize={11}
-                />
-                <Tooltip content={<ChartTooltip />} cursor={{ fill: GRID_COLOR }} />
-                <Bar name="Volume" dataKey="value" radius={[0, 6, 6, 0]} maxBarSize={26}>
-                  {funnel.map((f, i) => (
-                    <Cell key={f.step} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ClientChart>
-          </ScrollFrame>
-        </DashSection>
-      </div>
-
-      <div className="mt-12 grid gap-8 xl:grid-cols-3 xl:gap-12">
-        <DashSection title="Résultats des envois" subtitle="Répartition des statuts d'emails">
-          <ScrollFrame minWidth={300}>
-            <ClientChart height={240}>
-              <BarChart
-                data={outcomes}
-                layout="vertical"
-                margin={{ top: 4, right: 16, left: 4, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} horizontal={false} />
-                <XAxis type="number" tickLine={false} axisLine={false} fontSize={11} />
-                <YAxis
-                  type="category"
-                  dataKey="label"
-                  tickLine={false}
-                  axisLine={false}
-                  width={72}
-                  fontSize={11}
-                />
-                <Tooltip content={<ChartTooltip />} cursor={{ fill: GRID_COLOR }} />
-                <Bar name="Emails" dataKey="value" radius={[0, 6, 6, 0]} maxBarSize={22}>
-                  {outcomes.map((o, i) => (
-                    <Cell key={o.label} fill={CHART_COLORS[(i + 1) % CHART_COLORS.length]} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ClientChart>
-          </ScrollFrame>
-        </DashSection>
-
-        <DashSection
-          title="Intention des visiteurs"
-          subtitle="Comptes identifiés sur le site"
-          footer={
-            <ChartLegend
-              items={intents.map((it, i) => ({
-                label: it.label,
-                color: CHART_COLORS[i % CHART_COLORS.length],
-              }))}
+          </div>
+          <div className="min-w-0 xl:col-span-5">
+            <BreakdownCard
+              title="Signaux à l'origine des réponses"
+              rows={buyingSignals}
+              percent
             />
-          }
-        >
-          <ClientChart height={240}>
-            <PieChart>
-              <Tooltip content={<ChartTooltip />} />
-              <Pie
-                data={intents}
-                dataKey="value"
-                nameKey="label"
-                innerRadius="56%"
-                outerRadius="85%"
-                paddingAngle={2}
-                stroke="var(--background)"
-                strokeWidth={2}
-              >
-                {intents.map((it, i) => (
-                  <Cell key={it.label} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                ))}
-              </Pie>
-            </PieChart>
-          </ClientChart>
-        </DashSection>
-
-        <DashSection
-          title="Rendement des automatisations"
-          subtitle="Exécutions réussies et en erreur"
-          footer={
-            <ChartLegend
-              items={[
-                { label: "Réussies", color: CHART_COLORS[2] },
-                { label: "En erreur", color: "var(--destructive)" },
-              ]}
-            />
-          }
-        >
-          <ScrollFrame minWidth={340}>
-            <ClientChart height={240}>
-              <BarChart data={automation} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} vertical={false} />
-                <XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={11} />
-                <YAxis tickLine={false} axisLine={false} width={40} fontSize={11} />
-                <Tooltip content={<ChartTooltip />} cursor={{ fill: GRID_COLOR }} />
-                <Bar
-                  name="Réussies"
-                  dataKey="success"
-                  stackId="a"
-                  fill={CHART_COLORS[2]}
-                  maxBarSize={30}
-                />
-                <Bar
-                  name="En erreur"
-                  dataKey="failed"
-                  stackId="a"
-                  fill="var(--destructive)"
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={30}
-                />
-              </BarChart>
-            </ClientChart>
-          </ScrollFrame>
-        </DashSection>
-      </div>
-
-      <DashSection
-        className="mt-12"
-        title="Signaux d'achat"
-        subtitle="Part des signaux à l'origine des réponses positives"
-      >
-        <ul className="grid gap-x-8 gap-y-4 md:grid-cols-2 xl:grid-cols-5">
-          {buyingSignals.map((s, i) => (
-            <li key={s.label} className="min-w-0">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="truncate text-[13px]">{s.label}</span>
-                <span className="shrink-0 text-[13px] font-medium tabular-nums">
-                  {s.value}&nbsp;%
-                </span>
-              </div>
-              <div className="mt-2">
-                <ProgressCapsule
-                  value={s.value}
-                  max={50}
-                  size="sm"
-                  fillVar={CHART_COLORS[i % CHART_COLORS.length]}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-      </DashSection>
+          </div>
+        </div>
+      </Section>
 
       <div className="mt-12 border-t border-border/60 pt-6">
         <button
@@ -367,7 +186,7 @@ function AnalyticsPage() {
             >
               <ScrollFrame minWidth={520}>
                 <ClientChart height={260}>
-                  <LineChart data={conversion} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                  <LineChart data={conversion} margin={{ top: 8, right: 12, left: 8, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} vertical={false} />
                     <XAxis dataKey="step" tickLine={false} axisLine={false} fontSize={11} />
                     <YAxis
@@ -395,7 +214,7 @@ function AnalyticsPage() {
 
             <DashSection title="Mix des canaux" subtitle="Volume d'interactions par canal">
               <ClientChart height={260}>
-                <RadarChart data={channels} outerRadius="72%">
+                <RadarChart data={allChannels} outerRadius="72%">
                   <PolarGrid stroke={GRID_COLOR} />
                   <PolarAngleAxis dataKey="channel" tick={{ fontSize: 11 }} />
                   <Tooltip content={<ChartTooltip />} />
@@ -415,5 +234,14 @@ function AnalyticsPage() {
         )}
       </div>
     </div>
+  );
+}
+
+function Section({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-6 pt-6">
+      <SectionDivider label={label} />
+      {children}
+    </section>
   );
 }

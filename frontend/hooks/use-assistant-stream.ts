@@ -15,6 +15,7 @@ import type {
   AssistantAttachment,
   AssistantFileContent,
   AssistantMessage,
+  AssistantReasoning,
 } from "@/components/ai-assistant/assistant-engine";
 
 export type StreamPhase = "idle" | "thinking" | "streaming" | "done" | "error";
@@ -22,6 +23,8 @@ export type StreamPhase = "idle" | "thinking" | "streaming" | "done" | "error";
 export type AssistantStreamState = {
   phase: StreamPhase;
   text: string;
+  /** Réflexion reçue jusqu'ici (mode raisonnement). */
+  reasoning: string;
   usage: Usage | null;
   error: string | null;
 };
@@ -33,13 +36,15 @@ export type StartOptions = {
   fileContents?: AssistantFileContent[];
   knowledgeContext?: string;
   history?: AssistantMessage[];
-  onDone?: (fullText: string, usage: Usage | null) => void;
+  reasoning?: boolean;
+  onDone?: (fullText: string, usage: Usage | null, reasoning?: AssistantReasoning) => void;
   onError?: (message: string) => void;
 };
 
 const initialState: AssistantStreamState = {
   phase: "idle",
   text: "",
+  reasoning: "",
   usage: null,
   error: null,
 };
@@ -50,6 +55,9 @@ export function useAssistantStream(transport: AssistantTransport = defaultTransp
   const [state, setState] = useState<AssistantStreamState>(initialState);
   const abortRef = useRef<AbortController | null>(null);
   const bufferRef = useRef<string>("");
+  const reasoningRef = useRef<string>("");
+  const reasoningStart = useRef<number>(0);
+  const reasoningEnd = useRef<number>(0);
 
   const abort = useCallback(() => {
     abortRef.current?.abort();
@@ -70,7 +78,10 @@ export function useAssistantStream(transport: AssistantTransport = defaultTransp
       const controller = new AbortController();
       abortRef.current = controller;
       bufferRef.current = "";
-      setState({ phase: "thinking", text: "", usage: null, error: null });
+      reasoningRef.current = "";
+      reasoningStart.current = Date.now();
+      reasoningEnd.current = 0;
+      setState({ phase: "thinking", text: "", reasoning: "", usage: null, error: null });
 
       const request: SendRequest = {
         prompt: options.prompt,
@@ -79,6 +90,7 @@ export function useAssistantStream(transport: AssistantTransport = defaultTransp
         fileContents: options.fileContents ?? [],
         knowledgeContext: options.knowledgeContext ?? "",
         history: options.history ?? [],
+        reasoning: options.reasoning,
         signal: controller.signal,
       };
 
@@ -106,11 +118,16 @@ export function useAssistantStream(transport: AssistantTransport = defaultTransp
       };
 
       const handleChunk = (chunk: StreamChunk, alreadyStreaming: boolean) => {
-        if (chunk.type === "text-delta") {
+        if (chunk.type === "reasoning-delta") {
+          reasoningRef.current += chunk.delta;
+          setState((s) => ({ ...s, phase: "thinking", reasoning: reasoningRef.current }));
+        } else if (chunk.type === "text-delta") {
+          if (!reasoningEnd.current) reasoningEnd.current = Date.now();
           bufferRef.current += chunk.delta;
           setState((s) => ({
             phase: alreadyStreaming ? "streaming" : "streaming",
             text: bufferRef.current,
+            reasoning: s.reasoning,
             usage: s.usage,
             error: null,
           }));
@@ -118,6 +135,7 @@ export function useAssistantStream(transport: AssistantTransport = defaultTransp
           setState((s) => ({
             phase: "done",
             text: bufferRef.current,
+            reasoning: s.reasoning,
             usage: chunk.usage ?? s.usage,
             error: null,
           }));
@@ -130,6 +148,7 @@ export function useAssistantStream(transport: AssistantTransport = defaultTransp
         setState({
           phase,
           text: bufferRef.current,
+          reasoning: reasoningRef.current,
           usage: null,
           error,
         });
@@ -153,7 +172,17 @@ export function useAssistantStream(transport: AssistantTransport = defaultTransp
       }
 
       if (!controller.signal.aborted) {
-        options.onDone?.(bufferRef.current, null);
+        const thought = reasoningRef.current.trim();
+        options.onDone?.(
+          bufferRef.current,
+          null,
+          thought
+            ? {
+                text: thought,
+                durationMs: (reasoningEnd.current || Date.now()) - reasoningStart.current,
+              }
+            : undefined,
+        );
       }
     },
     [transport, abort],

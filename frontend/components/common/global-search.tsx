@@ -66,7 +66,7 @@ export function GlobalSearch({ open, onOpenChange, hideTrigger = false }: Global
           <button
             onClick={() => setOpen(true)}
             aria-label="Ouvrir la recherche globale"
-            title="Recherche globale (⌘K)"
+            title="Recherche globale (Ctrl + K)"
             className="group flex h-9 items-center gap-2 rounded-lg px-3 transition-colors duration-150 hover:bg-surface/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Search
@@ -77,7 +77,7 @@ export function GlobalSearch({ open, onOpenChange, hideTrigger = false }: Global
               Rechercher
             </span>
             <kbd className="ml-1 hidden h-5 select-none items-center gap-1 rounded border border-border/50 bg-muted/50 px-1.5 font-mono text-[11px] font-medium text-muted-foreground lg:inline-flex">
-              <span className="text-xs">⌘</span>K
+              Ctrl K
             </kbd>
           </button>
         </div>

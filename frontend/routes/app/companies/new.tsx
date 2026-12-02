@@ -2,50 +2,27 @@
 
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/ui-primitives";
-import {
-  ArrowLeft,
-  Save,
-  Sparkles,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  Building2,
-  Globe,
-  MapPin,
-  Users,
-  Linkedin,
-  Tag,
-  Wand2,
-  DollarSign,
-  Calendar,
-  Layers,
-  Target,
-  UserCog,
-  Compass,
-  X,
-  Image as ImageIcon,
-  TrendingUp,
-  Circle,
-  Info,
-} from "@/components/icons";
+import { ArrowLeft, Sparkles, MapPin, Users, Search, Loader2, X } from "@/components/icons";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/state/store";
 import { CreateFormSkeleton } from "@/components/skeletons";
-import { SearchSelect, type SearchSelectOption } from "@/components/common/search-select";
+import { SearchSelect } from "@/components/common/search-select";
 import { CompanyLogo } from "@/components/company-logo";
-import { ProgressCapsule } from "@/components/ui/capsule-progress";
 import { ImageUploader } from "@/components/ui/image-uploader";
 import { openAssistant } from "@/components/ai-assistant/assistant-bus";
+import { KeyboardShortcutsDialog } from "@/components/common/keyboard-shortcuts-dialog";
+import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { searchCompanies, type CompanyResult, guessDomainFromName } from "@/lib/companies/database";
+import { INDUSTRY_OPTIONS, SIZE_OPTIONS, INTENT_OPTIONS } from "@/lib/companies/helpers";
 import {
-  INDUSTRY_OPTIONS,
-  SIZE_OPTIONS,
-  INTENT_OPTIONS,
-  SOURCE_OPTIONS,
-  OWNER_OPTIONS,
-} from "@/lib/companies/helpers";
+  FORM_INPUT_CLASS as inputCls,
+  FormCompletion,
+  FormField as Field,
+  FormFooter,
+  OptionalSection,
+} from "@/components/common/form-kit";
 import { cn } from "@/lib/core/utils";
 
 export const Route = createFileRoute("/app/companies/new")({
@@ -59,19 +36,14 @@ type FormData = {
   domain: string;
   industry: string;
   location: string;
-  employees: number | string;
+  employees: string;
   revenue: string;
   size: string;
   intent: "hot" | "warm" | "cold";
   linkedin: string;
   description: string;
-  founded: string;
-  techStack: string;
-  owner: string;
-  source: string;
   tags: string;
   saved: boolean;
-  autoEnrich: boolean;
   companyLogoUrl: string;
 };
 
@@ -86,119 +58,86 @@ const emptyForm: FormData = {
   intent: "warm",
   linkedin: "",
   description: "",
-  founded: "",
-  techStack: "",
-  owner: "Moi",
-  source: "manual",
   tags: "",
   saved: false,
-  autoEnrich: true,
   companyLogoUrl: "",
 };
 
-const inputCls =
-  "w-full px-3 py-2 text-sm rounded-lg border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all";
+const GROUPS = {
+  essentials: ["domain", "industry"] as const,
+  profile: ["companyLogoUrl", "location", "linkedin", "description"] as const,
+  figures: ["employees", "size", "revenue"] as const,
+  follow: ["intent", "tags", "saved"] as const,
+};
+const OPTIONAL_TOTAL = Object.values(GROUPS).reduce((n, g) => n + g.length, 0);
 
-function ProgressRow({
-  label,
-  value,
-  max,
-}: {
-  label: string;
-  value: number;
-  max: number;
-}) {
-  const complete = value === max;
-  return (
-    <li className="list-item-atelier p-2.5">
-      <div className="flex items-center justify-between gap-2 mb-1.5">
-        <span className="text-[11px] font-medium truncate">{label}</span>
-        <span className="counter-pill counter-pill--sm">
-          {value}/{max}
-        </span>
-      </div>
-      <ProgressCapsule value={value} max={max} size="sm" tone={complete ? "success" : "primary"} />
-    </li>
-  );
-}
+const isFilled = (v: unknown) => (typeof v === "boolean" ? v : String(v ?? "").trim() !== "");
 
-function Field({
-  label,
-  required,
-  icon: Icon,
-  children,
-}: {
-  label: string;
-  required?: boolean;
-  icon?: React.ComponentType<{ className?: string }>;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <label className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-        {Icon && <Icon className="size-3.5 text-muted-foreground" />}
-        {label} {required && <span className="text-destructive">*</span>}
-      </label>
-      {children}
-    </div>
-  );
-}
+const AI_PROMPT_TEMPLATE = `Crée une nouvelle entreprise à partir des informations ci-dessous.
+
+Renseigne chaque ligne (une information par ligne, tu peux laisser vide ce que tu ne sais pas) :
+
+▸ Nom de l'entreprise :
+▸ Domaine (site web) :
+▸ Secteur :
+▸ Ville, pays :
+▸ Effectif estimé :
+▸ Chiffre d'affaires :
+▸ Tranche de taille (1-10, 11-50, 51-200, 201-500, 500-1K, 1K-5K, 5K+) :
+▸ Intention d'achat (forte / moyenne / faible) :
+▸ LinkedIn (page entreprise) :
+▸ Tags :
+▸ Description :
+
+Consignes :
+• Utilise uniquement des sources publiques fiables (site officiel, LinkedIn, actualités récentes).
+• Signale les informations incertaines ou non trouvées.
+• Propose un angle d'approche commerciale en 2 phrases.`;
 
 function LivePreviewCard({ form }: { form: FormData }) {
   const displayName = form.name.trim() || "Nouvelle entreprise";
   const displayDomain = form.domain.trim() || guessDomainFromName(form.name) || "";
+  const intentLabel = INTENT_OPTIONS.find((o) => o.value === form.intent)?.label;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex items-start gap-3">
-        <div className="shrink-0">
-          {form.companyLogoUrl ? (
-            <div
-              style={{
-                width: 64,
-                height: 64,
-                borderRadius: "0.75rem",
-                overflow: "hidden",
-                boxShadow: "0 0 0 2px color-mix(in oklab, var(--primary) 20%, transparent)",
-              }}
-            >
-              <img
-                src={form.companyLogoUrl}
-                alt=""
-                draggable={false}
-                style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }}
-              />
-            </div>
-          ) : (
-            <CompanyLogo name={displayName} size={64} rounded="lg" />
-          )}
-        </div>
+        {form.companyLogoUrl ? (
+          <img
+            src={form.companyLogoUrl}
+            alt=""
+            draggable={false}
+            className="size-14 shrink-0 rounded-xl object-cover"
+          />
+        ) : (
+          <CompanyLogo name={displayName} size={56} rounded="lg" className="shrink-0" />
+        )}
         <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold leading-tight truncate">{displayName}</p>
-          <p className="mt-1 text-xs text-muted-foreground truncate">
-            {displayDomain}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {form.industry && (
-              <span className="counter-pill counter-pill--sm">{form.industry}</span>
-            )}
-            {form.size && <span className="counter-pill counter-pill--sm">{form.size}</span>}
-          </div>
+          <p className="truncate text-base font-semibold leading-tight">{displayName}</p>
+          {displayDomain && (
+            <p className="mt-1 truncate text-xs text-muted-foreground">{displayDomain}</p>
+          )}
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        {form.industry && <span className="counter-pill counter-pill--sm">{form.industry}</span>}
+        {form.size && <span className="counter-pill counter-pill--sm">{form.size}</span>}
+        {intentLabel && <span className="counter-pill counter-pill--sm">{intentLabel}</span>}
+      </div>
+
       {(form.location || form.employees) && (
-        <div className="space-y-1 pt-3 border-t border-border/60">
+        <div className="space-y-1 border-t border-border/60 pt-3 text-xs text-muted-foreground">
           {form.location && (
-            <p className="text-xs text-muted-foreground truncate flex items-center gap-1.5">
+            <p className="flex items-center gap-2 truncate">
               <MapPin className="size-3 shrink-0" />
               {form.location}
             </p>
           )}
           {form.employees && (
-            <p className="text-xs text-muted-foreground truncate flex items-center gap-1.5">
+            <p className="flex items-center gap-2 truncate tabular-nums">
               <Users className="size-3 shrink-0" />
-              {form.employees} employés
+              {Number(form.employees).toLocaleString("fr-FR")} employés
             </p>
           )}
         </div>
@@ -213,8 +152,15 @@ function NewCompanyPage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [form, setForm] = useState<FormData>(emptyForm);
+  const [openSections, setOpenSections] = useState({
+    profile: false,
+    figures: false,
+    follow: false,
+  });
+  const toggleSection = (key: keyof typeof openSections) =>
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
 
   const [companyOpen, setCompanyOpen] = useState(false);
   const [companyQuery, setCompanyQuery] = useState("");
@@ -225,8 +171,6 @@ function NewCompanyPage() {
 
   const update = <K extends keyof FormData>(key: K, value: FormData[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
-
-  const set = (key: keyof FormData, value: any) => update(key, value);
 
   useEffect(() => {
     const q = companyQuery.trim();
@@ -247,9 +191,7 @@ function NewCompanyPage() {
     const q = companyQuery.trim().toLowerCase();
     if (!q) return companies.slice(0, 5);
     return companies
-      .filter(
-        (c) => c.name.toLowerCase().includes(q) || (c.domain ?? "").toLowerCase().includes(q),
-      )
+      .filter((c) => c.name.toLowerCase().includes(q) || (c.domain ?? "").toLowerCase().includes(q))
       .slice(0, 6);
   }, [companies, companyQuery]);
 
@@ -259,12 +201,13 @@ function NewCompanyPage() {
     return leads.filter((l) => l.company.trim().toLowerCase() === name);
   }, [leads, form.name]);
 
+  // La liste s'ouvre sous le champ, au-dessus seulement faute de place.
   const computeDropdownStyle = useCallback(() => {
     if (!companyInputRef.current) return;
     const r = companyInputRef.current.getBoundingClientRect();
     const spaceAbove = r.top - 8;
     const vh = window.innerHeight;
-    if (spaceAbove >= 200) {
+    if (vh - r.bottom < 240 && spaceAbove >= 200) {
       setCompanyDropdownStyle({
         position: "fixed",
         top: r.top - 4,
@@ -332,7 +275,6 @@ function NewCompanyPage() {
     }));
     setCompanyOpen(false);
     setCompanyQuery("");
-    toast.info(`${c.name} chargée. Complétez les champs manquants.`);
   };
 
   const selectApiCompany = (c: CompanyResult) => {
@@ -348,80 +290,33 @@ function NewCompanyPage() {
     }));
     setCompanyOpen(false);
     setCompanyQuery("");
-    toast.info(`${c.name} importée depuis l'API.`);
   };
 
-  const completionPercent = useMemo(() => {
-    const required = [form.name, form.domain, form.industry].filter(
-      (f) => String(f).trim() !== "",
-    ).length;
-    const optional = [
-      form.location,
-      String(form.employees),
-      form.revenue,
-      form.size,
-      form.linkedin,
-      form.description,
-      form.tags,
-      form.companyLogoUrl,
-    ].filter((f) => String(f).trim() !== "").length;
-    return Math.round(((required + optional) / 11) * 100);
-  }, [form]);
-
-  const requiredFilled = [form.name, form.domain, form.industry].filter(
-    (f) => String(f).trim() !== "",
-  ).length;
-  const optionalFilled = [
-    form.location,
-    String(form.employees),
-    form.revenue,
-    form.size,
-    form.linkedin,
-    form.description,
-    form.tags,
-    form.companyLogoUrl,
-  ].filter((f) => String(f).trim() !== "").length;
-  const optionalTotal = 8;
-
-  const AI_PROMPT_TEMPLATE = `Crée une nouvelle entreprise à partir des informations ci-dessous.
-
-Renseigne chaque ligne (une information par ligne, tu peux laisser vide ce que tu ne sais pas) :
-
-▸ Nom de l'entreprise :
-▸ Domaine (site web) :
-▸ Secteur :
-▸ Localisation (Ville, Pays) :
-▸ Effectif estimé :
-▸ Chiffre d'affaires :
-▸ Tranche de taille (1-10, 11-50, 51-200, 201-500, 500-1K, 1K-5K, 5K+) :
-▸ Intention d'achat (forte / moyenne / faible) :
-▸ LinkedIn (URL entreprise) :
-▸ Année de création :
-▸ Stack technique :
-▸ Propriétaire du compte :
-▸ Source :
-▸ Tags :
-▸ Description / contexte commercial :
-
-Consignes :
-• Utilise uniquement des sources publiques fiables (site officiel, LinkedIn, actualités récentes).
-• Signale explicitement les informations incertaines ou non trouvées.
-• Propose un angle d'approche commerciale en 2 phrases.`;
+  const finalName = form.name.trim() || companyQuery.trim();
+  const filledIn = (keys: readonly (keyof FormData)[]) =>
+    keys.filter((k) => isFilled(form[k])).length;
+  const essentialsFilled = filledIn(GROUPS.essentials);
+  const profileFilled = filledIn(GROUPS.profile);
+  const figuresFilled = filledIn(GROUPS.figures);
+  const followFilled = filledIn(GROUPS.follow);
+  const requiredFilled = finalName ? 1 : 0;
+  const optionalFilled = essentialsFilled + profileFilled + figuresFilled + followFilled;
+  const completionPercent = Math.round(
+    ((requiredFilled + optionalFilled) / (1 + OPTIONAL_TOTAL)) * 100,
+  );
 
   const handleOpenAiAssistant = () => {
     setIsGenerating(true);
     setTimeout(() => {
       openAssistant({ prompt: AI_PROMPT_TEMPLATE });
       setIsGenerating(false);
-      toast.success("Assistant IA ouvert", {
-        description: "Complétez les balises du prompt pour générer la fiche.",
-      });
+      toast.success("Assistant IA ouvert");
     }, 300);
   };
 
   const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    const finalName = form.name.trim() || companyQuery.trim();
+    if (isSubmitting) return;
     if (!finalName) {
       toast.error("Le nom de l'entreprise est requis");
       return;
@@ -431,7 +326,6 @@ Consignes :
 
     try {
       const domain = form.domain.trim() || guessDomainFromName(finalName) || "";
-
       const created = addCompany({
         name: finalName,
         domain,
@@ -443,22 +337,22 @@ Consignes :
         intent: form.intent,
         saved: form.saved,
         companyLogoUrl: form.companyLogoUrl || undefined,
-        linkedin: form.linkedin || undefined,
-        website: form.domain ? `https://${form.domain}` : undefined,
-        description: form.description || undefined,
+        linkedin: form.linkedin.trim() || undefined,
+        website: domain ? `https://${domain}` : undefined,
+        description: form.description.trim() || undefined,
         tags: form.tags
-          ? form.tags.split(",").map((t) => t.trim()).filter(Boolean)
-          : undefined,
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean),
       });
 
       addActivity("Entreprise créée", finalName);
+      const n = matchingLeadsForName.length;
       toast.success(`Entreprise ${finalName} créée`, {
-        description: matchingLeadsForName.length
-          ? `${matchingLeadsForName.length} contact${matchingLeadsForName.length > 1 ? "s" : ""} existant${matchingLeadsForName.length > 1 ? "s" : ""} déjà lié${matchingLeadsForName.length > 1 ? "s" : ""}.`
+        description: n
+          ? `${n} prospect${n > 1 ? "s" : ""} déjà lié${n > 1 ? "s" : ""}.`
           : "Vous pouvez ajouter des contacts depuis la fiche.",
       });
-
-      await new Promise((r) => setTimeout(r, 0));
       navigate({ to: "/app/companies/$id", params: { id: created.id } });
     } catch (error: any) {
       toast.error(error?.message || "Erreur lors de la création");
@@ -467,142 +361,136 @@ Consignes :
     }
   };
 
+  // « ? » se tape avec Maj sur les claviers courants, d'où shift: true.
+  useKeyboardShortcuts([
+    { key: "s", mod: true, allowInInput: true, handler: () => void handleSubmit() },
+    { key: "enter", mod: true, allowInInput: true, handler: () => void handleSubmit() },
+    { key: "?", shift: true, handler: () => setShortcutsOpen(true) },
+  ]);
+
   return (
-    <div className="mx-auto w-full max-w-[1400px] pb-10">
-      <div className="mb-2 flex items-center gap-2">
+    <div className="mx-auto w-full max-w-[1100px] pb-10">
+      <div className="mb-4 flex items-center justify-between gap-2">
         <button
+          type="button"
           onClick={() => navigate({ to: "/app/companies" })}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+          className="inline-flex h-8 items-center gap-2 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
         >
-          <ArrowLeft className="size-3.5" />
-          <span className="hidden sm:inline">Entreprises</span>
+          <ArrowLeft className="size-4" />
+          Entreprises
+        </button>
+        <button
+          type="button"
+          onClick={() => setShortcutsOpen(true)}
+          className="hidden h-8 items-center gap-2 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-surface hover:text-foreground md:inline-flex"
+          title="Voir les raccourcis clavier"
+        >
+          <kbd className="rounded border border-border px-1 font-mono">?</kbd>
+          Raccourcis
         </button>
       </div>
 
       <PageHeader
         eyebrow="Nouvelle entreprise"
         title="Créer une fiche."
-        description="Renseignez les champs obligatoires, complétez le reste à votre rythme."
+        description="Le nom suffit. Une suggestion remplit le reste."
         actions={
           <button
             type="button"
             onClick={handleOpenAiAssistant}
             disabled={isGenerating}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-primary/10 text-primary border border-primary/20 rounded-lg hover:bg-primary/15 transition-colors disabled:opacity-50"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface disabled:opacity-50"
           >
-            <Sparkles className="size-3.5" />
+            <Sparkles className="size-4 text-primary" />
             {isGenerating ? "…" : "Remplir avec l'IA"}
           </button>
         }
       />
 
-      <form onSubmit={handleSubmit}>
-        <div className="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-5 md:gap-6 items-start pb-4 lg:pb-0">
-          <div className="space-y-4 md:space-y-5 min-w-0">
-            <section className="section-atelier p-4 md:p-6">
-              <div className="section-atelier__head">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Building2 className="size-4 shrink-0 text-muted-foreground" />
-                  <h2 className="section-atelier__title truncate text-base md:text-lg">
-                    L'essentiel
-                  </h2>
-                </div>
-                <span className="counter-pill shrink-0">
-                  {[form.name, form.domain, form.industry].filter(Boolean).length}/3
-                </span>
-              </div>
+      <form onSubmit={handleSubmit} noValidate autoComplete="off">
+        <div className="mt-6 flex flex-wrap items-start gap-x-12 gap-y-8">
+          <div className="min-w-0 flex-[999_1_34rem] space-y-6">
+            <FormCompletion
+              percent={completionPercent}
+              requiredFilled={requiredFilled}
+              requiredTotal={1}
+              optionalFilled={optionalFilled}
+              optionalTotal={OPTIONAL_TOTAL}
+            />
 
-              <p className="mb-4 text-xs text-muted-foreground">
-                Les champs marqués d'un * sont obligatoires.
-              </p>
+            <section className="section-atelier space-y-4 p-4 md:p-6">
+              <h2 className="section-atelier__title text-base">L'essentiel</h2>
 
-              <div className="mb-4 rounded-xl border border-border bg-surface/20 p-3">
-                <div className="flex items-center gap-1.5 text-[13px] font-medium mb-3">
-                  <ImageIcon className="size-3 text-primary" />
-                  Logo
-                  <span className="ml-auto text-xs font-normal text-muted-foreground">
-                    Optionnel
-                  </span>
-                </div>
-                <div className="max-w-[200px]">
-                  <ImageUploader
-                    type="logo"
-                    name={form.name}
-                    src={form.companyLogoUrl}
-                    onChange={(url) => update("companyLogoUrl", url)}
-                    label="Logo entreprise"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <Field label="Nom de l'entreprise" required icon={Building2}>
+              <Field label="Nom de l'entreprise" required htmlFor="nc-name">
+                {!companyOpen && form.name ? (
+                  <div className="flex h-11 items-center gap-2 rounded-lg border border-border bg-background pl-3 pr-1">
+                    <CompanyLogo
+                      name={form.name}
+                      domain={form.domain || undefined}
+                      logoUrl={form.companyLogoUrl || undefined}
+                      size={20}
+                      className="shrink-0"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCompanyQuery(form.name);
+                        setCompanyOpen(true);
+                      }}
+                      className="min-w-0 flex-1 truncate text-left text-sm"
+                    >
+                      {form.name}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        update("name", "");
+                        update("domain", "");
+                        setCompanyQuery("");
+                      }}
+                      className="grid size-8 shrink-0 place-items-center rounded-md transition-colors hover:bg-surface"
+                      aria-label="Effacer le nom"
+                    >
+                      <X className="size-4 text-muted-foreground" />
+                    </button>
+                  </div>
+                ) : (
                   <div className="relative">
-                    {!companyOpen && form.name ? (
-                      <div className="flex items-center gap-2 rounded-lg border border-border bg-background pl-2.5 pr-1 h-[38px]">
-                        <CompanyLogo
-                          name={form.name}
-                          domain={form.domain || undefined}
-                          logoUrl={form.companyLogoUrl || undefined}
-                          size={20}
-                          className="shrink-0"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCompanyQuery(form.name);
-                            setCompanyOpen(true);
-                          }}
-                          className="flex-1 min-w-0 text-left text-sm truncate"
-                        >
-                          {form.name}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            update("name", "");
-                            update("domain", "");
-                            setCompanyQuery("");
-                          }}
-                          className="shrink-0 rounded p-1 hover:bg-surface transition-colors"
-                          aria-label="Effacer"
-                        >
-                          <X className="size-3.5 text-muted-foreground" />
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="relative">
-                        <input
-                          ref={companyInputRef}
-                          type="text"
-                          value={companyQuery}
-                          onChange={(e) => {
-                            setCompanyQuery(e.target.value);
-                            update("name", e.target.value);
-                            setCompanyOpen(true);
-                          }}
-                          onFocus={() => setCompanyOpen(true)}
-                          placeholder="Acme Industries…"
-                          className={cn(inputCls, "pr-8")}
-                          autoFocus
-                        />
-                        {companyLoading && (
-                          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                        )}
-                      </div>
+                    <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                      id="nc-name"
+                      ref={companyInputRef}
+                      type="text"
+                      value={companyQuery}
+                      onChange={(e) => {
+                        setCompanyQuery(e.target.value);
+                        update("name", e.target.value);
+                        setCompanyOpen(true);
+                      }}
+                      onFocus={() => setCompanyOpen(true)}
+                      placeholder="Rechercher ou saisir un nom"
+                      aria-required
+                      className={cn(inputCls, "pl-10 pr-10")}
+                      autoFocus
+                    />
+                    {companyLoading && (
+                      <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
                     )}
                   </div>
-                  {matchingLeadsForName.length > 0 && (
-                    <p className="mt-1 text-xs text-primary inline-flex items-center gap-1">
-                      <CheckCircle2 className="size-3" />
-                      {matchingLeadsForName.length} contact{matchingLeadsForName.length > 1 ? "s" : ""}{" "}
-                      déjà lié{matchingLeadsForName.length > 1 ? "s" : ""} à ce nom
-                    </p>
-                  )}
-                </Field>
+                )}
+                {matchingLeadsForName.length > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    {matchingLeadsForName.length} prospect
+                    {matchingLeadsForName.length > 1 ? "s" : ""} déjà rattaché
+                    {matchingLeadsForName.length > 1 ? "s" : ""} à ce nom
+                  </p>
+                )}
+              </Field>
 
-                <Field label="Domaine" icon={Globe}>
+              <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
+                <Field label="Domaine" htmlFor="nc-domain">
                   <input
+                    id="nc-domain"
                     type="text"
                     value={form.domain}
                     onChange={(e) => update("domain", e.target.value)}
@@ -610,171 +498,142 @@ Consignes :
                     className={inputCls}
                   />
                 </Field>
-
-                <Field label="Industrie" required>
+                <Field label="Secteur">
                   <SearchSelect
+                    className="[&>button]:h-11"
                     value={form.industry}
                     onChange={(v) => update("industry", v)}
                     options={INDUSTRY_OPTIONS}
-                    placeholder="Sélectionner un secteur…"
-                    searchPlaceholder="SaaS, santé, logistique…"
-                    title="Secteurs disponibles"
+                    placeholder="Sélectionner ou créer"
+                    searchPlaceholder="Rechercher ou créer un secteur"
+                    title="Secteurs"
                     allowCustom
-                  />
-                </Field>
-
-                <Field label="Localisation" icon={MapPin}>
-                  <input
-                    type="text"
-                    value={form.location}
-                    onChange={(e) => update("location", e.target.value)}
-                    placeholder="Paris, FR"
-                    className={inputCls}
-                  />
-                </Field>
-              </div>
-            </section>
-
-            <section className="section-atelier p-4 md:p-6">
-              <div className="section-atelier__head">
-                <div className="flex items-center gap-2 min-w-0">
-                  <DollarSign className="size-4 shrink-0 text-muted-foreground" />
-                  <h2 className="section-atelier__title truncate text-base md:text-lg">
-                    Chiffres clés
-                  </h2>
-                </div>
-                <span className="counter-pill shrink-0">
-                  {[String(form.employees), form.revenue, form.size].filter((v) => v && v !== "")
-                    .length}
-                  /3
-                </span>
-              </div>
-
-              <div className="space-y-4">
-                <Field label="Effectif" icon={Users}>
-                  <input
-                    type="number"
-                    value={form.employees}
-                    onChange={(e) => update("employees", e.target.value)}
-                    placeholder="0"
-                    min="0"
-                    className={inputCls}
-                  />
-                </Field>
-
-                <Field label="Tranche de taille" icon={Layers}>
-                  <SearchSelect
-                    value={form.size}
-                    onChange={(v) => update("size", v)}
-                    options={SIZE_OPTIONS}
-                    placeholder="Sélectionner une tranche…"
-                    searchPlaceholder="PME, ETI, 500…"
-                    title="Tranches de taille"
                     allowClear
                   />
                 </Field>
-
-                <Field label="Chiffre d'affaires" icon={DollarSign}>
-                  <input
-                    type="text"
-                    value={form.revenue}
-                    onChange={(e) => update("revenue", e.target.value)}
-                    placeholder="12M€, 150M$..."
-                    className={inputCls}
-                  />
-                </Field>
-
-                <Field label="Intention d'achat" icon={Target}>
-                  <SearchSelect
-                    value={form.intent}
-                    onChange={(v) => update("intent", v as FormData["intent"])}
-                    options={INTENT_OPTIONS}
-                    placeholder="Sélectionner…"
-                    searchPlaceholder="Chaude, tiède…"
-                    title="Niveau d'intention"
-                  />
-                </Field>
               </div>
             </section>
 
-            <section className="section-atelier p-4 md:p-6">
-              <button
-                type="button"
-                onClick={() => setAdvancedOpen((v) => !v)}
-                className="w-full flex items-center justify-between gap-4 rounded-lg -mx-2 px-2 py-1 hover:bg-surface/40 transition-colors"
+            <div className="border-t border-border">
+              <OptionalSection
+                title="Profil"
+                hint="Logo, ville, LinkedIn, description"
+                filled={profileFilled}
+                total={GROUPS.profile.length}
+                open={openSections.profile}
+                onToggle={() => toggleSection("profile")}
               >
-                <div className="text-left">
-                  <h3 className="text-sm font-semibold">Options avancées</h3>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
-                    Enrichissement, attribution, tags et contexte commercial.
-                  </p>
-                </div>
-                <ChevronDown
-                  className={cn(
-                    "size-4 text-muted-foreground transition-transform shrink-0",
-                    advancedOpen && "rotate-180",
-                  )}
-                />
-              </button>
-
-              {advancedOpen && (
-                <div className="mt-4 pt-4 border-t border-border space-y-4">
-                  <Field label="LinkedIn" icon={Linkedin}>
-                    <input
-                      type="text"
-                      value={form.linkedin}
-                      onChange={(e) => update("linkedin", e.target.value)}
-                      placeholder="linkedin.com/company/..."
-                      className={inputCls}
-                    />
-                  </Field>
-
-                  <Field label="Année de création" icon={Calendar}>
-                    <input
-                      type="text"
-                      value={form.founded}
-                      onChange={(e) => update("founded", e.target.value)}
-                      placeholder="1998"
-                      className={inputCls}
-                    />
-                  </Field>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <Field label="Propriétaire du compte" icon={UserCog}>
-                      <SearchSelect
-                        value={form.owner}
-                        onChange={(v) => update("owner", v)}
-                        options={OWNER_OPTIONS}
-                        placeholder="Sélectionner…"
-                        searchPlaceholder="Sales, moi…"
-                        title="Attribution du compte"
+                <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
+                  <ImageUploader
+                    type="logo"
+                    name={form.name}
+                    src={form.companyLogoUrl}
+                    onChange={(url) => update("companyLogoUrl", url)}
+                    label="Logo"
+                  />
+                  <div className="space-y-4">
+                    <Field label="Ville" htmlFor="nc-location">
+                      <input
+                        id="nc-location"
+                        type="text"
+                        value={form.location}
+                        onChange={(e) => update("location", e.target.value)}
+                        placeholder="Paris, FR"
+                        className={inputCls}
                       />
                     </Field>
-
-                    <Field label="Source" icon={Compass}>
-                      <SearchSelect
-                        value={form.source}
-                        onChange={(v) => update("source", v)}
-                        options={SOURCE_OPTIONS}
-                        placeholder="Sélectionner…"
-                        searchPlaceholder="LinkedIn, import…"
-                        title="Origine du compte"
+                    <Field label="LinkedIn" htmlFor="nc-linkedin">
+                      <input
+                        id="nc-linkedin"
+                        type="text"
+                        value={form.linkedin}
+                        onChange={(e) => update("linkedin", e.target.value)}
+                        placeholder="linkedin.com/company/entreprise"
+                        className={inputCls}
                       />
                     </Field>
                   </div>
+                </div>
+                <Field label="Description" htmlFor="nc-description">
+                  <textarea
+                    id="nc-description"
+                    value={form.description}
+                    onChange={(e) => update("description", e.target.value)}
+                    rows={3}
+                    placeholder="Activité, enjeux, signaux repérés"
+                    className={cn(inputCls, "h-auto resize-y py-2")}
+                  />
+                </Field>
+              </OptionalSection>
 
-                  <Field label="Stack technique" icon={Tag}>
+              <OptionalSection
+                title="Chiffres clés"
+                hint="Effectif, taille, chiffre d'affaires"
+                filled={figuresFilled}
+                total={GROUPS.figures.length}
+                open={openSections.figures}
+                onToggle={() => toggleSection("figures")}
+              >
+                <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))]">
+                  <Field label="Effectif" htmlFor="nc-employees">
                     <input
+                      id="nc-employees"
                       type="text"
-                      value={form.techStack}
-                      onChange={(e) => update("techStack", e.target.value)}
-                      placeholder="HubSpot, AWS, Segment..."
+                      inputMode="numeric"
+                      value={form.employees}
+                      onChange={(e) => update("employees", e.target.value.replace(/\D/g, ""))}
+                      placeholder="250"
+                      className={cn(inputCls, "tabular-nums")}
+                    />
+                  </Field>
+                  <Field label="Taille">
+                    <SearchSelect
+                      className="[&>button]:h-11"
+                      value={form.size}
+                      onChange={(v) => update("size", v)}
+                      options={SIZE_OPTIONS}
+                      placeholder="Sélectionner"
+                      searchPlaceholder="PME, ETI, 500"
+                      title="Tranches de taille"
+                      allowClear
+                    />
+                  </Field>
+                  <Field label="Chiffre d'affaires" htmlFor="nc-revenue">
+                    <input
+                      id="nc-revenue"
+                      type="text"
+                      value={form.revenue}
+                      onChange={(e) => update("revenue", e.target.value)}
+                      placeholder="12 M€"
                       className={inputCls}
                     />
                   </Field>
+                </div>
+              </OptionalSection>
 
-                  <Field label="Tags" icon={Tag}>
+              <OptionalSection
+                title="Suivi"
+                hint="Intention d'achat, tags, favoris"
+                filled={followFilled}
+                total={GROUPS.follow.length}
+                open={openSections.follow}
+                onToggle={() => toggleSection("follow")}
+              >
+                <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
+                  <Field label="Intention d'achat">
+                    <SearchSelect
+                      className="[&>button]:h-11"
+                      value={form.intent}
+                      onChange={(v) => update("intent", v as FormData["intent"])}
+                      options={INTENT_OPTIONS}
+                      placeholder="Sélectionner"
+                      searchPlaceholder="Forte, moyenne"
+                      title="Niveau d'intention"
+                    />
+                  </Field>
+                  <Field label="Tags" htmlFor="nc-tags">
                     <input
+                      id="nc-tags"
                       type="text"
                       value={form.tags}
                       onChange={(e) => update("tags", e.target.value)}
@@ -782,140 +641,34 @@ Consignes :
                       className={inputCls}
                     />
                   </Field>
-
-                  <Field label="Description / contexte">
-                    <textarea
-                      value={form.description}
-                      onChange={(e) => update("description", e.target.value)}
-                      rows={4}
-                      placeholder="Activité, enjeux, signaux détectés..."
-                      className={cn(inputCls, "resize-y")}
-                    />
-                  </Field>
-
-                  <div className="grid md:grid-cols-2 gap-3">
-                    <label className="flex items-start gap-3 rounded-lg border border-border p-3 cursor-pointer hover:bg-surface/60 transition-colors">
-                      <input
-                        type="checkbox"
-                        checked={form.autoEnrich}
-                        onChange={(e) => update("autoEnrich", e.target.checked)}
-                        className="mt-0.5 size-4 accent-current"
-                      />
-                      <span>
-                        <span className="block text-xs font-medium">
-                          Enrichissement automatique
-                        </span>
-                        <span className="block text-[11px] text-muted-foreground mt-0.5">
-                          Complète effectif, CA et contacts clés après création.
-                        </span>
-                      </span>
-                    </label>
-
-                    <label className="flex items-start gap-3 rounded-lg border border-border p-3 cursor-pointer hover:bg-surface/60 transition-colors">
-                      <input
-                        type="checkbox"
-                        checked={form.saved}
-                        onChange={(e) => update("saved", e.target.checked)}
-                        className="mt-0.5 size-4 accent-current"
-                      />
-                      <span>
-                        <span className="block text-xs font-medium">Ajouter aux favoris</span>
-                        <span className="block text-[11px] text-muted-foreground mt-0.5">
-                          L'entreprise apparaîtra dans vos comptes sauvegardés.
-                        </span>
-                      </span>
-                    </label>
-                  </div>
                 </div>
-              )}
-            </section>
+                <label className="flex cursor-pointer items-center gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={form.saved}
+                    onChange={(e) => update("saved", e.target.checked)}
+                    className="size-4 accent-[var(--primary)]"
+                  />
+                  Ajouter aux favoris
+                </label>
+              </OptionalSection>
+            </div>
+
+            <FormFooter
+              missing={finalName ? [] : ["nom"]}
+              submitting={isSubmitting}
+              disabled={!finalName}
+              submitLabel="Créer l'entreprise"
+              onCancel={() => navigate({ to: "/app/companies" })}
+            />
           </div>
 
-          <aside className="hidden lg:block lg:sticky lg:top-4 space-y-4">
-            <section className="section-atelier p-4">
-              <div className="section-atelier__head">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Building2 className="size-4 shrink-0 text-muted-foreground" />
-                  <h2 className="section-atelier__title truncate text-base">Aperçu</h2>
-                </div>
-                <span className="counter-pill counter-pill--sm">{completionPercent}%</span>
-              </div>
+          <aside className="min-w-0 flex-[1_1_18rem] self-start @container lg:sticky lg:top-4">
+            <section className="section-atelier space-y-4 p-4">
+              <h2 className="section-atelier__title text-base">Aperçu</h2>
               <LivePreviewCard form={form} />
             </section>
-
-            <section className="section-atelier p-4">
-              <div className="section-atelier__head">
-                <div className="flex items-center gap-2 min-w-0">
-                  <TrendingUp className="size-4 shrink-0 text-muted-foreground" />
-                  <h2 className="section-atelier__title truncate text-base">Progression</h2>
-                </div>
-                <span className="counter-pill counter-pill--sm">
-                  {requiredFilled + optionalFilled}/11
-                </span>
-              </div>
-              <ul className="space-y-2">
-                <ProgressRow label="Obligatoires" value={requiredFilled} max={3} />
-                <ProgressRow label="Optionnels" value={optionalFilled} max={optionalTotal} />
-              </ul>
-            </section>
-
-            <section className="section-atelier p-4">
-              <div className="section-atelier__head">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Info className="size-4 shrink-0 text-muted-foreground" />
-                  <h2 className="section-atelier__title truncate text-base">Astuces</h2>
-                </div>
-              </div>
-              <ul className="space-y-2.5 text-[11px] text-muted-foreground leading-relaxed">
-                <li className="flex items-start gap-2">
-                  <CheckCircle2 className="size-3 mt-0.5 shrink-0 text-primary" />
-                  <span>
-                    Remplissez au moins{" "}
-                    <b className="text-foreground">nom, domaine et industrie</b> pour enregistrer.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Circle className="size-3 mt-0.5 shrink-0 text-primary" />
-                  <span>Le nom est détecté automatiquement dans vos contacts existants.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Sparkles className="size-3 mt-0.5 shrink-0 text-primary" />
-                  <span>L'intention d'achat aide l'IA à prioriser vos actions.</span>
-                </li>
-              </ul>
-            </section>
           </aside>
-        </div>
-
-        <div className="sticky bottom-0 z-30 -mx-3 md:mx-0 md:static mt-4 md:mt-6">
-          <div className="rounded-t-2xl md:rounded-2xl border border-border bg-background/95 px-4 py-3 md:px-4 shadow-float backdrop-blur md:shadow-none md:backdrop-blur-none md:bg-background">
-            <div className="flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => navigate({ to: "/app/companies" })}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm border border-border rounded-lg bg-background hover:bg-surface/70 transition-colors"
-              >
-                Annuler
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting || !form.name.trim()}
-                title={!form.name.trim() ? "Le nom est requis" : undefined}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm bg-foreground text-background rounded-lg hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
-              >
-                {isSubmitting ? (
-                  <>
-                    <span className="size-4 border-2 border-background border-t-transparent rounded-full animate-spin" />
-                    Création…
-                  </>
-                ) : (
-                  <>
-                    <Save className="size-4" /> Créer l'entreprise
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
         </div>
       </form>
 
@@ -929,7 +682,7 @@ Consignes :
           >
             {userCompaniesFiltered.length > 0 && (
               <>
-                <p className="border-b border-border/60 bg-surface/40 px-3 py-1.5 text-xs font-medium text-muted-foreground">
+                <p className="border-b border-border/60 bg-surface/40 px-3 py-2 text-xs font-medium text-muted-foreground">
                   Mes entreprises
                 </p>
                 {userCompaniesFiltered.map((c) => (
@@ -938,7 +691,7 @@ Consignes :
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => selectUserCompany(c)}
-                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-surface"
+                    className="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-surface"
                   >
                     <CompanyLogo
                       name={c.name}
@@ -948,7 +701,7 @@ Consignes :
                       className="shrink-0"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium">{c.name}</p>
+                      <p className="truncate text-[13px] font-medium">{c.name}</p>
                       <p className="truncate text-xs text-muted-foreground">
                         {c.industry} · {c.location}
                       </p>
@@ -962,7 +715,7 @@ Consignes :
               <>
                 <p
                   className={cn(
-                    "border-b border-border/60 bg-surface/40 px-3 py-1.5 text-xs font-medium text-muted-foreground",
+                    "border-b border-border/60 bg-surface/40 px-3 py-2 text-xs font-medium text-muted-foreground",
                     userCompaniesFiltered.length > 0 && "border-t border-border",
                   )}
                 >
@@ -974,11 +727,11 @@ Consignes :
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => selectApiCompany(c)}
-                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-surface"
+                    className="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-surface"
                   >
                     <CompanyLogo name={c.name} size={24} className="shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium">{c.name}</p>
+                      <p className="truncate text-[13px] font-medium">{c.name}</p>
                       <p className="truncate text-xs text-muted-foreground">
                         {c.industry} · {c.location}
                       </p>
@@ -991,21 +744,23 @@ Consignes :
 
             {companyLoading && companyResults.length === 0 && (
               <div className="p-4 text-center">
-                <span className="mx-auto block size-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                <Loader2 className="mx-auto size-4 animate-spin text-muted-foreground" />
               </div>
             )}
             {!companyLoading &&
               userCompaniesFiltered.length === 0 &&
               companyResults.length === 0 && (
-                <p className="px-3 py-5 text-center text-[11px] text-muted-foreground">
+                <p className="px-3 py-5 text-center text-xs text-muted-foreground">
                   {companyQuery.trim()
-                    ? "Aucune entreprise trouvée. Le nom saisi sera conservé."
+                    ? "Aucune entreprise trouvée. Le nom saisi sera gardé."
                     : "Tapez pour rechercher une entreprise"}
                 </p>
               )}
           </div>,
           document.body,
         )}
+
+      <KeyboardShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </div>
   );
 }

@@ -519,12 +519,8 @@
 .table-tactile thead tr:first-child th:last-child {
   border-top-right-radius: 12.5px;
 }
-.table-tactile tbody tr:last-child td:first-child {
-  border-bottom-left-radius: 12.5px;
-}
-.table-tactile tbody tr:last-child td:last-child {
-  border-bottom-right-radius: 12.5px;
-}
+/* Pas d'arrondi sur les cellules du bas : .table-tactile (overflow: clip) arrondit
+   déjà les coins, et un arrondi ici laisse un trou au-dessus de la barre de défilement. */
 
 .table-tactile tbody tr {
   background: var(--card);
@@ -650,6 +646,17 @@
   border-radius: 16px;
   border: 1px solid var(--border);
   background: var(--card);
+}
+
+/* Page Analyses : les cartes perdent leur cadre et leur fond, et se lisent comme des sections. */
+@layer utilities {
+  .analytics-flat .chart-card-atelier {
+    border-width: 0 !important;
+    border-radius: 0;
+    background: transparent !important;
+    padding-left: 0;
+    padding-right: 0;
+  }
 }
 
 .chart-card-atelier__aurora {
@@ -2072,4 +2079,53 @@ body {
     animation: none !important;
     opacity: 0;
   }
+}
+
+/* Texte « Réflexion en cours » : un reflet passe sur les lettres pendant que le modèle réfléchit. */
+.chat-shimmer {
+  background: linear-gradient(
+      90deg,
+      var(--muted-foreground) 0%,
+      var(--foreground) 50%,
+      var(--muted-foreground) 100%
+    )
+    0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: chat-shimmer 1.6s linear infinite;
+}
+@keyframes chat-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-shimmer {
+    animation: none;
+    color: var(--muted-foreground);
+  }
+}
+
+/* Barre de défilement toujours visible, fine, aussi sur mobile :
+   blocs de code, tableaux du chat, visionneuse de fichiers. */
+.scroll-x-bar {
+  scrollbar-width: thin !important;
+  scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent !important;
+}
+.scroll-x-bar:hover {
+  scrollbar-color: color-mix(in oklab, var(--foreground) 38%, transparent) transparent !important;
+}
+.scroll-x-bar::-webkit-scrollbar {
+  display: block !important;
+  width: 6px !important;
+  height: 6px !important;
+}
+.scroll-x-bar::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--foreground) 22%, transparent);
+  border-radius: 999px;
+}
+.scroll-x-bar::-webkit-scrollbar-track,
+.scroll-x-bar::-webkit-scrollbar-corner {
+  background: transparent;
 }

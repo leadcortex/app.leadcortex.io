@@ -50,13 +50,11 @@ export function notifyResponseReady(options: NotifyOptions): NotifyResult {
       n.onclick = () => {
         try {
           window.focus();
-        } catch {
-        }
+        } catch {}
         n.close();
       };
       return "native";
-    } catch {
-    }
+    } catch {}
   }
 
   try {
