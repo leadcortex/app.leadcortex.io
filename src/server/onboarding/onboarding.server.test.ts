@@ -16,6 +16,7 @@ import {
   ONBOARDING_PROVIDERS,
   deleteApiKeyForRequest,
   getOnboardingForRequest,
+  listApiKeysForRequest,
   parseDeleteApiKey,
   parseSaveOnboarding,
   saveOnboardingForRequest,
@@ -139,6 +140,7 @@ describe("contrôle d'accès", () => {
     await expect(deleteApiKeyForRequest(request, { provider: "Groq" })).rejects.toThrow(
       "Origine de requête invalide.",
     );
+    await expect(listApiKeysForRequest(request)).rejects.toThrow("Origine de requête invalide.");
     expect(mocks.getCurrentUser).not.toHaveBeenCalled();
     expect(mocks.withUser).not.toHaveBeenCalled();
   });
@@ -146,6 +148,7 @@ describe("contrôle d'accès", () => {
   test("sans session, tout est refusé sans toucher la base", async () => {
     mocks.getCurrentUser.mockResolvedValue(null);
     await expect(getOnboardingForRequest(request)).rejects.toThrow("Authentification requise.");
+    await expect(listApiKeysForRequest(request)).rejects.toThrow("Authentification requise.");
     await expect(
       saveOnboardingForRequest(request, { answers: {}, outcome: "skipped" }),
     ).rejects.toThrow("Authentification requise.");
@@ -165,6 +168,16 @@ describe("contrôle d'accès", () => {
       "11111111-1111-4111-8111-111111111111",
       expect.any(Function),
     );
+  });
+
+  test("la liste des clés ne lit que le fournisseur et les 4 derniers caractères", async () => {
+    const rows = [{ provider: "Groq", last4: "9876" }];
+    const select = vi.fn((_columns: Record<string, unknown>) => ({
+      from: () => ({ where: () => ({ orderBy: async () => rows }) }),
+    }));
+    mocks.withUser.mockImplementation(async (_id, work) => work({ select }));
+    await expect(listApiKeysForRequest(request)).resolves.toEqual(rows);
+    expect(Object.keys(select.mock.calls[0]![0])).toEqual(["provider", "last4"]);
   });
 
   test("une panne de base donne un message neutre, sans la requête ni la clé", async () => {

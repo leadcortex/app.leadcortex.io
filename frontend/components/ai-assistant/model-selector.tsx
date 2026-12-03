@@ -190,7 +190,7 @@ export function ModelSelector({
   const ref = useRef<HTMLDivElement>(null);
   const openApiKeys = useOpenApiKeys();
 
-  const { usableProviders, hasUsableKey } = useApiKeys();
+  const { usableProviders, hasUsableKey, isReady } = useApiKeys();
   // Onglet affiché : « Ma clé API » s'ouvre même sans clé (on y propose d'en ajouter une).
   const [tab, setTab] = useState<SelectionType>(selectedConfig.type);
 
@@ -205,7 +205,7 @@ export function ModelSelector({
     poolFor("work", m).filter((b) => b.roles.includes("research"));
 
   useEffect(() => {
-    if (selectedConfig.type !== "user-key" || hasUsableKey) return;
+    if (!isReady || selectedConfig.type !== "user-key" || hasUsableKey) return;
     const researchPool = poolFor("research", "app");
     const workPool = poolFor("work", "app");
     if (researchPool.length === 0 || workPool.length === 0) return;
@@ -222,7 +222,7 @@ export function ModelSelector({
       },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedConfig.type, hasUsableKey]);
+  }, [selectedConfig.type, hasUsableKey, isReady]);
 
   useEffect(() => {
     if (isOpen) setTab(selectedConfig.type);

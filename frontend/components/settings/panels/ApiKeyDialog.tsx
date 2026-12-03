@@ -23,11 +23,12 @@ import {
   brandsForProvider,
   getProviderLabel,
   type ApiProvider,
-  type StoredApiKey,
 } from "@/components/ai-assistant/model-selector-types";
 import { ProviderLogo } from "@/components/ai-assistant/provider-logos";
+import type { SavedApiKey } from "@/hooks/use-api-keys";
+import { API_KEY_FORMAT } from "@/lib/ai/api-key-providers";
 import { LoadingButton } from "../loading-button";
-import { Field, SELECT_Z, fakeRequest, inputCls } from "./primitives";
+import { Field, SELECT_Z, inputCls } from "./primitives";
 
 export const PROVIDER_ORDER: ApiProvider[] = [
   "anthropic",
@@ -44,20 +45,20 @@ const MIN_KEY_LENGTH = 12;
 export type ApiKeyDialogSubmit = {
   provider: ApiProvider;
   apiKey: string;
-  label?: string;
 };
 
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   mode: "add" | "replace";
-  target?: StoredApiKey | null;
-  onSubmit: (value: ApiKeyDialogSubmit) => void | Promise<void>;
+  target?: SavedApiKey | null;
+  /** Clés déjà enregistrées : une seule par fournisseur. */
+  saved: SavedApiKey[];
+  onSubmit: (value: ApiKeyDialogSubmit) => Promise<void>;
 };
 
-export function ApiKeyDialog({ open, onOpenChange, mode, target, onSubmit }: Props) {
+export function ApiKeyDialog({ open, onOpenChange, mode, target, saved, onSubmit }: Props) {
   const [provider, setProvider] = useState<ApiProvider>("anthropic");
-  const [label, setLabel] = useState("");
   const [secret, setSecret] = useState("");
   const [reveal, setReveal] = useState(false);
   const [error, setError] = useState<string | undefined>();
@@ -66,7 +67,6 @@ export function ApiKeyDialog({ open, onOpenChange, mode, target, onSubmit }: Pro
   useEffect(() => {
     if (!open) return;
     setProvider(mode === "replace" && target ? target.provider : "anthropic");
-    setLabel(mode === "replace" && target?.label ? target.label : "");
     setSecret("");
     setReveal(false);
     setError(undefined);
@@ -75,6 +75,7 @@ export function ApiKeyDialog({ open, onOpenChange, mode, target, onSubmit }: Pro
 
   const console_ = PROVIDER_CONSOLES[provider];
   const unlocked = brandsForProvider(provider);
+  const overwrites = mode === "add" && saved.some((k) => k.provider === provider);
 
   const submit = async () => {
     const value = secret.trim();
@@ -82,11 +83,19 @@ export function ApiKeyDialog({ open, onOpenChange, mode, target, onSubmit }: Pro
       setError("Cette clé semble trop courte. Collez-la en entier.");
       return;
     }
+    if (!API_KEY_FORMAT.test(value)) {
+      setError("Clé non valide : 512 caractères au plus, sans espace ni accent.");
+      return;
+    }
     setSubmitting(true);
-    await fakeRequest(400);
-    await onSubmit({ provider, apiKey: value, label: label.trim() || undefined });
-    setSubmitting(false);
-    onOpenChange(false);
+    try {
+      await onSubmit({ provider, apiKey: value });
+      onOpenChange(false);
+    } catch {
+      setError("La clé n'a pas pu être enregistrée. Réessayez dans un instant.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -98,7 +107,7 @@ export function ApiKeyDialog({ open, onOpenChange, mode, target, onSubmit }: Pro
           </DialogTitle>
           <DialogDescription>
             {mode === "replace"
-              ? "L'ancienne clé est effacée de ce navigateur dès l'enregistrement."
+              ? "L'ancienne clé est effacée dès l'enregistrement."
               : "Collez la clé d'un fournisseur pour utiliser ses modèles avec votre propre compte."}
           </DialogDescription>
         </DialogHeader>
@@ -138,15 +147,11 @@ export function ApiKeyDialog({ open, onOpenChange, mode, target, onSubmit }: Pro
             </p>
           )}
 
-          <Field label="Nom (optionnel)">
-            <input
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              placeholder="Production, Prospection FR…"
-              maxLength={40}
-              className={inputCls}
-            />
-          </Field>
+          {overwrites && (
+            <p className="text-xs text-muted-foreground">
+              Remplace la clé {getProviderLabel(provider)} déjà enregistrée.
+            </p>
+          )}
 
           <Field label="Clé API" error={error}>
             <span className="relative block">
@@ -176,7 +181,7 @@ export function ApiKeyDialog({ open, onOpenChange, mode, target, onSubmit }: Pro
           <div className="flex items-start gap-2 rounded-lg bg-surface/50 p-3 text-[11px] leading-snug text-muted-foreground">
             <LockKeyhole className="mt-px size-3.5 shrink-0 text-primary" />
             <span>
-              La clé est stockée uniquement dans ce navigateur et n'est jamais affichée en entier.{" "}
+              La clé est chiffrée sur nos serveurs et n'est jamais réaffichée.{" "}
               <a
                 href={console_.url}
                 target="_blank"

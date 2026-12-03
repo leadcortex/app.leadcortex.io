@@ -115,8 +115,8 @@ function Page() {
       </p>
       <DocCallout tone="warning" title="Sécurité de la clé">
         <p>
-          La clé est stockée localement dans votre navigateur et n'est jamais renvoyée en clair.
-          Elle peut être supprimée à tout moment depuis les réglages.
+          La clé est chiffrée sur nos serveurs et n'est jamais renvoyée au navigateur. Elle peut
+          être supprimée à tout moment depuis les réglages.
         </p>
       </DocCallout>
 

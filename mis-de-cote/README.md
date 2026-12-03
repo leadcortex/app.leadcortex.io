@@ -26,6 +26,13 @@ tableau de bord, notifications, assistant).
 | Paramètres | Profil, Facturation, Général, Sécurité, Intégrations, Capacités (modèles d'IA et clés API) |
 | Assistant IA | bouton « IA », branché sur `/api/assistant` |
 
+## Clés API : pause, nom et historique
+
+L'ancien panneau (`components/settings/panels/ApiKeysPanel.tsx`, `hooks/use-api-keys.ts`)
+gardait les clés **en clair dans le navigateur**. Il offrait la mise en pause, un nom
+par clé, plusieurs clés par fournisseur et l'historique des révocations. Pour les
+remettre, il faudra des colonnes côté serveur : ne pas recopier ces fichiers tels quels.
+
 ## Ce qui est rangé ici
 
 | Module | Pages (`frontend/routes/app/…`) | Code qui va avec |

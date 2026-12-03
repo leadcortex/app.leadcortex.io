@@ -4,12 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
-  ChevronDown,
   ExternalLink,
-  History,
-  KeyRound,
-  Pause,
-  Play,
   Plus,
   RefreshCw,
   ShieldAlert,
@@ -23,32 +18,15 @@ import {
   AI_BRANDS,
   PROVIDER_CONSOLES,
   brandsForProvider,
-  getKeyStatus,
   getProviderLabel,
-  keyLast4,
   type ApiProvider,
-  type StoredApiKey,
 } from "@/components/ai-assistant/model-selector-types";
 import { BrandLogo, ProviderLogo } from "@/components/ai-assistant/provider-logos";
-import { useApiKeys } from "@/hooks/use-api-keys";
+import { useApiKeys, type SavedApiKey } from "@/hooks/use-api-keys";
 import { ApiKeyDialog, PROVIDER_ORDER, type ApiKeyDialogSubmit } from "./ApiKeyDialog";
 import { PanelIntro } from "./primitives";
 
 const API_ILLUSTRATION = "/images/app/api-keys.svg";
-
-const dateFmt = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
-
-function formatDate(ts?: number) {
-  return ts ? dateFmt.format(ts) : null;
-}
-
-function keyTitle(k: StoredApiKey) {
-  return k.label?.trim() || getProviderLabel(k.provider);
-}
 
 function openConsole(provider: ApiProvider) {
   window.open(PROVIDER_CONSOLES[provider].url, "_blank", "noopener,noreferrer");
@@ -95,68 +73,37 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
   );
 }
 
-function StatusBadge({ status }: { status: "active" | "paused" }) {
-  return (
-    <span
-      className={cn(
-        "rounded-full px-2 py-0.5 text-[11px] font-medium",
-        status === "active" ? "bg-success/10 text-success" : "bg-warning/15 text-warning",
-      )}
-    >
-      {status === "active" ? "Active" : "En pause"}
-    </span>
-  );
+function masked(k: SavedApiKey) {
+  return `•••• ${k.last4}`;
 }
 
 function KeyCard({
   apiKey,
-  onTogglePause,
   onReplace,
   onRevoke,
 }: {
-  apiKey: StoredApiKey;
-  onTogglePause: () => void;
+  apiKey: SavedApiKey;
   onReplace: () => void;
   onRevoke: () => void;
 }) {
-  const status = getKeyStatus(apiKey) === "paused" ? "paused" : "active";
   const unlocked = brandsForProvider(apiKey.provider);
-  const added = formatDate(apiKey.createdAt);
-  const lastUsed = formatDate(apiKey.lastUsedAt);
 
   return (
-    <li
-      className={cn(
-        glassCard,
-        "flex flex-col gap-3 p-3.5 transition-colors sm:flex-row sm:items-center",
-        status === "paused" && "opacity-80",
-      )}
-    >
+    <li className={cn(glassCard, "flex flex-col gap-3 p-3 sm:flex-row sm:items-center")}>
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
           <ProviderLogo provider={apiKey.provider} size={20} />
         </span>
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate text-sm font-medium">{keyTitle(apiKey)}</p>
-            <StatusBadge status={status} />
-          </div>
-          <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-            {getProviderLabel(apiKey.provider)} · •••• {keyLast4(apiKey)}
-          </p>
+          <p className="truncate text-sm font-medium">{getProviderLabel(apiKey.provider)}</p>
+          <p className="mt-1 font-mono text-xs text-muted-foreground">{masked(apiKey)}</p>
           <p className="mt-1 text-xs leading-snug text-muted-foreground">
             Débloque {unlocked.map((b) => b.name).join(", ")}
-            {added && <> · Ajoutée le {added}</>}
-            {lastUsed && <> · Utilisée le {lastUsed}</>}
           </p>
         </div>
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-1 sm:justify-end">
-        <Button variant="ghost" size="sm" onClick={onTogglePause}>
-          {status === "paused" ? <Play /> : <Pause />}
-          {status === "paused" ? "Réactiver" : "Mettre en pause"}
-        </Button>
         <Button variant="ghost" size="sm" onClick={onReplace}>
           <RefreshCw /> Remplacer
         </Button>
@@ -174,67 +121,47 @@ function KeyCard({
 }
 
 export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
-  const {
-    liveKeys,
-    revokedKeys,
-    activeCount,
-    pausedCount,
-    addKey,
-    replaceKey,
-    setStatus,
-    revokeKey,
-    revokeAll,
-    forgetKey,
-    clearHistory,
-  } = useApiKeys();
+  const { keys, isReady, isError, reload, saveKey, revokeKeys } = useApiKeys();
 
   const [addOpen, setAddOpen] = useState(false);
-  const [toReplace, setToReplace] = useState<StoredApiKey | null>(null);
-  const [toRevoke, setToRevoke] = useState<StoredApiKey | null>(null);
+  const [toReplace, setToReplace] = useState<SavedApiKey | null>(null);
+  const [toRevoke, setToRevoke] = useState<SavedApiKey | null>(null);
   const [revokeAllOpen, setRevokeAllOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
 
-  const isEmpty = liveKeys.length === 0;
-  const liveProviders = Array.from(new Set(liveKeys.map((k) => k.provider)));
+  const isEmpty = keys.length === 0;
 
-  const handleAdd = (v: ApiKeyDialogSubmit) => {
-    addKey(v);
-    toast.success(`Clé ${getProviderLabel(v.provider)} ajoutée`);
+  const handleAdd = async (v: ApiKeyDialogSubmit) => {
+    await saveKey(v.provider, v.apiKey);
+    toast.success(`Clé ${getProviderLabel(v.provider)} enregistrée`);
   };
 
-  const handleReplace = (v: ApiKeyDialogSubmit) => {
-    if (!toReplace) return;
-    replaceKey(toReplace.id, { apiKey: v.apiKey, label: v.label });
+  const handleReplace = async (v: ApiKeyDialogSubmit) => {
+    await saveKey(v.provider, v.apiKey);
     toast.success("Clé remplacée", {
       description: "Pensez à supprimer l'ancienne clé dans la console du fournisseur.",
     });
   };
 
-  const handleTogglePause = (k: StoredApiKey) => {
-    const next = getKeyStatus(k) === "paused" ? "active" : "paused";
-    setStatus(k.id, next);
-    toast.success(next === "paused" ? "Clé mise en pause" : "Clé réactivée");
-  };
-
-  const confirmRevoke = () => {
+  const confirmRevoke = async () => {
     if (!toRevoke) return;
     const provider = toRevoke.provider;
-    revokeKey(toRevoke.id);
     setToRevoke(null);
+    if (!(await revokeKeys([provider]))) return;
     toast.success(`Clé ${getProviderLabel(provider)} révoquée`, {
       description: "Supprimez-la aussi côté fournisseur pour l'invalider complètement.",
       action: { label: "Ouvrir la console", onClick: () => openConsole(provider) },
     });
   };
 
-  const confirmRevokeAll = () => {
-    revokeAll();
+  const confirmRevokeAll = async () => {
     setRevokeAllOpen(false);
-    toast.success("Toutes les clés ont été révoquées");
+    if (await revokeKeys(keys.map((k) => k.provider))) {
+      toast.success("Toutes les clés ont été révoquées");
+    }
   };
 
   const revokeDescription = toRevoke
-    ? `La clé « ${keyTitle(toRevoke)} » (${getProviderLabel(toRevoke.provider)} •••• ${keyLast4(toRevoke)}) sera effacée de ce navigateur. ${brandsForProvider(
+    ? `La clé ${getProviderLabel(toRevoke.provider)} ${masked(toRevoke)} sera effacée de votre compte. ${brandsForProvider(
         toRevoke.provider,
       )
         .map((b) => b.name)
@@ -261,7 +188,7 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
             <div className="min-w-0 flex-1">
               <PanelIntro
                 title="Mes clés API"
-                description="Vos clés restent chiffrées. Vous pouvez les mettre en pause ou les révoquer à tout moment."
+                description="Une clé par fournisseur, chiffrée sur nos serveurs."
               />
             </div>
             {!isEmpty && (
@@ -272,33 +199,30 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
           </div>
         </div>
 
-        {isEmpty ? (
+        {!isReady ? (
+          <div role="status" className="flex flex-col items-center gap-3 py-8 text-sm">
+            <p className="text-muted-foreground">
+              {isError ? "Impossible de charger vos clés." : "Chargement de vos clés…"}
+            </p>
+            {isError && (
+              <Button variant="outline" size="sm" onClick={reload}>
+                Réessayer
+              </Button>
+            )}
+          </div>
+        ) : isEmpty ? (
           <EmptyState onAdd={() => setAddOpen(true)} />
         ) : (
           <>
-            <div className="grid grid-cols-3 gap-2.5">
-              {[
-                { label: "Actives", value: activeCount, tone: "text-success" },
-                { label: "En pause", value: pausedCount, tone: "text-warning" },
-                { label: "Révoquées", value: revokedKeys.length, tone: "text-muted-foreground" },
-              ].map((s) => (
-                <div key={s.label} className={cn(glassCard, "px-3.5 py-3")}>
-                  <p className={cn("text-xl font-semibold tabular-nums", s.tone)}>{s.value}</p>
-                  <p className="mt-0.5 text-xs font-medium text-muted-foreground">{s.label}</p>
-                </div>
-              ))}
-            </div>
-
             <section className="space-y-3">
               <div className="border-b border-border/50 pb-2">
                 <h3 className="text-[11px] font-semibold">Clés enregistrées</h3>
               </div>
               <ul className="space-y-2.5">
-                {liveKeys.map((k) => (
+                {keys.map((k) => (
                   <KeyCard
-                    key={k.id}
+                    key={k.provider}
                     apiKey={k}
-                    onTogglePause={() => handleTogglePause(k)}
                     onReplace={() => setToReplace(k)}
                     onRevoke={() => setToRevoke(k)}
                   />
@@ -315,13 +239,13 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
                   <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     <b className="font-medium text-foreground">Révoquer</b> efface immédiatement la
-                    clé de ce navigateur. Pour qu'elle soit aussi invalidée chez le fournisseur,
+                    clé de votre compte. Pour qu'elle soit aussi invalidée chez le fournisseur,
                     supprimez-la dans sa console :
                   </p>
                 </div>
 
                 <ul className="flex flex-wrap gap-2">
-                  {liveProviders.map((p) => (
+                  {keys.map(({ provider: p }) => (
                     <li key={p}>
                       <a
                         href={PROVIDER_CONSOLES[p].url}
@@ -356,76 +280,6 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
           </>
         )}
 
-        {revokedKeys.length > 0 && (
-          <section className="space-y-3">
-            <button
-              type="button"
-              onClick={() => setHistoryOpen((v) => !v)}
-              aria-expanded={historyOpen}
-              className="flex w-full items-center justify-between gap-2 border-b border-border/50 pb-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span className="inline-flex items-center gap-2 text-[11px] font-semibold">
-                <History className="size-3.5 text-muted-foreground" />
-                Historique des révocations
-                <span className="rounded-full bg-surface px-1.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-muted-foreground">
-                  {revokedKeys.length}
-                </span>
-              </span>
-              <ChevronDown
-                className={cn(
-                  "size-4 text-muted-foreground transition-transform",
-                  historyOpen && "rotate-180",
-                )}
-              />
-            </button>
-
-            {historyOpen && (
-              <div className="space-y-2.5">
-                <ul className={cn(glassCard, "divide-y divide-border")}>
-                  {revokedKeys.map((k) => (
-                    <li key={k.id} className="flex items-center gap-3 p-3">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface text-muted-foreground">
-                        <ProviderLogo provider={k.provider} size={16} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{keyTitle(k)}</p>
-                        <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-                          •••• {keyLast4(k)}
-                          {formatDate(k.revokedAt) && <> · Révoquée le {formatDate(k.revokedAt)}</>}
-                        </p>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          forgetKey(k.id);
-                          toast.success("Retirée de l'historique");
-                        }}
-                      >
-                        Retirer
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-                <div className="flex justify-end">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-muted-foreground"
-                    onClick={() => {
-                      clearHistory();
-                      setHistoryOpen(false);
-                      toast.success("Historique vidé");
-                    }}
-                  >
-                    Vider l'historique
-                  </Button>
-                </div>
-              </div>
-            )}
-          </section>
-        )}
-
         {!isEmpty && (
           <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-2 text-[11px] text-muted-foreground">
             {AI_BRANDS.map((b) => (
@@ -438,20 +292,27 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
         )}
       </div>
 
-      <ApiKeyDialog open={addOpen} onOpenChange={setAddOpen} mode="add" onSubmit={handleAdd} />
+      <ApiKeyDialog
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        mode="add"
+        saved={keys}
+        onSubmit={handleAdd}
+      />
 
       <ApiKeyDialog
         open={!!toReplace}
         onOpenChange={(v) => !v && setToReplace(null)}
         mode="replace"
         target={toReplace}
+        saved={keys}
         onSubmit={handleReplace}
       />
 
       <ConfirmDialog
         open={!!toRevoke}
         onOpenChange={(v) => !v && setToRevoke(null)}
-        onConfirm={confirmRevoke}
+        onConfirm={() => void confirmRevoke()}
         title={`Révoquer la clé ${toRevoke ? getProviderLabel(toRevoke.provider) : ""} ?`}
         description={revokeDescription}
         confirmLabel="Révoquer"
@@ -462,9 +323,9 @@ export function ApiKeysPanel({ onBack }: { onBack: () => void }) {
       <ConfirmDialog
         open={revokeAllOpen}
         onOpenChange={setRevokeAllOpen}
-        onConfirm={confirmRevokeAll}
+        onConfirm={() => void confirmRevokeAll()}
         title="Révoquer toutes les clés ?"
-        description="Toutes vos clés API seront effacées de ce navigateur et l'assistant repassera sur les modèles inclus. Pensez à les supprimer aussi dans les consoles des fournisseurs."
+        description="Toutes vos clés API seront effacées de votre compte et l'assistant repassera sur les modèles inclus. Pensez à les supprimer aussi dans les consoles des fournisseurs."
         confirmLabel="Tout révoquer"
         cancelLabel="Annuler"
         variant="destructive"

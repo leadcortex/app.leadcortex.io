@@ -6,6 +6,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import {
   deleteApiKeyForRequest,
   getOnboardingForRequest,
+  listApiKeysForRequest,
   parseDeleteApiKey,
   parseSaveApiKey,
   parseSaveOnboarding,
@@ -15,6 +16,10 @@ import {
 
 export const getOnboarding = createServerFn({ method: "GET" }).handler(async () =>
   getOnboardingForRequest(getRequest()),
+);
+
+export const listApiKeys = createServerFn({ method: "POST" }).handler(async () =>
+  listApiKeysForRequest(getRequest()),
 );
 
 export const saveOnboarding = createServerFn({ method: "POST" })

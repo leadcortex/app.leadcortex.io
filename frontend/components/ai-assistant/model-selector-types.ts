@@ -118,27 +118,6 @@ export interface TeamConfig {
 
 export type SelectionType = "app" | "user-key";
 
-export type ApiKeyStatus = "active" | "paused" | "revoked";
-
-export interface StoredApiKey {
-  id: string;
-  provider: ApiProvider;
-  apiKey: string;
-
-  label?: string;
-
-  status?: ApiKeyStatus;
-  createdAt?: number;
-  lastUsedAt?: number;
-  revokedAt?: number;
-  hint?: string;
-}
-
-export interface UserApiKeyConfig {
-  provider: ApiProvider;
-  apiKey: string;
-}
-
 /** Modèle et effort choisis pour une IA (voir ai-models.ts). */
 export interface RoleModelChoice {
   model?: string;
@@ -152,8 +131,6 @@ export interface ModelConfig {
   single?: boolean;
   /** Modèle et effort choisis pour chaque rôle. */
   models?: Partial<Record<AiRole, RoleModelChoice>>;
-
-  userApiKeyConfig?: UserApiKeyConfig;
 }
 
 export const DEFAULT_TEAM: TeamConfig = {
@@ -167,7 +144,8 @@ export const DEFAULT_MODEL_CONFIG: ModelConfig = {
 };
 
 export const MODEL_STORAGE_KEY = "leadcortex_model_config";
-export const API_KEYS_STORAGE_KEY = "leadcortex_api_keys";
+/** Ancien stockage des clés en clair : seulement lu pour la migration, puis effacé. */
+export const LEGACY_API_KEYS_STORAGE_KEY = "leadcortex_api_keys";
 
 export const PROVIDER_CONSOLES: Record<
   ApiProvider,
@@ -209,47 +187,6 @@ export const PROVIDER_CONSOLES: Record<
     placeholder: "gsk_…",
   },
 };
-
-export function getKeyStatus(key: StoredApiKey): ApiKeyStatus {
-  return key.status ?? "active";
-}
-
-export function isKeyUsable(key: StoredApiKey): boolean {
-  return getKeyStatus(key) === "active" && key.apiKey.length > 0;
-}
-
-export function keyLast4(key: StoredApiKey): string {
-  return key.apiKey ? key.apiKey.slice(-4) : (key.hint ?? "");
-}
-
-export function usableProviders(keys: StoredApiKey[]): Set<ApiProvider> {
-  return new Set(keys.filter(isKeyUsable).map((k) => k.provider));
-}
-
-function isStoredApiKey(value: unknown): value is StoredApiKey {
-  if (!value || typeof value !== "object") return false;
-  const v = value as Partial<StoredApiKey>;
-  return typeof v.id === "string" && typeof v.provider === "string" && typeof v.apiKey === "string";
-}
-
-export function loadApiKeys(): StoredApiKey[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(API_KEYS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(isStoredApiKey) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveApiKeys(keys: StoredApiKey[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(API_KEYS_STORAGE_KEY, JSON.stringify(keys));
-  } catch {}
-}
 
 export function isModelConfig(value: unknown): value is ModelConfig {
   if (!value || typeof value !== "object") return false;

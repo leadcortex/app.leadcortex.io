@@ -8,6 +8,7 @@ import { FeatureNotReady } from "@/components/common/feature-not-ready";
 import { HydrationGate } from "@/components/skeletons/hydration-gate";
 import { useEffect } from "react";
 import { useAppStore } from "@/lib/state/store";
+import { useApiKeys } from "@/hooks/use-api-keys";
 import {
   AnalyticsSkeleton,
   AppShellSkeleton,
@@ -201,6 +202,8 @@ function useServerLeads() {
 
 function AppLayout() {
   useServerLeads();
+  // Dès l'ouverture de l'app : transfère puis efface les clés laissées en clair par les anciennes versions.
+  useApiKeys();
   return (
     <AppShell>
       <HydratedWorkspace />

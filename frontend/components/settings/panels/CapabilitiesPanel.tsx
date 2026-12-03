@@ -116,10 +116,10 @@ function IncludedModelCard({ brand }: { brand: AiBrandInfo }) {
 }
 
 function ApiAccessCard({ onOpen, onAdd }: { onOpen: () => void; onAdd: () => void }) {
-  const { liveKeys, activeCount, pausedCount, usableProviders } = useApiKeys();
-  const providers = Array.from(new Set(liveKeys.map((k) => k.provider)));
+  const { keys, usableProviders } = useApiKeys();
+  const providers = keys.map((k) => k.provider);
   const optional = AI_BRANDS.filter((b) => !b.included);
-  const hasKeys = liveKeys.length > 0;
+  const hasKeys = keys.length > 0;
 
   return (
     <div className="rounded-xl border border-border bg-background p-4 md:p-5">
@@ -131,20 +131,15 @@ function ApiAccessCard({ onOpen, onAdd }: { onOpen: () => void; onAdd: () => voi
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold">Mes clés API</p>
-            {activeCount > 0 && (
+            {hasKeys && (
               <span className="rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success">
-                {activeCount} active{activeCount > 1 ? "s" : ""}
-              </span>
-            )}
-            {pausedCount > 0 && (
-              <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-medium text-warning">
-                {pausedCount} en pause
+                {keys.length} active{keys.length > 1 ? "s" : ""}
               </span>
             )}
           </div>
           <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
             {hasKeys
-              ? "Gérez vos clés : pause, remplacement et révocation en un clic."
+              ? "Remplacez ou révoquez vos clés."
               : "Branchez votre propre compte pour débloquer d'autres modèles."}
           </p>
         </div>
@@ -202,7 +197,7 @@ function ApiAccessCard({ onOpen, onAdd }: { onOpen: () => void; onAdd: () => voi
 
 function TeamContent({ onOpenApi }: { onOpenApi: (add: boolean) => void }) {
   const { selectedConfig, updateSelection } = useModelSelector();
-  const { hasUsableKey, usableProviders } = useApiKeys();
+  const { hasUsableKey, usableProviders, isReady } = useApiKeys();
 
   const [savingTeam, setSavingTeam] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -278,7 +273,7 @@ function TeamContent({ onOpenApi }: { onOpenApi: (add: boolean) => void }) {
   };
 
   useEffect(() => {
-    if (mode !== "user-key") return;
+    if (!isReady || mode !== "user-key") return;
     const researchPool = poolFor("research", "user-key");
     const workPool = poolFor("work", "user-key");
 
@@ -292,7 +287,14 @@ function TeamContent({ onOpenApi }: { onOpenApi: (add: boolean) => void }) {
       updateSelection({ ...selectedConfig, team: { research, work } });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, providerSig, hasUsableKey, selectedConfig.team.research, selectedConfig.team.work]);
+  }, [
+    isReady,
+    mode,
+    providerSig,
+    hasUsableKey,
+    selectedConfig.team.research,
+    selectedConfig.team.work,
+  ]);
 
   const setTeam = (partial: Partial<TeamConfig>) => {
     updateSelection({ ...selectedConfig, team: { ...selectedConfig.team, ...partial } });

@@ -77,10 +77,13 @@ export type OnboardingProfile = {
   objections: string | null;
 };
 
+/** Ce que le navigateur peut savoir d'une clé enregistrée : jamais la clé. */
+export type ApiKeySummary = { provider: string; last4: string };
+
 export type OnboardingState = {
   profile: OnboardingProfile | null;
   done: boolean;
-  keys: { provider: string; last4: string }[];
+  keys: ApiKeySummary[];
 };
 
 function parseOrRefuse<T>(schema: z.ZodType<T>, data: unknown): T {
@@ -127,17 +130,21 @@ async function guarded<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
+function readKeys(tx: UserTransaction, userId: string): Promise<ApiKeySummary[]> {
+  return tx
+    .select({ provider: userApiKeys.provider, last4: userApiKeys.last4 })
+    .from(userApiKeys)
+    .where(eq(userApiKeys.userId, userId))
+    .orderBy(asc(userApiKeys.provider));
+}
+
 async function readState(tx: UserTransaction, userId: string): Promise<OnboardingState> {
   const [row] = await tx
     .select()
     .from(userProfiles)
     .where(eq(userProfiles.userId, userId))
     .limit(1);
-  const keys = await tx
-    .select({ provider: userApiKeys.provider, last4: userApiKeys.last4 })
-    .from(userApiKeys)
-    .where(eq(userApiKeys.userId, userId))
-    .orderBy(asc(userApiKeys.provider));
+  const keys = await readKeys(tx, userId);
 
   if (!row) return { profile: null, done: false, keys };
   return {
@@ -220,6 +227,12 @@ export async function saveOnboardingForRequest(
       return readState(tx, user.id);
     });
   });
+}
+
+export async function listApiKeysForRequest(request: Request): Promise<ApiKeySummary[]> {
+  // Lecture en POST : le navigateur envoie alors l'en-tête Origin, qu'on vérifie.
+  const user = await requireUser(request, true);
+  return guarded(() => withUser(user.id, (tx) => readKeys(tx, user.id)));
 }
 
 /** Enregistre (chiffrée) la clé d'un fournisseur, depuis les Paramètres. */

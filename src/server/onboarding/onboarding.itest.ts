@@ -15,6 +15,7 @@ import { withUser } from "../db/with-user.server";
 import {
   deleteApiKeyForRequest,
   getOnboardingForRequest,
+  listApiKeysForRequest,
   saveOnboardingForRequest,
 } from "./onboarding.server";
 
@@ -155,6 +156,7 @@ describe("questionnaire enregistré", () => {
 
     const afterDelete = await deleteApiKeyForRequest(requestAs(userB), { provider: "Anthropic" });
     expect(afterDelete.keys).toEqual([{ provider: "OpenAI", last4: keyOfB.slice(-4) }]);
+    expect(await listApiKeysForRequest(requestAs(userB))).toEqual(afterDelete.keys);
 
     const ofA = await getOnboardingForRequest(requestAs(userA));
     expect(ofA.profile?.role).toBe("Agence");
