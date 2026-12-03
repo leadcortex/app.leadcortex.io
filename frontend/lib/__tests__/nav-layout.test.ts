@@ -7,11 +7,14 @@ import {
   moveKey,
   normalizeLayout,
   addKey,
+  applyDrop,
   buildBar,
   removeKey,
   type MobileNavLayout,
 } from "@/lib/mobile/nav-layout";
 import { isSectionActive } from "@/lib/mobile/nav-tree";
+
+const base = { header: "carte", accountSide: "left" as const };
 
 describe("normalizeLayout", () => {
   it("renvoie le défaut sans valeur", () => {
@@ -19,22 +22,30 @@ describe("normalizeLayout", () => {
     expect(normalizeLayout("n'importe quoi")).toEqual(DEFAULT_NAV_LAYOUT);
   });
 
-  it("retire inconnus, doublons et modules en pause, force un booléen", () => {
+  it("retire inconnus, doublons, page de l'en-tête et modules en pause", () => {
     expect(
       normalizeLayout({
-        keys: ["people", "x", "people", "emails", "home", "hub", "tasks", "sequences"],
+        ...base,
+        keys: ["people", "x", "people", "carte", "emails", "home", "hub", "tasks", "sequences"],
+        accountSide: "ailleurs",
         forceBubble: "yes",
       }),
-    ).toEqual({ keys: ["people", "emails", "home", "sequences"], forceBubble: false });
+    ).toEqual({ ...base, keys: ["people", "emails", "home", "sequences"], forceBubble: false });
   });
 
   it("complète à 4 avec les clés du défaut absentes, dans l'ordre du défaut", () => {
-    expect(normalizeLayout({ keys: ["emails"] }).keys).toEqual([
+    expect(normalizeLayout({ ...base, keys: ["emails"] }).keys).toEqual([
       "emails",
+      "home",
       "people",
       "companies",
-      "home",
     ]);
+  });
+
+  it("remplace un réglage de l'ancienne disposition (sans en-tête) par le défaut", () => {
+    expect(normalizeLayout({ keys: ["people", "companies", "home", "sequences"] })).toEqual(
+      DEFAULT_NAV_LAYOUT,
+    );
   });
 });
 
@@ -42,40 +53,62 @@ describe("hasBubble", () => {
   it("bulle seulement avec 5 sections et Academy en 1re ou bulle forcée", () => {
     const keys = ["emails", "people", "companies", "home", "sequences"];
     expect(hasBubble(DEFAULT_NAV_LAYOUT)).toBe(false);
-    expect(hasBubble({ keys, forceBubble: false })).toBe(false);
-    expect(hasBubble({ keys, forceBubble: true })).toBe(true);
-    expect(hasBubble({ keys: ["people", "home", "emails", "sequences"], forceBubble: true })).toBe(
-      false,
-    );
+    expect(hasBubble({ ...base, keys, forceBubble: false })).toBe(false);
+    expect(hasBubble({ ...base, keys, forceBubble: true })).toBe(true);
+    const four = ["people", "home", "emails", "sequences"];
+    expect(hasBubble({ ...base, keys: four, forceBubble: true })).toBe(false);
   });
 });
 
 describe("modifications", () => {
   const four: MobileNavLayout = {
-    keys: ["people", "companies", "home", "sequences"],
-    forceBubble: false,
+    ...DEFAULT_NAV_LAYOUT,
+    keys: ["home", "people", "companies", "sequences"],
   };
 
   it("removeKey retire avec 5 sections mais pas sous 4", () => {
-    expect(removeKey(DEFAULT_NAV_LAYOUT, "emails").keys).toEqual(four.keys);
+    expect(removeKey(DEFAULT_NAV_LAYOUT, "carte").keys).toEqual(four.keys);
     expect(removeKey(four, "people")).toBe(four);
   });
 
-  it("addKey ajoute en fin, sans doublon, sans module en pause et sans dépasser 5", () => {
-    expect(addKey(four, "emails").keys).toEqual([...four.keys, "emails"]);
+  it("addKey : ni doublon, ni page de l'en-tête, ni module en pause", () => {
+    expect(addKey(four, "carte").keys).toEqual([...four.keys, "carte"]);
     expect(addKey(four, "people")).toBe(four);
+    expect(addKey(four, "emails")).toBe(four);
     expect(addKey(four, "hub")).toBe(four);
-    expect(addKey(DEFAULT_NAV_LAYOUT, "emails")).toBe(DEFAULT_NAV_LAYOUT);
   });
 
   it("moveKey déplace une section", () => {
     expect(moveKey(DEFAULT_NAV_LAYOUT, 0, 4).keys).toEqual([
-      "companies",
-      "home",
-      "sequences",
-      "emails",
       "people",
+      "companies",
+      "sequences",
+      "carte",
+      "home",
     ]);
+  });
+});
+
+describe("applyDrop", () => {
+  const bar = (index: number) => ({ droppableId: "bar", index });
+  const left = { droppableId: "top-left", index: 0 };
+  const right = { droppableId: "top-right", index: 0 };
+
+  it("une section glissée dans l'en-tête échange sa place", () => {
+    const next = applyDrop(DEFAULT_NAV_LAYOUT, bar(4), right);
+    expect(next.header).toBe("carte");
+    expect(next.keys[4]).toBe("emails");
+    expect(applyDrop(DEFAULT_NAV_LAYOUT, right, bar(0)).header).toBe("home");
+  });
+
+  it("déplacer le compte ou la page de l'en-tête change le côté du compte", () => {
+    expect(applyDrop(DEFAULT_NAV_LAYOUT, left, right).accountSide).toBe("right");
+    expect(applyDrop(DEFAULT_NAV_LAYOUT, right, left).accountSide).toBe("right");
+  });
+
+  it("ignore une section posée sur le compte, et le compte posé dans la barre", () => {
+    expect(applyDrop(DEFAULT_NAV_LAYOUT, bar(0), left)).toBe(DEFAULT_NAV_LAYOUT);
+    expect(applyDrop(DEFAULT_NAV_LAYOUT, left, bar(0))).toBe(DEFAULT_NAV_LAYOUT);
   });
 });
 
@@ -86,16 +119,17 @@ const allTargets = (s: Targets) => [
 ];
 
 describe("buildBar", () => {
-  it("par défaut : les 5 pages du MVP, sans bulle ni « Autre »", () => {
+  it("par défaut : accueil à gauche, carte à droite, sans bulle ni « Autre »", () => {
     const { bubble, main } = buildBar(DEFAULT_NAV_LAYOUT);
     expect(bubble).toBeNull();
-    expect(main.map((s) => s.key)).toEqual(["people", "companies", "home", "sequences", "emails"]);
+    expect(main.map((s) => s.key)).toEqual(["home", "people", "companies", "sequences", "carte"]);
+    expect(DEFAULT_NAV_LAYOUT.header).toBe("emails");
   });
 
-  it("pages retirées dans « Autre », sans module en pause", () => {
+  it("pages retirées dans « Autre », sans la page de l'en-tête ni module en pause", () => {
     const { bubble, main } = buildBar({
-      keys: ["emails", "people", "sequences", "companies"],
-      forceBubble: false,
+      ...DEFAULT_NAV_LAYOUT,
+      keys: ["people", "sequences", "companies", "carte"],
     });
     expect(bubble).toBeNull();
     const other = main[main.length - 1]!;

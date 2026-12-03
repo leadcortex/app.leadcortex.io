@@ -16,6 +16,7 @@ import {
   LayoutGrid,
   ListChecks,
   Mail,
+  MapFold,
   MessageSquare,
   MoreHorizontal,
   Phone,
@@ -40,6 +41,7 @@ const FULL_CATALOG: NavPage[] = [
   { key: "academy", label: "Academy", icon: GraduationCap, to: "/app/academy", group: "Principales" },
   { key: "people", label: "Prospects", icon: Users, to: "/app/people", group: "Principales" },
   { key: "companies", label: "Entreprises", icon: Building2, to: "/app/companies", group: "Principales" },
+  { key: "carte", label: "Carte Lead", icon: MapFold, to: "/app/carte", group: "Principales" },
   { key: "home", label: "Accueil", icon: Home, to: "/app", exact: true, group: "Principales" },
   { key: "hub", label: "Hub", icon: LayoutGrid, to: "/app/hub", group: "Principales" },
   { key: "sequences", label: "Séquences", icon: Send, to: "/app/sequences", group: "Engager" },
@@ -64,10 +66,20 @@ export const NAV_CATALOG: NavPage[] = FULL_CATALOG.filter((p) => !isPausedRoute(
 export const NAV_MIN = 4;
 export const NAV_MAX = 5;
 
-export type MobileNavLayout = { keys: string[]; forceBubble: boolean };
+export type AccountSide = "left" | "right";
+
+/** `keys` : la barre ; `header` : la page placée dans l'en-tête, à l'opposé du compte. */
+export type MobileNavLayout = {
+  keys: string[];
+  header: string;
+  accountSide: AccountSide;
+  forceBubble: boolean;
+};
 
 export const DEFAULT_NAV_LAYOUT: MobileNavLayout = {
-  keys: ["people", "companies", "home", "sequences", "emails"],
+  keys: ["home", "people", "companies", "sequences", "carte"],
+  header: "emails",
+  accountSide: "left",
   forceBubble: false,
 };
 
@@ -80,17 +92,25 @@ const KNOWN_KEYS = new Set(NAV_CATALOG.map((p) => p.key));
 
 export function normalizeLayout(raw: unknown): MobileNavLayout {
   if (!raw || typeof raw !== "object") return DEFAULT_NAV_LAYOUT;
-  const r = raw as { keys?: unknown; forceBubble?: unknown };
+  const r = raw as { keys?: unknown; header?: unknown; accountSide?: unknown; forceBubble?: unknown };
+  // Un réglage sans en-tête date de l'ancienne disposition : on repart de la nouvelle.
+  if (typeof r.header !== "string") return DEFAULT_NAV_LAYOUT;
+  const header = KNOWN_KEYS.has(r.header) ? r.header : DEFAULT_NAV_LAYOUT.header;
   const input = Array.isArray(r.keys) ? r.keys : [];
   const keys: string[] = [];
   for (const k of input) {
-    if (typeof k === "string" && KNOWN_KEYS.has(k) && !keys.includes(k)) keys.push(k);
+    if (typeof k === "string" && KNOWN_KEYS.has(k) && k !== header && !keys.includes(k)) keys.push(k);
   }
-  for (const k of DEFAULT_NAV_LAYOUT.keys) {
+  for (const k of [...DEFAULT_NAV_LAYOUT.keys, DEFAULT_NAV_LAYOUT.header]) {
     if (keys.length >= NAV_MIN) break;
-    if (!keys.includes(k)) keys.push(k);
+    if (k !== header && !keys.includes(k)) keys.push(k);
   }
-  return { keys: keys.slice(0, NAV_MAX), forceBubble: r.forceBubble === true };
+  return {
+    keys: keys.slice(0, NAV_MAX),
+    header,
+    accountSide: r.accountSide === "right" ? "right" : "left",
+    forceBubble: r.forceBubble === true,
+  };
 }
 
 export function removeKey(l: MobileNavLayout, key: string): MobileNavLayout {
@@ -99,7 +119,8 @@ export function removeKey(l: MobileNavLayout, key: string): MobileNavLayout {
 }
 
 export function addKey(l: MobileNavLayout, key: string): MobileNavLayout {
-  if (l.keys.length >= NAV_MAX || l.keys.includes(key) || !KNOWN_KEYS.has(key)) return l;
+  if (l.keys.length >= NAV_MAX || l.keys.includes(key) || key === l.header || !KNOWN_KEYS.has(key))
+    return l;
   return { ...l, keys: [...l.keys, key] };
 }
 
@@ -109,6 +130,31 @@ export function moveKey(l: MobileNavLayout, from: number, to: number): MobileNav
   const [moved] = keys.splice(from, 1);
   keys.splice(to, 0, moved!);
   return { ...l, keys };
+}
+
+/** Échange la page de l'en-tête avec celle de la barre à la position donnée. */
+export function swapHeader(l: MobileNavLayout, index: number): MobileNavLayout {
+  const key = l.keys[index];
+  if (!key) return l;
+  const keys = [...l.keys];
+  keys[index] = l.header;
+  return { ...l, keys, header: key };
+}
+
+export type DropSpot = { droppableId: string; index: number };
+
+/** Glisser-déposer de l'éditeur. Zones : « bar », « top-left » et « top-right ». */
+export function applyDrop(l: MobileNavLayout, from: DropSpot, to: DropSpot): MobileNavLayout {
+  if (from.droppableId === "bar") {
+    if (to.droppableId === "bar") return moveKey(l, from.index, to.index);
+    return to.droppableId === `top-${l.accountSide}` ? l : swapHeader(l, from.index);
+  }
+  if (to.droppableId === from.droppableId) return l;
+  if (to.droppableId !== "bar") {
+    return { ...l, accountSide: l.accountSide === "left" ? "right" : "left" };
+  }
+  if (from.droppableId === `top-${l.accountSide}`) return l;
+  return swapHeader(l, Math.min(to.index, l.keys.length - 1));
 }
 
 function pageToSection(p: NavPage): MobileNavSection {
@@ -132,7 +178,7 @@ export function buildBar(l: MobileNavLayout): {
     return p ? [pageToSection(p)] : [];
   });
 
-  const hidden = NAV_CATALOG.filter((p) => !l.keys.includes(p.key));
+  const hidden = NAV_CATALOG.filter((p) => !l.keys.includes(p.key) && p.key !== l.header);
   const groups: MobileNavSubGroup[] = [];
   for (const p of hidden) {
     let g = groups.find((x) => x.label === p.group);

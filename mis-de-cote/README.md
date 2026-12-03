@@ -53,9 +53,10 @@ remettre, il faudra des colonnes côté serveur : ne pas recopier ces fichiers t
 | Visiteurs | `visitors/` | |
 | Workflows | `workflows/` | `components/workflow/`, `lib/workflow/`, `lib/workflow-engine/`, `data/workflow-blocks-catalog.tsx` |
 
-Paramètres rangés (`frontend/components/settings/…`) : Affichage
-(`panels/DisplayPanel.tsx`, `panels/mobile-nav-editor.tsx`, `panels/phone-preview.tsx`,
-`panels/section-configs.tsx`), Notifications, Mémoire, Réfléchir, Temps et concision,
+Affichage et Notifications sont revenus dans le MVP (la copie de `NotificationsPanel.tsx` gardée
+ici contient les interrupteurs d'alertes, pas encore branchés).
+
+Paramètres rangés (`frontend/components/settings/…`) : Mémoire, Réfléchir, Temps et concision,
 Compétences (`panels/SkillsPanel.tsx`, `skill-modal.tsx`, `file-drop-zone.tsx`),
 Connecteurs, Plugins.
 
@@ -63,7 +64,7 @@ Widgets du tableau de bord rangés : Tâches, Prochains rendez-vous, Opportunit�
 récentes, dans `frontend/components/dashboard/archived-widgets.tsx`.
 
 Tests qui vérifiaient ces écrans : `frontend/lib/__tests__/`
-(`companies-settings`, `display-panel-mobile-nav`, `mobile-nav-editor`).
+(`companies-settings`).
 
 Les composants communs (boutons, tableaux, icônes, illustrations, styles) n'ont
 pas bougé : ils servent aussi aux pages du MVP.

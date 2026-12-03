@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { CornerDownLeft, MapFold, Search as SearchIcon, X } from "@/components/icons";
+import { CornerDownLeft, Search as SearchIcon, X } from "@/components/icons";
 
 import { useDebounce } from "@/hooks/use-debounce";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -23,6 +23,8 @@ import { BrandLogoMark } from "@/components/brand/brand-logo-mark";
 import { openAssistant } from "@/components/ai-assistant/assistant-bus";
 import { useAssistantDockedMobile } from "@/components/ai-assistant/assistant-dock";
 import { FEATURES } from "@/lib/core/feature-flags";
+import { useMobileNavLayout } from "@/lib/core/layout-prefs";
+import { NAV_CATALOG } from "@/lib/mobile/nav-layout";
 
 export function MobileTopBar() {
   const assistantDocked = useAssistantDockedMobile();
@@ -30,6 +32,9 @@ export function MobileTopBar() {
   const user = useCurrentUser();
   const { openSettings } = useSettings();
   const store = useAppStore();
+  const { header, accountSide } = useMobileNavLayout();
+  const headerPage = NAV_CATALOG.find((p) => p.key === header);
+  const unread = header === "emails" ? store.emails.filter((e) => e.unread).length : 0;
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -94,7 +99,12 @@ export function MobileTopBar() {
 
   return (
     <>
-      <header className="flex items-center gap-1 rounded-2xl border border-border/70 bg-background p-1 shadow-sm">
+      <header
+        className={cn(
+          "flex items-center gap-1 rounded-2xl border border-border/70 bg-background p-1 shadow-sm",
+          accountSide === "right" && "flex-row-reverse",
+        )}
+      >
         <button
           type="button"
           onClick={() => setProfileOpen(true)}
@@ -180,14 +190,24 @@ export function MobileTopBar() {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigate({ to: "/app/carte" })}
-          aria-label="Ouvrir la Carte Lead"
-          className="relative grid size-11 shrink-0 place-items-center rounded-full transition-colors active:bg-surface"
-        >
-          <MapFold className="size-5" strokeWidth={1.75} />
-        </button>
+        {headerPage && (
+          <button
+            type="button"
+            onClick={() => navigate({ to: headerPage.to as "/app" })}
+            aria-label={`Ouvrir ${headerPage.label}`}
+            className="relative grid size-11 shrink-0 place-items-center rounded-full transition-colors active:bg-surface"
+          >
+            <headerPage.icon className="size-5" strokeWidth={1.75} />
+            {unread > 0 && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold leading-none tabular-nums text-primary-foreground"
+              >
+                {unread > 99 ? "99+" : unread}
+              </span>
+            )}
+          </button>
+        )}
 
         {FEATURES.assistant && assistantDocked && (
           <button

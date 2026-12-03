@@ -11,6 +11,6 @@ describe("DisplayPanel (mobile)", () => {
   it("ouvre directement la sous-page « Barre de navigation » quand demandé", () => {
     const html = renderToStaticMarkup(<DisplayPanel initialView="mobile-nav" />);
     expect(html).toContain('aria-label="Retour à l&#x27;affichage"');
-    expect(html).toContain('data-key="other"');
+    expect(html).toContain('data-top="emails"');
   });
 });

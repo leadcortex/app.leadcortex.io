@@ -109,7 +109,7 @@ const ALL_SETTINGS_SECTIONS: SettingsSectionMeta[] = [
   {
     key: "notifications",
     label: "Notifications",
-    description: "Alertes, rapports et place des notifications.",
+    description: "Place et taille des notifications.",
     group: "preferences",
     keywords:
       "alertes rapports emails séquence quota délivrabilité reply weekly deliverability position",
@@ -191,6 +191,8 @@ const MVP_SETTINGS: ReadonlySet<SettingsSection> = new Set<SettingsSection>([
   "account",
   "billing",
   "general",
+  "display",
+  "notifications",
   "security",
   "integrations",
   "capabilities",
