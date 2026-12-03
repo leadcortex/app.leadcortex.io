@@ -37,6 +37,7 @@ import {
   Workflow,
   X,
   GraduationCap,
+  Globe,
 } from "@/components/icons";
 import { toast } from "sonner";
 import { cn } from "@/lib/core/utils";
@@ -75,6 +76,7 @@ const ICONS = {
   creditCard: CreditCard,
   file: FileText,
   graduationCap: GraduationCap,
+  globe: Globe,
 } as const;
 
 type IconKey = keyof typeof ICONS;
@@ -89,6 +91,7 @@ const STATIC_ROUTES: Record<string, TabMeta> = {
   "/app/people/new": { label: "Nouveau prospect", iconKey: "users" },
   "/app/companies": { label: "Entreprises", iconKey: "building" },
   "/app/companies/new": { label: "Nouvelle entreprise", iconKey: "building" },
+  "/app/carte": { label: "Carte Lead", iconKey: "globe" },
   "/app/lists": { label: "Listes", iconKey: "list" },
   "/app/enrichment": { label: "Enrichissement", iconKey: "wand" },
   "/app/sequences": { label: "Séquences", iconKey: "send" },

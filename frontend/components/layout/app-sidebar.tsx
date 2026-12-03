@@ -51,6 +51,7 @@ const GROUPS: Group[] = [
     items: [
       { to: "/app/people", label: "Prospects", icon: Users },
       { to: "/app/companies", label: "Entreprises", icon: Building2 },
+      { to: "/app/carte", label: "Carte Lead", icon: Globe },
     ],
   },
   {

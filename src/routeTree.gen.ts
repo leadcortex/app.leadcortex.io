@@ -29,6 +29,7 @@ import { Route as ApiAssistantRouteImport } from './../frontend/routes/api/assis
 import { Route as ApiDevLoginRouteImport } from './../frontend/routes/api/dev-login'
 import { Route as ApiMeRouteImport } from './../frontend/routes/api/me'
 import { Route as AppIndexRouteImport } from './../frontend/routes/app/index'
+import { Route as AppCarteRouteImport } from './../frontend/routes/app/carte'
 import { Route as AppCompaniesRouteRouteImport } from './../frontend/routes/app/companies/route'
 import { Route as AppPeopleRouteRouteImport } from './../frontend/routes/app/people/route'
 import { Route as AppSequencesRouteRouteImport } from './../frontend/routes/app/sequences/route'
@@ -150,6 +151,11 @@ const ApiMeRoute = ApiMeRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCarteRoute = AppCarteRouteImport.update({
+  id: '/carte',
+  path: '/carte',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCompaniesRouteRoute = AppCompaniesRouteRouteImport.update({
@@ -334,6 +340,7 @@ export interface FileRoutesByFullPath {
   '/api/assistant': typeof ApiAssistantRoute
   '/api/dev-login': typeof ApiDevLoginRoute
   '/api/me': typeof ApiMeRoute
+  '/app/carte': typeof AppCarteRoute
   '/auth/gmail': typeof AuthGmailRouteWithChildren
   '/docs/demarrage-rapide': typeof DocsDemarrageRapideRoute
   '/docs/enrichissement': typeof DocsEnrichissementRoute
@@ -384,6 +391,7 @@ export interface FileRoutesByTo {
   '/api/assistant': typeof ApiAssistantRoute
   '/api/dev-login': typeof ApiDevLoginRoute
   '/api/me': typeof ApiMeRoute
+  '/app/carte': typeof AppCarteRoute
   '/auth/gmail': typeof AuthGmailRouteWithChildren
   '/docs/demarrage-rapide': typeof DocsDemarrageRapideRoute
   '/docs/enrichissement': typeof DocsEnrichissementRoute
@@ -437,6 +445,7 @@ export interface FileRoutesById {
   '/api/assistant': typeof ApiAssistantRoute
   '/api/dev-login': typeof ApiDevLoginRoute
   '/api/me': typeof ApiMeRoute
+  '/app/carte': typeof AppCarteRoute
   '/auth/gmail': typeof AuthGmailRouteWithChildren
   '/docs/demarrage-rapide': typeof DocsDemarrageRapideRoute
   '/docs/enrichissement': typeof DocsEnrichissementRoute
@@ -491,6 +500,7 @@ export interface FileRouteTypes {
     | '/api/assistant'
     | '/api/dev-login'
     | '/api/me'
+    | '/app/carte'
     | '/auth/gmail'
     | '/docs/demarrage-rapide'
     | '/docs/enrichissement'
@@ -541,6 +551,7 @@ export interface FileRouteTypes {
     | '/api/assistant'
     | '/api/dev-login'
     | '/api/me'
+    | '/app/carte'
     | '/auth/gmail'
     | '/docs/demarrage-rapide'
     | '/docs/enrichissement'
@@ -593,6 +604,7 @@ export interface FileRouteTypes {
     | '/api/assistant'
     | '/api/dev-login'
     | '/api/me'
+    | '/app/carte'
     | '/auth/gmail'
     | '/docs/demarrage-rapide'
     | '/docs/enrichissement'
@@ -782,6 +794,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/app/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/carte': {
+      id: '/app/carte'
+      path: '/carte'
+      fullPath: '/app/carte'
+      preLoaderRoute: typeof AppCarteRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/companies': {
@@ -1059,6 +1078,7 @@ interface AppRouteChildren {
   AppCompaniesRouteRoute: typeof AppCompaniesRouteRouteWithChildren
   AppPeopleRouteRoute: typeof AppPeopleRouteRouteWithChildren
   AppSequencesRouteRoute: typeof AppSequencesRouteRouteWithChildren
+  AppCarteRoute: typeof AppCarteRoute
   AppIndexRoute: typeof AppIndexRoute
   AppSettingsBillingRoute: typeof AppSettingsBillingRoute
   AppEmailsIndexRoute: typeof AppEmailsIndexRoute
@@ -1069,6 +1089,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCompaniesRouteRoute: AppCompaniesRouteRouteWithChildren,
   AppPeopleRouteRoute: AppPeopleRouteRouteWithChildren,
   AppSequencesRouteRoute: AppSequencesRouteRouteWithChildren,
+  AppCarteRoute: AppCarteRoute,
   AppIndexRoute: AppIndexRoute,
   AppSettingsBillingRoute: AppSettingsBillingRoute,
   AppEmailsIndexRoute: AppEmailsIndexRoute,

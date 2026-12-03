@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { CornerDownLeft, MessageSquare, Search as SearchIcon, X } from "@/components/icons";
+import { CornerDownLeft, Globe, Search as SearchIcon, X } from "@/components/icons";
 
 import { useDebounce } from "@/hooks/use-debounce";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -38,7 +38,6 @@ export function MobileTopBar() {
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const unreadEmails = store.emails.filter((e) => e.unread).length;
   const index = useMobileSearchIndex();
 
   const results = useMemo(() => searchEntries(debouncedQuery, index, 14), [debouncedQuery, index]);
@@ -181,19 +180,11 @@ export function MobileTopBar() {
 
         <button
           type="button"
-          onClick={() => navigate({ to: "/app/emails" })}
-          aria-label="Ouvrir les emails"
+          onClick={() => navigate({ to: "/app/carte" })}
+          aria-label="Ouvrir la Carte Lead"
           className="relative grid size-11 shrink-0 place-items-center rounded-full transition-colors active:bg-surface"
         >
-          <MessageSquare className="size-5" strokeWidth={1.75} />
-          {unreadEmails > 0 && (
-            <span
-              aria-hidden
-              className="pointer-events-none absolute right-1 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold leading-none tabular-nums text-primary-foreground"
-            >
-              {unreadEmails > 99 ? "99+" : unreadEmails}
-            </span>
-          )}
+          <Globe className="size-5" strokeWidth={1.75} />
         </button>
 
         {FEATURES.assistant && (

@@ -18,6 +18,7 @@ import {
   FileInput,
   GraduationCap,
   Settings,
+  Globe,
 } from "@/components/icons";
 import { useAppStore } from "@/lib/state/store";
 import { useIsMobile, useHydrated } from "@/hooks/use-mobile";
@@ -62,6 +63,7 @@ const ALL_GROUPS: NavGroup[] = [
     items: [
       { to: "/app/people", label: "Prospects", icon: Users },
       { to: "/app/companies", label: "Entreprises", icon: Building2 },
+      { to: "/app/carte", label: "Carte Lead", icon: Globe },
       { to: "/app/enrichment", label: "Enrichissement", icon: Layers },
     ],
   },
@@ -135,7 +137,7 @@ function AppShellBody({ children }: { children: ReactNode }) {
     pathname !== "/app/workflows" &&
     pathname !== "/app/workflows/";
 
-  const isFullBleed = /^\/app\/(conversations|emails|academy)/.test(pathname);
+  const isFullBleed = /^\/app\/(conversations|emails|academy|carte)/.test(pathname);
 
   const groups = useMemo(() => {
     const unreadEmails = emails.filter((e) => e.unread).length;
