@@ -33,6 +33,7 @@ import {
   type NafSection,
 } from "@shared/domain/map";
 import { MapCanvas, type MapCanvasHandle, type MapView, type MapZoneView } from "./map-canvas";
+import { MapFilters, MapTools } from "./map-controls";
 import { MapPanel, type AiLogLine } from "./map-panel";
 
 const PANEL_WIDTH = 384;
@@ -75,6 +76,8 @@ export function LeadMapPage() {
   const [aiLog, setAiLog] = useState<AiLogLine[]>([]);
   const [aiRunning, setAiRunning] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
+  const [me, setMe] = useState<{ lat: number; lon: number } | null>(null);
+  const [locating, setLocating] = useState(false);
 
   // Secteur ciblé : deviné depuis le questionnaire d'arrivée (clients idéaux, secteur).
   useEffect(() => {
@@ -173,7 +176,7 @@ export function LeadMapPage() {
 
   const padding = useMemo(
     () =>
-      isMobile ? { left: 0, bottom: panelOpen ? 280 : 96 } : { left: PANEL_WIDTH + 24, bottom: 0 },
+      isMobile ? { left: 0, bottom: panelOpen ? 280 : 148 } : { left: PANEL_WIDTH + 24, bottom: 0 },
     [isMobile, panelOpen],
   );
 
@@ -411,6 +414,32 @@ export function LeadMapPage() {
     setSelectedId((id) => id && (id.startsWith("sirene:") ? null : id));
   }, []);
 
+  // Le navigateur demande la permission au premier clic.
+  const locate = useCallback(() => {
+    if (!navigator.geolocation) {
+      toast.error("Ce navigateur ne donne pas la position.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const here = { lat: coords.latitude, lon: coords.longitude };
+        setLocating(false);
+        setMe(here);
+        mapRef.current?.flyTo(here.lat, here.lon, 11);
+      },
+      (error) => {
+        setLocating(false);
+        toast.error(
+          error.code === error.PERMISSION_DENIED
+            ? "Position refusée. Autorise-la dans ton navigateur."
+            : "Position introuvable pour le moment.",
+        );
+      },
+      { timeout: 10000, maximumAge: 60000 },
+    );
+  }, []);
+
   const resultList = useMemo(() => {
     return foundPoints
       .filter((p) => visible[p.kind])
@@ -428,6 +457,19 @@ export function LeadMapPage() {
 
   const unplaced = leads.length + companies.length - ownPoints.length;
 
+  const tools = (
+    <MapTools
+      onZoom={(delta) => mapRef.current?.zoomBy(delta)}
+      onFitOwn={() => mapRef.current?.fitTo(ownPoints, 11)}
+      canFitOwn={ownPoints.length > 0}
+      onWorld={() => mapRef.current?.showWorld()}
+      onLocate={locate}
+      locating={locating}
+      tilted={view.tilted ?? false}
+      onResetNorth={() => mapRef.current?.resetNorth()}
+    />
+  );
+
   return (
     <div className="relative h-full min-h-0 w-full">
       <MapCanvas
@@ -435,18 +477,24 @@ export function LeadMapPage() {
         points={shownPoints}
         zones={zones}
         selectedId={selectedId}
+        me={me}
         onSelect={select}
         onViewChange={setView}
         padding={padding}
       />
+      <MapFilters
+        counts={counts}
+        visible={visible}
+        onToggle={(kind) => setVisible((v) => ({ ...v, [kind]: !v[kind] }))}
+        className="absolute left-1 right-1 top-1 z-10 md:left-[404px] md:right-2 md:top-2"
+      />
+      {!isMobile && <div className="absolute bottom-10 right-3 z-10">{tools}</div>}
       <MapPanel
+        tools={tools}
         isMobile={isMobile}
         open={panelOpen}
         onOpenChange={setPanelOpen}
         width={PANEL_WIDTH}
-        counts={counts}
-        visible={visible}
-        onToggle={(kind) => setVisible((v) => ({ ...v, [kind]: !v[kind] }))}
         section={section}
         target={target}
         onSectionChange={setSection}

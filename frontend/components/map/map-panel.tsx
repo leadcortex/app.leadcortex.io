@@ -20,7 +20,6 @@ import { cn } from "@/lib/core/utils";
 import {
   googleMapsUrl,
   KIND_COLORS,
-  KIND_LABELS,
   KIND_SINGULAR,
   type MapPoint,
   type PointKind,
@@ -40,9 +39,8 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   width: number;
-  counts: Record<PointKind, number>;
-  visible: Record<PointKind, boolean>;
-  onToggle: (kind: PointKind) => void;
+  /** Boutons posés juste au-dessus de la feuille (téléphone). */
+  tools: ReactNode;
   section: NafSection | null;
   target: string;
   onSectionChange: (section: NafSection | null) => void;
@@ -66,8 +64,6 @@ type Props = {
   unplaced: number;
   hasOwn: boolean;
 };
-
-const KINDS: PointKind[] = ["prospect", "company", "suggestion", "ai"];
 
 function Dot({ kind, className }: { kind: PointKind; className?: string }) {
   return (
@@ -127,9 +123,6 @@ function AiBox({ onRun, running }: { onRun: (text: string) => void; running: boo
 
 function Overview(props: Props) {
   const {
-    counts,
-    visible,
-    onToggle,
     section,
     target,
     onSectionChange,
@@ -148,27 +141,6 @@ function Overview(props: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Points affichés">
-        {KINDS.map((kind) => (
-          <button
-            key={kind}
-            type="button"
-            onClick={() => onToggle(kind)}
-            aria-pressed={visible[kind]}
-            className={cn(
-              "inline-flex h-8 items-center gap-2 rounded-full border px-3 text-[13px] transition-colors",
-              visible[kind]
-                ? "border-border bg-background text-foreground hover:bg-surface/70"
-                : "border-transparent bg-surface/60 text-muted-foreground line-through hover:bg-surface",
-            )}
-          >
-            <Dot kind={kind} />
-            {KIND_LABELS[kind]}
-            <span className="tabular-nums text-muted-foreground">{counts[kind]}</span>
-          </button>
-        ))}
-      </div>
-
       {(geocoding || unplaced > 0 || !hasOwn) && (
         <p className="text-[13px] leading-relaxed text-muted-foreground">
           {geocoding
@@ -503,32 +475,35 @@ export function MapPanel(props: Props) {
 
   if (isMobile) {
     return (
-      <div
-        className={cn(
-          "absolute inset-x-2 bottom-2 z-10 flex flex-col overflow-hidden rounded-3xl border border-border/70 bg-background/95 shadow-lg backdrop-blur",
-          open ? "max-h-[62%]" : "max-h-[96px]",
-        )}
-      >
-        <button
-          type="button"
-          onClick={() => onOpenChange(!open)}
-          aria-expanded={open}
-          aria-label={open ? "Réduire le panneau" : "Agrandir le panneau"}
-          className="flex h-6 shrink-0 items-center justify-center text-muted-foreground"
+      <div className="pointer-events-none absolute inset-2 z-10 flex flex-col justify-end gap-2">
+        {props.tools}
+        <div
+          className={cn(
+            "pointer-events-auto flex min-h-0 flex-col overflow-hidden rounded-3xl border border-border/70 bg-background/95 shadow-lg backdrop-blur",
+            open ? "max-h-[62%]" : "max-h-[96px]",
+          )}
         >
-          {open ? <ChevronDown className="size-4" /> : <ChevronUp className="size-4" />}
-        </button>
-        <div className="shrink-0 px-4 pb-3">
-          <AiBox onRun={onRunAi} running={aiRunning} />
-        </div>
-        {open && (
-          <div
-            key={selected?.id ?? "vue"}
-            className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-6 pt-2"
+          <button
+            type="button"
+            onClick={() => onOpenChange(!open)}
+            aria-expanded={open}
+            aria-label={open ? "Réduire le panneau" : "Agrandir le panneau"}
+            className="flex h-6 shrink-0 items-center justify-center text-muted-foreground"
           >
-            {body}
+            {open ? <ChevronDown className="size-4" /> : <ChevronUp className="size-4" />}
+          </button>
+          <div className="shrink-0 px-4 pb-3">
+            <AiBox onRun={onRunAi} running={aiRunning} />
           </div>
-        )}
+          {open && (
+            <div
+              key={selected?.id ?? "vue"}
+              className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-6 pt-2"
+            >
+              {body}
+            </div>
+          )}
+        </div>
       </div>
     );
   }

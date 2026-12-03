@@ -4,7 +4,19 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { FeatureCollection, Point } from "geojson";
-import type { GeoJSONSource, Map as MlMap, MapGeoJSONFeature } from "maplibre-gl";
+import type {
+  FilterSpecification,
+  GeoJSONSource,
+  Map as MlMap,
+  MapGeoJSONFeature,
+} from "maplibre-gl";
+import {
+  CONTINENT_MAX_ZOOM,
+  CONTINENTS,
+  FRENCH_NAME,
+  LABEL_RULES,
+  labelFilter,
+} from "@/lib/map/map-labels";
 import { circlePolygon, KIND_COLORS, type MapPoint } from "@/lib/map/map-points";
 import { cn } from "@/lib/core/utils";
 
@@ -20,17 +32,22 @@ export type MapZoneView = {
   count: number;
 };
 
-export type MapView = { lat: number; lon: number; zoom: number };
+export type MapView = { lat: number; lon: number; zoom: number; tilted?: boolean };
 
 export type MapCanvasHandle = {
   flyTo: (lat: number, lon: number, zoom?: number) => void;
   fitTo: (points: { lat: number; lon: number }[], maxZoom?: number) => void;
+  zoomBy: (delta: number) => void;
+  showWorld: () => void;
+  resetNorth: () => void;
 };
 
 type Props = {
   points: MapPoint[];
   zones: MapZoneView[];
   selectedId: string | null;
+  /** Position de l'utilisateur, après « Ma position ». */
+  me: { lat: number; lon: number } | null;
   onSelect: (id: string | null) => void;
   onViewChange: (view: MapView) => void;
   /** Marge à laisser pour le panneau (px), pour centrer ce qui est sélectionné. */
@@ -63,6 +80,111 @@ function pointsGeoJson(points: MapPoint[]): FeatureCollection {
   };
 }
 
+function meGeoJson(me: { lat: number; lon: number } | null): FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: me
+      ? [
+          {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [me.lon, me.lat] },
+            properties: {},
+          },
+        ]
+      : [],
+  };
+}
+
+/** Fond de carte aux tons de l'app (MapLibre ne lit pas oklch). */
+const PALETTE = {
+  light: { land: "#f9f5ec", water: "#cbdadd", text: "#2b2218", muted: "#7a6c5b", halo: "#fdfaf4" },
+  dark: { land: "#2f261b", water: "#131a1d", text: "#f1e9dd", muted: "#b3a593", halo: "#17110b" },
+};
+
+/** Recolore le fond, garde un seul nom par lieu et remplace les noms de pays et de villes. */
+function installBaseMap(map: MlMap) {
+  if (map.getSource("lc-continents")) return;
+  const colors = PALETTE[isDark() ? "dark" : "light"];
+  let places: string | null = null;
+  for (const layer of map.getStyle().layers) {
+    const sourceLayer = "source-layer" in layer ? layer["source-layer"] : undefined;
+    if (layer.type === "background") {
+      map.setPaintProperty(layer.id, "background-color", colors.land);
+    } else if (layer.type === "raster") {
+      map.setLayoutProperty(layer.id, "visibility", "none");
+    } else if (layer.type === "fill" && sourceLayer === "water") {
+      map.setPaintProperty(layer.id, "fill-color", colors.water);
+    } else if (layer.type === "symbol") {
+      // Vue monde : les continents seuls, sans noms de mers.
+      if (sourceLayer === "water_name") {
+        const min = Math.max(layer.minzoom ?? 0, CONTINENT_MAX_ZOOM);
+        map.setLayerZoomRange(layer.id, min, layer.maxzoom ?? 24);
+      }
+      if (sourceLayer === "place") {
+        places = layer.source;
+        map.setLayoutProperty(layer.id, "visibility", "none");
+      } else if (JSON.stringify(layer.layout?.["text-field"] ?? "").includes("name")) {
+        map.setLayoutProperty(layer.id, "text-field", FRENCH_NAME);
+      }
+    }
+  }
+
+  // Ajoutés du moins au plus important : MapLibre place les derniers en priorité.
+  if (places) {
+    for (const rule of [...LABEL_RULES].reverse()) {
+      const country = rule.classes.includes("country");
+      map.addLayer({
+        id: `lc-place-${rule.id}`,
+        type: "symbol",
+        source: places,
+        "source-layer": "place",
+        minzoom: rule.minzoom,
+        maxzoom: rule.maxzoom,
+        filter: labelFilter(rule) as FilterSpecification,
+        layout: {
+          "text-field": FRENCH_NAME as unknown as string,
+          "text-font": [country ? "Noto Sans Bold" : "Noto Sans Regular"],
+          "text-size": rule.size,
+          "text-max-width": 8,
+          "text-padding": 12,
+          "symbol-sort-key": ["coalesce", ["get", "rank"], 99],
+        },
+        paint: {
+          "text-color": country ? colors.muted : colors.text,
+          "text-halo-color": colors.halo,
+          "text-halo-width": 1.5,
+        },
+      });
+    }
+  }
+  map.addSource("lc-continents", {
+    type: "geojson",
+    data: {
+      type: "FeatureCollection",
+      features: CONTINENTS.map((c) => ({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [c.lon, c.lat] },
+        properties: { name: c.name },
+      })),
+    },
+  });
+  map.addLayer({
+    id: "lc-continents",
+    type: "symbol",
+    source: "lc-continents",
+    maxzoom: CONTINENT_MAX_ZOOM,
+    layout: {
+      "text-field": ["get", "name"],
+      "text-font": ["Noto Sans Bold"],
+      "text-size": 13,
+      "text-transform": "uppercase",
+      "text-letter-spacing": 0.08,
+      "text-max-width": 8,
+    },
+    paint: { "text-color": colors.muted, "text-halo-color": colors.halo, "text-halo-width": 1.5 },
+  });
+}
+
 function zonesGeoJson(zones: MapZoneView[]): FeatureCollection {
   return {
     type: "FeatureCollection",
@@ -92,12 +214,14 @@ function installLayers(
   points: MapPoint[],
   zones: MapZoneView[],
   selectedId: string | null,
+  me: { lat: number; lon: number } | null,
 ) {
   try {
     map.setProjection({ type: "globe" });
   } catch {
     // Ancienne version sans globe : carte à plat.
   }
+  installBaseMap(map);
 
   if (!map.getSource("lc-zones")) {
     map.addSource("lc-zones", { type: "geojson", data: zonesGeoJson(zones) });
@@ -141,9 +265,9 @@ function installLayers(
       source: "lc-points",
       filter: ["has", "point_count"],
       paint: {
-        "circle-color": ["case", [">", ["get", "own"], 0], "#24304d", KIND_COLORS.suggestion],
-        "circle-radius": ["step", ["get", "point_count"], 14, 10, 18, 50, 23],
-        "circle-stroke-width": 2,
+        "circle-color": ["case", [">", ["get", "own"], 0], "#4a3219", "#a96a08"],
+        "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 50, 25],
+        "circle-stroke-width": 3,
         "circle-stroke-color": "#ffffff",
       },
     });
@@ -168,7 +292,7 @@ function installLayers(
       paint: {
         "circle-color": kindColor,
         "circle-opacity": 0.22,
-        "circle-radius": 16,
+        "circle-radius": 18,
       },
     });
     map.addLayer({
@@ -178,7 +302,7 @@ function installLayers(
       filter: ["!", ["has", "point_count"]],
       paint: {
         "circle-color": kindColor,
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 4.5, 10, 6.5, 15, 8],
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 6, 10, 8, 15, 10],
         "circle-stroke-width": 2,
         "circle-stroke-color": "#ffffff",
       },
@@ -199,16 +323,31 @@ function installLayers(
         "text-optional": true,
       },
       paint: {
-        "text-color": isDark() ? "#e7eaf2" : "#1d2333",
-        "text-halo-color": isDark() ? "#11151f" : "#ffffff",
+        "text-color": PALETTE[isDark() ? "dark" : "light"].text,
+        "text-halo-color": PALETTE[isDark() ? "dark" : "light"].halo,
         "text-halo-width": 1.5,
+      },
+    });
+  }
+
+  if (!map.getSource("lc-me")) {
+    map.addSource("lc-me", { type: "geojson", data: meGeoJson(me) });
+    map.addLayer({
+      id: "lc-me",
+      type: "circle",
+      source: "lc-me",
+      paint: {
+        "circle-color": "#1c8cff",
+        "circle-radius": 7,
+        "circle-stroke-width": 3,
+        "circle-stroke-color": "#ffffff",
       },
     });
   }
 }
 
 export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
-  { points, zones, selectedId, onSelect, onViewChange, padding, className },
+  { points, zones, selectedId, me, onSelect, onViewChange, padding, className },
   ref,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -218,8 +357,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
   const pendingFit = useRef<{ list: { lat: number; lon: number }[]; maxZoom: number } | null>(null);
   const handleRef = useRef<MapCanvasHandle | null>(null);
   const layersReady = useRef(false);
-  const latest = useRef({ points, zones, selectedId, onSelect, onViewChange, padding });
-  latest.current = { points, zones, selectedId, onSelect, onViewChange, padding };
+  const latest = useRef({ points, zones, selectedId, me, onSelect, onViewChange, padding });
+  latest.current = { points, zones, selectedId, me, onSelect, onViewChange, padding };
 
   useImperativeHandle(ref, () => handleRef.current!);
   handleRef.current ??= {
@@ -263,6 +402,24 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
         },
       );
     },
+    zoomBy(delta) {
+      const map = mapRef.current;
+      map?.easeTo({ zoom: map.getZoom() + delta, duration: reducedMotion() ? 0 : 300 });
+    },
+    showWorld() {
+      const { left, bottom } = latest.current.padding;
+      mapRef.current?.easeTo({
+        center: START.center,
+        zoom: START.zoom,
+        bearing: 0,
+        pitch: 0,
+        padding: { left, bottom, top: 0, right: 0 },
+        duration: reducedMotion() ? 0 : 1200,
+      });
+    },
+    resetNorth() {
+      mapRef.current?.easeTo({ bearing: 0, pitch: 0, duration: reducedMotion() ? 0 : 400 });
+    },
   };
 
   // Création de la carte (une fois).
@@ -281,19 +438,19 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
           style: isDark() ? STYLE_DARK : STYLE_LIGHT,
           center: START.center,
           zoom: START.zoom,
-          attributionControl: { compact: true },
+          attributionControl: false,
           maxPitch: 60,
         });
         mapRef.current = map;
-        map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+        // Sur téléphone le bas est pris par la feuille : la source passe en haut.
         map.addControl(
-          new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: false } }),
-          "top-right",
+          new maplibregl.AttributionControl({ compact: true }),
+          window.matchMedia("(max-width: 767px)").matches ? "top-right" : "bottom-right",
         );
 
         map.on("style.load", () => {
-          const { points: p, zones: z, selectedId: s } = latest.current;
-          installLayers(map, p, z, s);
+          const { points: p, zones: z, selectedId: s, me: m } = latest.current;
+          installLayers(map, p, z, s, m);
           setReady(true);
           layersReady.current = true;
           const fit = pendingFit.current;
@@ -305,7 +462,12 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
 
         const report = () => {
           const c = map.getCenter();
-          latest.current.onViewChange({ lat: c.lat, lon: c.lng, zoom: map.getZoom() });
+          latest.current.onViewChange({
+            lat: c.lat,
+            lon: c.lng,
+            zoom: map.getZoom(),
+            tilted: Math.abs(map.getBearing()) > 0.5 || map.getPitch() > 0.5,
+          });
         };
         map.on("moveend", report);
         map.once("load", report);
@@ -338,7 +500,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
         observer = new MutationObserver(() => {
           if (isDark() === dark) return;
           dark = isDark();
-          map.setStyle(dark ? STYLE_DARK : STYLE_LIGHT);
+          // Sans diff : style.load repart toujours et remet nos calques.
+          map.setStyle(dark ? STYLE_DARK : STYLE_LIGHT, { diff: false });
         });
         observer.observe(document.documentElement, {
           attributes: true,
@@ -366,6 +529,11 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
     const source = mapRef.current?.getSource("lc-zones") as GeoJSONSource | undefined;
     source?.setData(zonesGeoJson(zones));
   }, [zones, ready]);
+
+  useEffect(() => {
+    const source = mapRef.current?.getSource("lc-me") as GeoJSONSource | undefined;
+    source?.setData(meGeoJson(me));
+  }, [me, ready]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -397,12 +565,15 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
 
   return (
     <div
-      className={cn("relative size-full overflow-hidden bg-[#dfe7ef] dark:bg-[#0d1220]", className)}
+      className={cn(
+        "relative size-full overflow-hidden bg-[#e9e4da] max-md:[&_.maplibregl-ctrl-top-right]:mt-14 dark:bg-[#131a1d]",
+        className,
+      )}
     >
       <div ref={containerRef} className="absolute inset-0 size-full" />
       {!ready && !failed && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <div className="size-48 animate-pulse rounded-full bg-gradient-to-br from-white/70 to-sky-200/60 shadow-inner dark:from-slate-700/60 dark:to-slate-900/60 motion-reduce:animate-none" />
+          <div className="size-48 animate-pulse rounded-full bg-gradient-to-br from-white/70 to-amber-100/60 shadow-inner dark:from-stone-700/60 dark:to-stone-900/60 motion-reduce:animate-none" />
         </div>
       )}
       {failed && (
