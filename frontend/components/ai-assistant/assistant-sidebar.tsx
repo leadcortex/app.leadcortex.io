@@ -44,7 +44,7 @@ import { ModelMenu } from "./model-menu";
 import { resolveModel } from "./ai-models";
 import { getModelCapabilities } from "./assistant-engine-extensions";
 import { ASSISTANT_OPEN_EVENT, type AssistantOpenDetail } from "./assistant-bus";
-import { useAssistantDocked } from "./assistant-dock";
+import { useAssistantDocked, useAssistantDockedMobile } from "./assistant-dock";
 
 import { MessageContent } from "./message-content";
 import { MessageActions } from "./message-actions";
@@ -106,8 +106,20 @@ const TEXTAREA_MAX_PX = 168;
 let uid = 0;
 const nextId = () => `m${Date.now()}_${uid++}`;
 
-// Onglet flottant de l'assistant sur mobile (désactivé : bouton dans la barre du haut).
-const SHOW_MOBILE_FLOATING_TAB = false;
+/** Le geste part-il d'une zone qui défile (fichiers joints, tableau, champ) ?
+ *  Dans ce cas, glisser fait défiler cette zone et ne ferme pas l'assistant. */
+function startsInScrollable(target: EventTarget | null, stop: Element | null): boolean {
+  let el = target instanceof Element ? target : null;
+  while (el && el !== stop) {
+    if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) return true;
+    if (el instanceof HTMLElement && el.scrollWidth > el.clientWidth + 1) {
+      const ox = getComputedStyle(el).overflowX;
+      if (ox === "auto" || ox === "scroll") return true;
+    }
+    el = el.parentElement;
+  }
+  return false;
+}
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
@@ -130,6 +142,7 @@ export function AssistantSidebar() {
   const assistantSide = oppositeSide(sidebarSide);
   const isLeft = assistantSide === "left";
   const docked = useAssistantDocked();
+  const dockedMobile = useAssistantDockedMobile();
 
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const [dragging, setDragging] = useState(false);
@@ -354,16 +367,25 @@ export function AssistantSidebar() {
     };
   }, [mobileOpen, isLeft]);
 
-  const panelTouch = useRef<number | null>(null);
+  const panelTouch = useRef<{ x: number; y: number } | null>(null);
   const onPanelTouchStart = (e: React.TouchEvent) => {
-    panelTouch.current = e.touches[0]?.clientX ?? null;
+    const t = e.touches[0];
+    // Les fenêtres ouvertes depuis l'assistant (visionneuse, éditeur) sont dans un
+    // portail : leurs gestes remontent ici mais ne doivent pas fermer l'assistant.
+    const inside = e.target instanceof Node && e.currentTarget.contains(e.target);
+    panelTouch.current =
+      t && inside && !startsInScrollable(e.target, e.currentTarget)
+        ? { x: t.clientX, y: t.clientY }
+        : null;
   };
   const onPanelTouchEnd = (e: React.TouchEvent) => {
     const start = panelTouch.current;
-    const end = e.changedTouches[0]?.clientX;
-    if (start !== null && end !== undefined) {
-      const delta = isLeft ? start - end : end - start;
-      if (delta > 70) setMobileOpen(false);
+    const end = e.changedTouches[0];
+    if (start && end) {
+      const delta = isLeft ? start.x - end.clientX : end.clientX - start.x;
+      const dy = Math.abs(end.clientY - start.y);
+      // Glissement franchement horizontal uniquement (pas un défilement).
+      if (delta > 80 && delta > dy * 2) setMobileOpen(false);
     }
     panelTouch.current = null;
   };
@@ -454,14 +476,21 @@ export function AssistantSidebar() {
         )}
       </div>
 
+      {/* Glisser depuis le bord : une pastille avec le logo suit le doigt. */}
       {mobileDrag !== null && !mobileOpen && (
         <div
+          aria-hidden
           className={cn(
-            "pointer-events-none fixed inset-y-0 z-40 w-1 bg-primary/60 md:hidden",
-            isLeft ? "left-0" : "right-0",
+            "pointer-events-none fixed top-1/2 z-40 grid size-11 place-items-center rounded-full border border-border bg-surface shadow-float md:hidden",
+            isLeft ? "-left-11" : "-right-11",
           )}
-          style={{ transform: `translateX(${isLeft ? mobileDrag : -mobileDrag}px)` }}
-        />
+          style={{
+            transform: `translate(${(isLeft ? 1 : -1) * Math.min(mobileDrag, 64)}px, -50%) scale(${0.7 + Math.min(mobileDrag, 60) / 200})`,
+            opacity: Math.min(1, mobileDrag / 40),
+          }}
+        >
+          <BrandLogoMark size={20} />
+        </div>
       )}
 
       <div
@@ -471,6 +500,16 @@ export function AssistantSidebar() {
         )}
       >
         <div className="absolute inset-0 bg-foreground/40" onClick={() => setMobileOpen(false)} />
+        {/* Masque sous le panneau : entre le champ et le clavier (pendant son
+            animation ou sur certains téléphones), on voit la suite du panneau
+            et non la page derrière. */}
+        <div
+          aria-hidden
+          className={cn(
+            "absolute inset-x-0 top-full h-[100lvh] bg-surface",
+            !mobileOpen && "hidden",
+          )}
+        />
         <div
           onTouchStart={onPanelTouchStart}
           onTouchEnd={onPanelTouchEnd}
@@ -494,9 +533,9 @@ export function AssistantSidebar() {
         </div>
       </div>
 
-      {/* Sur mobile, l'assistant s'ouvre depuis la barre du haut : l'onglet flottant
-          cachait le bord droit du contenu. Gardé ici pour pouvoir le remettre. */}
-      {SHOW_MOBILE_FLOATING_TAB && !mobileOpen && !docked && (
+      {/* Étiquette sur le bord (option « Étiquette de l'assistant » du profil) :
+          par défaut l'assistant est dans la barre du haut. */}
+      {!mobileOpen && !dockedMobile && (
         <button
           ref={mobileLabelRef}
           onPointerDown={startLabelDrag}
@@ -1155,7 +1194,7 @@ function AssistantPanel({
   const showSearchHint = !onboarding.searchHintSeen && messages.length >= 3 && !searchOpen;
 
   return (
-    <div className="flex h-full min-w-[280px] flex-col" {...dropBind}>
+    <div data-ui-elements className="flex h-full min-w-[280px] flex-col" {...dropBind}>
       <header
         className={cn(
           "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3",

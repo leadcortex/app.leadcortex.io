@@ -2130,27 +2130,37 @@ body {
   background: transparent;
 }
 
-/* Essai « style Render » (page Prospects) : angles quasi droits sur tous les
-   éléments de la page, de ses menus et de ses feuilles, mais pas sur le cadre
-   de la page (<main>). Les ronds (avatars, pastilles) restent ronds.
-   Activé par useStraightShapes() dans routes/app/people/route.tsx. */
+/* « Style Render » (validé le 3 déc.) : angles quasi droits sur les éléments
+   (boutons, champs, cartes, badges…) de toute l'application. Les conteneurs
+   gardent leurs arrondis : cadre de page (<main>), modales, feuilles du bas et
+   menus déroulants. Les ronds (avatars, pastilles) restent ronds.
+   Activé par AppShell (html[data-ui-shape="droit"]). */
 html[data-ui-shape="droit"] {
   --ui-shape-radius: 3px;
 }
+html[data-ui-shape="droit"] .table-tactile thead tr:first-child th:is(:first-child, :last-child) {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
 html[data-ui-shape="droit"]
-  :is(main, [role="dialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper], [data-sonner-toaster])
-  :is(.rounded-xs, .rounded-sm, .rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, [class*="rounded-["], .table-tactile, .coverage-row, .coverage-row__icon, .chart-shell, .kpi-tactile, .section-atelier, .section-atelier__link, .list-item-atelier, .date-badge, .stat-tile, .block-tag, .counter-pill, :is(button, input, a, select).rounded-full:not([class*="size-"]):not([role="switch"])),
-html[data-ui-shape="droit"]
-  :is([role="dialog"], [role="menu"], [role="listbox"]):is(.rounded-xs, .rounded-sm, .rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, [class*="rounded-["]) {
+  :is(main, [role="dialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper], [data-sonner-toaster], [data-ui-elements])
+  :is(.rounded-xs, .rounded-sm, .rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, [class*="rounded-["], .table-tactile, .coverage-row, .coverage-row__icon, .chart-shell, .kpi-tactile, .section-atelier, .section-atelier__link, .list-item-atelier, .date-badge, .stat-tile, .block-tag, .counter-pill, :is(button, input, a, select, textarea).rounded-full:not([class*="size-"]):not([role="switch"])):not([role="dialog"], [role="menu"], [role="listbox"], [data-ui-keep-round]) {
   border-radius: var(--ui-shape-radius);
 }
-html[data-ui-shape="droit"] :is(main, [role="dialog"]) [class*="rounded-t-"],
-html[data-ui-shape="droit"] [role="dialog"][class*="rounded-t-"] {
+html[data-ui-shape="droit"] :is(main, [role="dialog"], [data-ui-elements]) :is([class*="rounded-t-"], [class*="rounded-tl-"], [class*="rounded-tr-"]):not([role="dialog"], [data-ui-keep-round]) {
   border-top-left-radius: var(--ui-shape-radius);
   border-top-right-radius: var(--ui-shape-radius);
 }
-html[data-ui-shape="droit"] :is(main, [role="dialog"]) [class*="rounded-b-"] {
+html[data-ui-shape="droit"] :is(main, [role="dialog"], [data-ui-elements]) :is([class*="rounded-b-"], [class*="rounded-bl-"], [class*="rounded-br-"]):not([role="dialog"], [data-ui-keep-round]) {
   border-bottom-left-radius: var(--ui-shape-radius);
+  border-bottom-right-radius: var(--ui-shape-radius);
+}
+html[data-ui-shape="droit"] :is(main, [role="dialog"], [data-ui-elements]) :is([class*="rounded-l-"], [class*="rounded-s-"]):not([data-ui-keep-round]) {
+  border-top-left-radius: var(--ui-shape-radius);
+  border-bottom-left-radius: var(--ui-shape-radius);
+}
+html[data-ui-shape="droit"] :is(main, [role="dialog"], [data-ui-elements]) :is([class*="rounded-r-"], [class*="rounded-e-"]):not([data-ui-keep-round]) {
+  border-top-right-radius: var(--ui-shape-radius);
   border-bottom-right-radius: var(--ui-shape-radius);
 }
 

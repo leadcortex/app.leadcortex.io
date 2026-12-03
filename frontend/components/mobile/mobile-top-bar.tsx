@@ -21,9 +21,11 @@ import { MobileProfileDrawer } from "./mobile-profile-drawer";
 import { NotificationCenter } from "@/components/layout/notification-center";
 import { BrandLogoMark } from "@/components/brand/brand-logo-mark";
 import { openAssistant } from "@/components/ai-assistant/assistant-bus";
+import { useAssistantDockedMobile } from "@/components/ai-assistant/assistant-dock";
 import { FEATURES } from "@/lib/core/feature-flags";
 
 export function MobileTopBar() {
+  const assistantDocked = useAssistantDockedMobile();
   const navigate = useNavigate();
   const user = useCurrentUser();
   const { openSettings } = useSettings();
@@ -187,7 +189,7 @@ export function MobileTopBar() {
           <MapFold className="size-5" strokeWidth={1.75} />
         </button>
 
-        {FEATURES.assistant && (
+        {FEATURES.assistant && assistantDocked && (
           <button
             type="button"
             onClick={() => openAssistant()}
