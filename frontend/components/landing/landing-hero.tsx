@@ -57,7 +57,7 @@ export function LandingHero() {
           <p>L'une trouve vos prospects, l'autre leur écrit. Rien ne part sans votre accord.</p>
           <p>Essai gratuit · Sans carte bancaire</p>
           <div className="lc-cta-row">
-            <Button asChild variant="lcLight">
+            <Button asChild variant="lcDark">
               <SiteLink to={routes.signup}>
                 Démarrer gratuitement
                 <ArrowRight />
