@@ -17,7 +17,7 @@ function sources(directory: string): string[] {
 describe("frontière client / serveur des entreprises", () => {
   test("le navigateur n'importe jamais le module serveur ou le mapper", () => {
     const offenders = sources(join(root, "frontend")).filter((file) =>
-      /companies\.(server|mapper)|db\/auth-schema|with-user\.server/.test(
+      /companies\.(server|mapper)|directory(-sources)?\.server|db\/auth-schema|with-user\.server/.test(
         readFileSync(file, "utf8"),
       ),
     );

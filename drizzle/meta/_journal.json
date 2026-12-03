@@ -71,6 +71,20 @@
       "when": 1795900409131,
       "tag": "0009_companies_droits_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796291089038,
+      "tag": "0010_add_company_directory",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796291093396,
+      "tag": "0011_company_directory_droits_rls",
+      "breakpoints": true
     }
   ]
 }
