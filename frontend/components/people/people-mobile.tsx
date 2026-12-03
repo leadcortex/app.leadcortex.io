@@ -34,16 +34,12 @@ export function MobileNotificationStack({
 
   return (
     <div className="px-3 pb-2 pt-2">
-      <div ref={rangeRootRef} {...rangeHandlers} className="mobile-stack-scroll relative max-h-[55vh] min-h-[400px] overflow-y-auto rounded-2xl border border-border/60 bg-surface/20 p-2 shadow-inner overscroll-y-auto scrollbar-hide">
+      <div ref={rangeRootRef} {...rangeHandlers} className="relative">
         <div className="space-y-2">
           {leads.map((lead, index) => (
             <div
               key={lead.id}
               data-range-index={index}
-              className={cn(
-                tablesInOwnContainer &&
-                  "rounded-2xl border border-border bg-surface/40 p-1.5 shadow-[0_2px_0_var(--border)]",
-              )}
             >
               <MobileNotificationCard
                 lead={lead}

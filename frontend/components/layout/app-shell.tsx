@@ -1,7 +1,7 @@
 // frontend/components/layout/app-shell.tsx
 
 import { Link, useRouterState } from "@tanstack/react-router";
-import { createContext, useContext, useMemo, type ReactNode, type DependencyList } from "react";
+import { createContext, useContext, useEffect, useMemo, type ReactNode, type DependencyList } from "react";
 import {
   LayoutDashboard,
   LayoutGrid,
@@ -121,6 +121,15 @@ function AppShellBody({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const isMobile = useIsMobile();
   useKeyboardViewportVars();
+  // « Style Render » : angles quasi droits sur les éléments de l'application
+  // (les conteneurs gardent leurs arrondis). Voir data-ui-shape dans styles.css.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.uiShape = "droit";
+    return () => {
+      delete root.dataset.uiShape;
+    };
+  }, []);
   const hydrated = useHydrated();
   const sidebarSide = useSidebarSide();
   const mobileNavSide = useMobileNavSide();

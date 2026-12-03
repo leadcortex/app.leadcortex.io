@@ -1716,7 +1716,9 @@ export function VectorEditor({
       aria-label="Outils vectoriels"
       className={cn(
         "pointer-events-auto flex items-center gap-0.5 rounded-2xl border border-border bg-background/95 p-1.5 shadow-2xl backdrop-blur",
-        "scroll-x-bar max-lg:max-w-[calc(100vw-1rem)] max-lg:overflow-x-auto lg:flex-col",
+        // Téléphone : les outils passent sur deux lignes au lieu de sortir de l'écran
+        // (annuler, rétablir et propriétés restent visibles).
+        "max-lg:max-w-[calc(100vw-1rem)] max-lg:flex-wrap max-lg:justify-center lg:flex-col",
       )}
     >
       {TOOLS.map((t) => (

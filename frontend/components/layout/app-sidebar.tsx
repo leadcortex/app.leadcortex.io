@@ -12,11 +12,11 @@ import {
   Settings,
   PanelLeftClose,
   PanelLeftOpen,
-  Globe,
-  CircleHelp,
   Crown,
-  Download,
   Info,
+  Sun,
+  Moon,
+  Monitor,
   LogOut,
   ChevronRight,
   ChevronsUpDown,
@@ -33,6 +33,7 @@ import { useSettings } from "@/components/settings/settings-context";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useAppStore } from "@/lib/state/store";
 import { betterAuthClient } from "@/lib/auth/better-auth-client";
+import { useTheme } from "@/lib/core/theme";
 
 const COLLAPSE_STORAGE_KEY = "leadcortex:app-sidebar-collapsed";
 
@@ -226,26 +227,10 @@ function UserMenu({
     onOpenSettings("general");
   };
 
-  const handleLanguage = () => {
-    close();
-    onOpenSettings("general");
-    toast.info("Langue : modifiable dans la section Général");
-  };
-
-  const handleHelp = () => {
-    close();
-    toast.info("Centre d'aide bientôt disponible.");
-  };
-
   const handleUpgrade = () => {
     close();
     onOpenSettings("billing");
     toast.success("Direction la facturation…");
-  };
-
-  const handleApps = () => {
-    close();
-    toast.info("Applications et extensions bientôt disponibles.");
   };
 
   const handleLearnMore = () => {
@@ -330,20 +315,14 @@ function UserMenu({
 
           <div className="p-1">
             <MenuButton icon={Settings} label="Paramètres" onClick={handleSettings} />
-            <MenuButton icon={Globe} label="Langue" onClick={handleLanguage} />
-            <MenuButton icon={CircleHelp} label="Obtenir de l'aide" onClick={handleHelp} />
+            <ThemeQuickSwitch />
           </div>
 
           <div className="mx-1 h-px bg-border/70" />
 
           <div className="p-1">
             <MenuButton icon={Crown} label="Mettre le forfait à niveau" onClick={handleUpgrade} />
-            <MenuButton
-              icon={Download}
-              label="Obtenir les applications et extensions"
-              onClick={handleApps}
-              truncate
-            />
+            {/* « Obtenir de l'aide » est regroupé ici (même contenu). */}
             <MenuButton
               icon={Info}
               label="En savoir plus"
@@ -431,5 +410,51 @@ function MenuButton({
         <ChevronRight className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
       )}
     </button>
+  );
+}
+
+const THEME_OPTIONS = [
+  { value: "light", label: "Clair", icon: Sun },
+  { value: "dark", label: "Sombre", icon: Moon },
+  { value: "system", label: "Système", icon: Monitor },
+] as const;
+
+/** Changement de thème rapide depuis le menu du compte. */
+function ThemeQuickSwitch() {
+  const { mode, setMode } = useTheme();
+  return (
+    <div className="flex h-9 items-center gap-3 px-2 text-sm">
+      {mode === "dark" ? (
+        <Moon className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+      ) : (
+        <Sun className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+      )}
+      <span className="flex-1 text-foreground">Thème</span>
+      <div role="radiogroup" aria-label="Thème" className="flex items-center gap-0.5 rounded-lg bg-secondary/60 p-0.5">
+        {THEME_OPTIONS.map((opt) => {
+          const active = mode === opt.value;
+          const Icon = opt.icon;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              aria-label={opt.label}
+              title={opt.label}
+              onClick={() => setMode(opt.value)}
+              className={cn(
+                "grid size-7 place-items-center rounded-md transition-colors",
+                active
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Icon className="size-3.5" strokeWidth={1.75} />
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
