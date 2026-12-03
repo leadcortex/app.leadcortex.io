@@ -2215,3 +2215,10 @@ html[data-kb-open] .kb-hide {
     }
   }
 }
+
+/* Taille choisie dans Paramètres › Notifications (1 = taille d'origine). */
+.toaster.toaster [data-sonner-toast][data-styled="true"] {
+  padding: calc(16px * var(--notif-scale, 1));
+  gap: calc(6px * var(--notif-scale, 1));
+  font-size: calc(13px * var(--notif-scale, 1));
+}

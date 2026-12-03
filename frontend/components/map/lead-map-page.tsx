@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/state/store";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { cn } from "@/lib/core/utils";
 import { guessDomainFromName } from "@/lib/companies/database";
 import {
   buildOwnPoints,
@@ -176,19 +177,33 @@ export function LeadMapPage() {
 
   const padding = useMemo(
     () =>
-      isMobile ? { left: 0, bottom: panelOpen ? 280 : 148 } : { left: PANEL_WIDTH + 24, bottom: 0 },
+      isMobile
+        ? { left: 0, top: 56, bottom: panelOpen ? 280 : 148 }
+        : { left: panelOpen ? PANEL_WIDTH + 24 : 0, top: 56, bottom: 0 },
     [isMobile, panelOpen],
   );
 
-  const select = useCallback(
-    (id: string | null) => {
-      setSelectedId(id);
-      if (!id) return;
-      setPanelOpen(true);
-      const point = allPoints.find((p) => p.id === id);
-      if (point) mapRef.current?.flyTo(point.lat, point.lon, 12);
-    },
-    [allPoints],
+  const select = useCallback((id: string | null) => {
+    setSelectedId(id);
+    if (id) setPanelOpen(true);
+  }, []);
+
+  // En effet, pour voler après que la carte a reçu la marge du panneau rouvert.
+  const pointsRef = useRef(allPoints);
+  pointsRef.current = allPoints;
+  useEffect(() => {
+    const point = pointsRef.current.find((p) => p.id === selectedId);
+    if (point) mapRef.current?.flyTo(point.lat, point.lon, 12);
+  }, [selectedId]);
+
+  const ownList = useMemo(
+    () =>
+      shownPoints
+        .filter((p) => p.company || p.lead)
+        .sort(
+          (a, b) => Number(!a.company) - Number(!b.company) || a.name.localeCompare(b.name, "fr"),
+        ),
+    [shownPoints],
   );
 
   const nearestOwn = useCallback(
@@ -486,7 +501,10 @@ export function LeadMapPage() {
         counts={counts}
         visible={visible}
         onToggle={(kind) => setVisible((v) => ({ ...v, [kind]: !v[kind] }))}
-        className="absolute left-1 right-1 top-1 z-10 md:left-[404px] md:right-2 md:top-2"
+        className={cn(
+          "absolute left-1 right-1 top-1 z-10 md:right-2 md:top-2",
+          panelOpen ? "md:left-[404px]" : "md:left-2",
+        )}
       />
       {!isMobile && <div className="absolute bottom-10 right-3 z-10">{tools}</div>}
       <MapPanel
@@ -506,6 +524,7 @@ export function LeadMapPage() {
         aiLog={aiLog}
         zones={zones}
         results={resultList}
+        own={ownList}
         onSelect={select}
         onClear={clearFound}
         selected={selected}

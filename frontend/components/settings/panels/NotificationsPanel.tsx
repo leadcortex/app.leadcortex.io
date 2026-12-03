@@ -1,6 +1,6 @@
 // frontend/components/settings/panels/NotificationsPanel.tsx
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { AlertCircle, Bell, Check, Minus, Plus } from "@/components/icons";
 import { cn } from "@/lib/core/utils";
@@ -257,8 +257,6 @@ export function NotificationsPanel() {
 
   const [size, setSize] = useState<number>(() => readNotificationSize());
 
-  const lastPreviewAt = useRef<number>(0);
-
   const handleDesktopPositionChange = (next: NotificationPosition) => {
     setPosition(next);
     writeNotificationPosition(next);
@@ -272,16 +270,12 @@ export function NotificationsPanel() {
   const handleSizeChange = (next: number) => {
     setSize(next);
     writeNotificationSize(next);
-
-    const now = Date.now();
-    if (now - lastPreviewAt.current > 220) {
-      lastPreviewAt.current = now;
-      toast("Aperçu de la taille", {
-        id: "notif-size-preview",
-        description: `Taille ${sizeLabel(next).toLowerCase()} · ${next} %`,
-        duration: 2600,
-      });
-    }
+    // Même identifiant : la notification affichée se met à jour au lieu de s'empiler.
+    toast("Aperçu de la taille", {
+      id: "notif-size-preview",
+      description: `Taille ${sizeLabel(next).toLowerCase()} · ${next} %`,
+      duration: 2600,
+    });
   };
 
   return (

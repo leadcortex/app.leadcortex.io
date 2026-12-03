@@ -51,13 +51,16 @@ type Props = {
   onSelect: (id: string | null) => void;
   onViewChange: (view: MapView) => void;
   /** Marge à laisser pour le panneau (px), pour centrer ce qui est sélectionné. */
-  padding: { left: number; bottom: number };
+  /** Zone couverte par les éléments posés sur la carte : le centre est calculé dans le reste. */
+  padding: { left: number; bottom: number; top: number };
   className?: string;
 };
 
 const STYLE_LIGHT = "https://tiles.openfreemap.org/styles/liberty";
 const STYLE_DARK = "https://tiles.openfreemap.org/styles/dark";
 const START = { center: [2.4, 46.6] as [number, number], zoom: 1.6 };
+/** Sur téléphone, le globe entier doit tenir en largeur. */
+const worldZoom = () => (window.matchMedia("(max-width: 767px)").matches ? 0.6 : START.zoom);
 
 const OWN_KINDS = ["prospect", "company"];
 
@@ -365,11 +368,9 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
     flyTo(lat, lon, zoom) {
       const map = mapRef.current;
       if (!map) return;
-      const { left, bottom } = latest.current.padding;
       const target = {
         center: [lon, lat] as [number, number],
         zoom: Math.max(map.getZoom(), zoom ?? 12),
-        padding: { left, bottom, top: 0, right: 0 },
       };
       if (reducedMotion()) map.jumpTo(target);
       else map.flyTo({ ...target, speed: 1.4, curve: 1.5 });
@@ -389,14 +390,14 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
         s = Math.min(s, p.lat);
         n = Math.max(n, p.lat);
       }
-      const { left, bottom } = latest.current.padding;
       map.fitBounds(
         [
           [w, s],
           [e, n],
         ],
         {
-          padding: { left: left + 48, bottom: bottom + 48, top: 64, right: 64 },
+          // S'ajoute à la marge des panneaux, déjà posée sur la carte.
+          padding: 48,
           maxZoom,
           duration: reducedMotion() ? 0 : 1800,
         },
@@ -407,13 +408,11 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
       map?.easeTo({ zoom: map.getZoom() + delta, duration: reducedMotion() ? 0 : 300 });
     },
     showWorld() {
-      const { left, bottom } = latest.current.padding;
       mapRef.current?.easeTo({
         center: START.center,
-        zoom: START.zoom,
+        zoom: worldZoom(),
         bearing: 0,
         pitch: 0,
-        padding: { left, bottom, top: 0, right: 0 },
         duration: reducedMotion() ? 0 : 1200,
       });
     },
@@ -437,7 +436,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
           container: containerRef.current,
           style: isDark() ? STYLE_DARK : STYLE_LIGHT,
           center: START.center,
-          zoom: START.zoom,
+          zoom: worldZoom(),
           attributionControl: false,
           maxPitch: 60,
         });
@@ -518,6 +517,12 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
       mapRef.current = null;
     };
   }, []);
+
+  // Sans animation : le centre saute d'un coup dans la zone libre.
+  const { left, bottom, top } = padding;
+  useEffect(() => {
+    if (ready) mapRef.current?.jumpTo({ padding: { left, bottom, top, right: 0 } });
+  }, [left, bottom, top, ready]);
 
   // Données.
   useEffect(() => {
