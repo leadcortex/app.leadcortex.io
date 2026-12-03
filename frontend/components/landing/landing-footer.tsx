@@ -16,6 +16,8 @@ const footerCols: { title: string; links: [string, string][] }[] = [
       ["Documentation", routes.docs],
       ["Sécurité", routes.security],
       ["Support", routes.support],
+      // L'en-tête n'a plus que « Essayer gratuitement » : la connexion reste ici.
+      ["Connexion", routes.login],
     ],
   },
   {
@@ -32,7 +34,7 @@ const footerCols: { title: string; links: [string, string][] }[] = [
 export function LandingFooter() {
   return (
     <footer>
-      <div className="relative overflow-hidden bg-ink text-ink-foreground">
+      <div className="relative overflow-hidden bg-foreground text-background">
         <img
           src={footerImage}
           alt=""
@@ -45,7 +47,7 @@ export function LandingFooter() {
             <br />
             <em>recherche aujourd'hui.</em>
           </h2>
-          <p className="mx-auto mt-4 max-w-[46ch] text-base text-ink-foreground/80">
+          <p className="mx-auto mt-4 max-w-[46ch] text-base text-background/80">
             Essai gratuit. Sans carte bancaire.
           </p>
           <div className="lc-cta-row mt-8 justify-center">

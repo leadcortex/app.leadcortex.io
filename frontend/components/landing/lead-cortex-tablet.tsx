@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { motion, useScroll, useTransform, useSpring, MotionValue } from "framer-motion";
 import { ArrowRight } from "./landing-icons";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const CAPABILITIES = [
   {
@@ -139,21 +140,32 @@ export function LeadCortexTablet() {
     restDelta: 0.001,
   });
 
-  const monitorRotateX = useTransform(smoothProgress, [0, 0.1], [12, 0]);
-  const monitorRotateY = useTransform(smoothProgress, [0, 0.1], [-8, 0]);
+  // Sur téléphone l'écran est petit : il reste à taille réelle le temps de voir
+  // les 4 images, puis il zoome. Sur ordinateur le zoom démarre tout de suite.
+  const isMobile = useIsMobile();
+  const zoomStart = isMobile ? 0.1 : 0;
+  const zoomT = (v: number) => Math.min(Math.max((v - zoomStart) / (0.2 - zoomStart), 0), 1);
+
+  const tiltEnd = isMobile ? 0.04 : 0.1;
+  const monitorRotateX = useTransform(smoothProgress, [0, tiltEnd], [12, 0]);
+  const monitorRotateY = useTransform(smoothProgress, [0, tiltEnd], [-8, 0]);
   // Pas de translation en Z : au-delà de la perspective, l'écran passe derrière la
   // caméra et disparaît d'un coup. On grossit seulement, en recentrant la dalle.
-  const monitorScale = useTransform(smoothProgress, [0, 0.2], [1, 5]);
+  const monitorScale = useTransform(smoothProgress, (v) => 1 + 4 * zoomT(v));
   const monitorX = useTransform(
     smoothProgress,
-    (v) => `calc(${MONITOR_SIZE} * ${0.03 * Math.min(v / 0.2, 1)})`,
+    (v) => `calc(${MONITOR_SIZE} * ${0.03 * zoomT(v)})`,
   );
   const monitorY = useTransform(
     smoothProgress,
-    (v) => `calc(${MONITOR_SIZE} * ${0.09 * Math.min(v / 0.2, 1)})`,
+    (v) => `calc(${MONITOR_SIZE} * ${0.09 * zoomT(v)})`,
   );
   const monitorOpacity = useTransform(smoothProgress, [0.2, 0.22], [1, 0]);
-  const screenContentOpacity = useTransform(smoothProgress, [0.02, 0.1, 0.16], [0, 1, 0]);
+  const screenContentOpacity = useTransform(
+    smoothProgress,
+    isMobile ? [0, 0.03, 0.13, 0.17] : [0.02, 0.1, 0.16],
+    isMobile ? [0, 1, 1, 0] : [0, 1, 0],
+  );
   const screenContentScale = useTransform(smoothProgress, [0.02, 0.16], [0.92, 1]);
 
   const sideTextX = useTransform(smoothProgress, [0, 0.15], [0, 200]);
@@ -193,13 +205,14 @@ export function LeadCortexTablet() {
               alt="Écran d'ordinateur LeadCortex"
               className="w-full h-full object-contain drop-shadow-2xl"
             />
+            {/* grid-cols-[1fr_1fr] et pas grid-cols-2 : styles.css passe grid-cols-2 sur une colonne sous 480 px. */}
             <motion.div
               aria-hidden="true"
               style={{
                 opacity: screenContentOpacity,
                 scale: screenContentScale,
               }}
-              className="absolute left-[3%] top-[14%] grid h-[54%] w-[94%] grid-cols-2 grid-rows-2 gap-[2%] rounded-[2%] bg-[#0b0b12]/95 p-[3%]"
+              className="absolute left-[3%] top-[14%] grid h-[54%] w-[94%] grid-cols-[1fr_1fr] grid-rows-2 gap-[2%] rounded-[2%] bg-[#0b0b12]/95 p-[3%]"
             >
               {CAPABILITIES.map((item) => (
                 <img

@@ -143,14 +143,10 @@ body:has(.lc-page) {
   border-radius: 12px;
   box-shadow: var(--shadow-nav);
 }
-.lc-desktop-links,
 .lc-nav-actions {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-.lc-nav-group {
-  position: relative;
 }
 .lc-nav-button {
   background: transparent;
@@ -162,14 +158,6 @@ body:has(.lc-page) {
 }
 .lc-nav-button:hover {
   background: var(--surface);
-}
-.lc-nav-link,
-.lc-login {
-  font-size: 13px;
-  padding: 8px;
-}
-.lc-login {
-  color: var(--muted-foreground);
 }
 .lc-button {
   min-height: 42px;
@@ -187,12 +175,13 @@ body:has(.lc-page) {
   white-space: normal;
   line-height: 1.4;
 }
+/* --ink et --brand ne sont définis nulle part : le bouton sombre était transparent. */
 .lc-button-dark {
-  background: var(--ink);
-  color: var(--ink-foreground);
+  background: var(--foreground);
+  color: var(--background);
 }
 .lc-button-dark:hover {
-  background: var(--brand);
+  background: var(--primary);
 }
 .lc-button-light {
   background: var(--background);
@@ -204,63 +193,14 @@ body:has(.lc-page) {
 }
 .lc-button-outline {
   background: transparent;
-  border: 1px solid var(--hero-tab-border);
-  color: var(--ink-foreground);
+  /* Suit la couleur du texte autour : sombre sur le haut de page, claire dans le pied. */
+  border: 1px solid color-mix(in oklab, currentColor 25%, transparent);
+  color: inherit;
 }
 .lc-button-outline:hover {
-  background: var(--hero-tab-idle);
-}
-.lc-menu-toggle {
-  display: none;
-}
-.lc-dropdown {
-  position: absolute;
-  top: calc(100% + 20px);
-  left: 0;
-  min-width: 250px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--background);
-  box-shadow: var(--shadow-nav);
-  animation: lc-enter 0.2s ease;
-}
-.lc-dropdown a,
-.lc-mobile-menu a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px;
-  font-size: 14px;
-  gap: 12px;
-  border-radius: 5px;
-}
-.lc-dropdown a:hover,
-.lc-mobile-menu a:hover {
-  background: var(--surface);
-}
-.lc-mobile-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  right: 0;
-  padding: 16px;
-  background: var(--background);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: var(--shadow-panel);
-  max-height: calc(100dvh - 110px);
-  overflow-y: auto;
-}
-.lc-mobile-menu span {
-  display: block;
-  font-size: 12px;
-  padding: 14px 12px 0;
-  color: var(--muted-foreground);
+  background: color-mix(in oklab, currentColor 8%, transparent);
 }
 .lc-hero {
-  background: var(--hero-scene);
-  color: var(--ink-foreground);
   padding-top: 100px;
   padding-bottom: 64px;
 }
@@ -664,12 +604,6 @@ body:has(.lc-page) {
 }
 
 @media (max-width: 1199px) {
-  .lc-desktop-links {
-    gap: 0;
-  }
-  .lc-login {
-    display: none;
-  }
   .lc-nav {
     gap: 10px;
   }
@@ -678,12 +612,6 @@ body:has(.lc-page) {
   }
 }
 @media (max-width: 1023px) {
-  .lc-desktop-links {
-    display: none;
-  }
-  .lc-menu-toggle {
-    display: inline-flex;
-  }
   .lc-hero-copy h1 {
     font-size: 58px;
   }
@@ -724,9 +652,6 @@ body:has(.lc-page) {
   }
   .lc-nav {
     padding: 10px 12px;
-  }
-  .lc-nav-demo {
-    display: none;
   }
   .lc-hero {
     padding-top: 80px;
@@ -802,9 +727,6 @@ body:has(.lc-page) {
   }
 }
 @media (max-width: 420px) {
-  .lc-nav-try {
-    display: none;
-  }
   .lc-hero-copy h1 {
     font-size: 42px;
   }
@@ -813,7 +735,7 @@ body:has(.lc-page) {
     height: 43vh;
   }
   .lc-hero-copy .lc-button {
-    flex: 1 1 140px;
+    flex: 1 1 100%;
   }
   .lc-feature-inner {
     padding: 20px;
