@@ -475,8 +475,9 @@ export function AssistantSidebar() {
           onTouchStart={onPanelTouchStart}
           onTouchEnd={onPanelTouchEnd}
           className={cn(
-            // Feuille du bas pleine largeur (avant : panneau sur le côté).
-            "kb-sheet absolute inset-x-0 bottom-0 h-[92dvh] max-h-[92dvh] overflow-hidden rounded-t-3xl border-x border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] shadow-float transition-transform duration-300 ease-out",
+            // Plein écran sur téléphone : le panneau suit la zone visible (au-dessus
+            // du clavier quand il est ouvert, voir .kb-overlay) pour garder de la place.
+            "absolute inset-0 overflow-hidden bg-surface pt-[env(safe-area-inset-top)] transition-transform duration-300 ease-out",
             mobileOpen ? "translate-y-0" : "translate-y-full",
           )}
         >
@@ -622,14 +623,30 @@ function AssistantPanel({
     persistDensity(density);
   }, [density]);
 
-  useLayoutEffect(() => {
+  const fitTextarea = useCallback(() => {
     const el = textareaRef.current;
     if (!el) return;
+    // Sur téléphone, clavier ouvert, le CSS réduit la hauteur max (.kb-textarea).
+    const cssMax = parseFloat(getComputedStyle(el).maxHeight);
+    const max = Number.isFinite(cssMax) ? Math.min(TEXTAREA_MAX_PX, cssMax) : TEXTAREA_MAX_PX;
     el.style.height = "auto";
-    const next = clamp(el.scrollHeight, TEXTAREA_MIN_PX, TEXTAREA_MAX_PX);
+    const next = clamp(el.scrollHeight, TEXTAREA_MIN_PX, Math.max(TEXTAREA_MIN_PX, max));
     el.style.height = `${next}px`;
-    el.style.overflowY = el.scrollHeight > TEXTAREA_MAX_PX ? "auto" : "hidden";
-  }, [input]);
+    el.style.overflowY = el.scrollHeight > next ? "auto" : "hidden";
+  }, []);
+
+  useLayoutEffect(() => {
+    fitTextarea();
+  }, [input, fitTextarea]);
+
+  useEffect(() => {
+    if (!mobile) return;
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onResize = () => requestAnimationFrame(fitTextarea);
+    vv.addEventListener("resize", onResize);
+    return () => vv.removeEventListener("resize", onResize);
+  }, [mobile, fitTextarea]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1139,7 +1156,12 @@ function AssistantPanel({
 
   return (
     <div className="flex h-full min-w-[280px] flex-col" {...dropBind}>
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3 py-3">
+      <header
+        className={cn(
+          "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3",
+          mobile ? "py-2 kb-compact" : "py-3",
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
@@ -1152,7 +1174,7 @@ function AssistantPanel({
           </button>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold leading-tight">Assistant</p>
-            <p className="truncate text-xs text-muted-foreground">Page : {ctx}</p>
+            <p className="kb-collapse truncate text-xs text-muted-foreground">Page : {ctx}</p>
           </div>
         </div>
 
@@ -1187,7 +1209,7 @@ function AssistantPanel({
         </div>
       </header>
 
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+      <div className="kb-collapse flex items-center gap-2 border-b border-border px-3 py-2">
         <div className="min-w-0 flex-1">
           <ModelSelector selectedConfig={selectedConfig} onConfigChange={updateSelection} />
         </div>
@@ -1409,15 +1431,12 @@ function AssistantPanel({
       </div>
 
       <div
-        className="border-t border-border p-3"
-        style={
-          mobile
-            ? {
-                paddingBottom:
-                  "calc(3 * 0.25rem + var(--pen-nav-h, 64px) + env(safe-area-inset-bottom))",
-              }
-            : undefined
-        }
+        className={cn(
+          "border-t border-border",
+          // Sur téléphone, le panneau couvre la barre du bas : on ne garde que la
+          // marge de sécurité de l'écran (barre d'accueil iPhone / gestes Android).
+          mobile ? "kb-safe-bottom px-2.5 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]" : "p-3",
+        )}
       >
         <div className="rounded-xl border border-border bg-background transition-colors focus-within:border-primary/50">
           {editingId && (
@@ -1476,7 +1495,7 @@ function AssistantPanel({
               }
             }}
             placeholder={editingId ? "Modifiez votre demande…" : "Écrivez votre demande…"}
-            className="block w-full resize-none overflow-y-auto bg-transparent px-3 pt-3 text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
+            className="kb-textarea block w-full resize-none overflow-y-auto bg-transparent px-3 pt-3 text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
             style={{ minHeight: TEXTAREA_MIN_PX, maxHeight: TEXTAREA_MAX_PX }}
           />
           <div className="flex items-center gap-1 px-2 pb-2">
@@ -1532,7 +1551,7 @@ function AssistantPanel({
             </div>
           </div>
         </div>
-        <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2 px-0.5">
+        <div className="kb-collapse mt-1.5 flex min-w-0 items-center justify-between gap-2 px-0.5">
           <button
             type="button"
             onClick={addContext}
