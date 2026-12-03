@@ -14,6 +14,8 @@ import {
   X,
 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { openAssistant } from "@/components/ai-assistant/assistant-bus";
+import { FEATURES } from "@/lib/core/feature-flags";
 import { cn } from "@/lib/core/utils";
 import {
   googleMapsUrl,
@@ -306,6 +308,19 @@ const STAGE_LABELS: Record<string, string> = {
   lost: "Perdu",
 };
 
+function assistantPrompt(point: MapPoint): string {
+  const place = point.place;
+  if (place) {
+    return `Analyse l'entreprise ${place.name} (SIREN ${place.siren}, ${place.industry}, ${place.city}). Est-ce un bon prospect pour moi, qui contacter et avec quel message ?`;
+  }
+  if (point.lead) {
+    const l = point.lead;
+    return `Prépare mon approche pour ${l.name}${l.title ? `, ${l.title}` : ""}${l.company ? ` chez ${l.company}` : ""} (${l.location}). Quel angle et quel premier message ?`;
+  }
+  const c = point.company;
+  return `Analyse l'entreprise ${c?.name ?? point.name} (${c?.industry ?? ""}, ${point.location ?? ""}). Qui contacter et avec quel message ?`;
+}
+
 function Detail({ point, ...props }: Props & { point: MapPoint }) {
   const { linkedLeads, nearestOwn, onBack, onAdd, onSimilar, onSelect, suggesting } = props;
   const place = point.place;
@@ -412,6 +427,16 @@ function Detail({ point, ...props }: Props & { point: MapPoint }) {
           {suggesting ? <Loader2 className="animate-spin" /> : <Dot kind="suggestion" />}
           Entreprises du même secteur autour
         </Button>
+        {FEATURES.assistant && (
+          <Button
+            variant="outline"
+            onClick={() => openAssistant({ prompt: assistantPrompt(point) })}
+            className="h-10 rounded-xl"
+          >
+            <Sparkles />
+            Analyser avec l'assistant
+          </Button>
+        )}
         <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1 text-[13px]">
           <a
             href={googleMapsUrl(
