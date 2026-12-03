@@ -82,6 +82,7 @@ export function MobileSheet({
       />
 
       <div
+        data-ui-keep-round
         className={cn(
           "relative z-10 flex w-full flex-col overflow-hidden",
           "rounded-t-3xl border-x border-t border-border bg-background",

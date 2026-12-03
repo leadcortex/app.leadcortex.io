@@ -57,7 +57,7 @@ describe("modifications", () => {
   };
 
   it("removeKey retire avec 5 sections mais pas sous 4", () => {
-    expect(removeKey(DEFAULT_NAV_LAYOUT, "carte").keys).toEqual(four.keys);
+    expect(removeKey(DEFAULT_NAV_LAYOUT, "emails").keys).toEqual(four.keys);
     expect(removeKey(four, "people")).toBe(four);
   });
 
@@ -72,8 +72,8 @@ describe("modifications", () => {
     expect(moveKey(DEFAULT_NAV_LAYOUT, 0, 4).keys).toEqual([
       "companies",
       "home",
-      "carte",
       "sequences",
+      "emails",
       "people",
     ]);
   });
@@ -86,18 +86,10 @@ const allTargets = (s: Targets) => [
 ];
 
 describe("buildBar", () => {
-  it("par défaut : 5 pages dont la Carte Lead, sans bulle, Emails dans « Autre »", () => {
+  it("par défaut : les 5 pages du MVP, sans bulle ni « Autre »", () => {
     const { bubble, main } = buildBar(DEFAULT_NAV_LAYOUT);
     expect(bubble).toBeNull();
-    expect(main.map((s) => s.key)).toEqual([
-      "people",
-      "companies",
-      "home",
-      "carte",
-      "sequences",
-      "other",
-    ]);
-    expect(allTargets(main[5]!)).toEqual(["/app/emails"]);
+    expect(main.map((s) => s.key)).toEqual(["people", "companies", "home", "sequences", "emails"]);
   });
 
   it("pages retirées dans « Autre », sans module en pause", () => {
@@ -108,7 +100,7 @@ describe("buildBar", () => {
     expect(bubble).toBeNull();
     const other = main[main.length - 1]!;
     expect(other.key).toBe("other");
-    expect(allTargets(other)).toEqual(["/app/carte", "/app"]);
+    expect(allTargets(other)).toEqual(["/app"]);
     expect(isSectionActive(other, "/app")).toBe(true);
     expect(isSectionActive(other, "/app/people")).toBe(false);
     const home = buildBar(DEFAULT_NAV_LAYOUT).main.find((x) => x.key === "home")!;
