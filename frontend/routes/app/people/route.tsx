@@ -569,6 +569,14 @@ function PeopleListContent() {
                 title="Filtrer par étape"
               />
               {followUpToggle}
+              {hasItems && (
+                <Link
+                  to="/app/people/signals"
+                  className="inline-flex h-10 shrink-0 items-center rounded-full border border-border bg-background px-3 text-[13px] font-medium transition-colors active:bg-surface"
+                >
+                  Pourquoi maintenant
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => setFiltersOpen(true)}
@@ -910,6 +918,14 @@ function PeopleListContent() {
                   <Redo2 className="size-3.5" />
                 </button>
               </div>
+              {hasItems && (
+                <Link
+                  to="/app/people/signals"
+                  className="inline-flex items-center gap-1 px-2 md:px-3 py-1 text-[11px] md:text-xs border border-border rounded-md hover:bg-surface transition-colors"
+                >
+                  <BellRing className="size-3 md:size-3.5" /> Pourquoi maintenant
+                </Link>
+              )}
               <button
                 onClick={() => setImportOpen(true)}
                 className="inline-flex items-center gap-1 px-2 md:px-3 py-1 text-[11px] md:text-xs border border-border rounded-md hover:bg-surface transition-colors"

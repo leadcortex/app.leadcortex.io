@@ -16,6 +16,12 @@ import { AUTH_MIN_RESPONSE_MS, getBetterAuth, handleBetterAuthRequest } from "./
 
 vi.setConfig({ testTimeout: 40_000 });
 
+// Comportement en ligne : limites de tentatives actives même si APP_URL est en localhost.
+vi.mock("./local-app.server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./local-app.server")>()),
+  isLocalApp: () => false,
+}));
+
 const mailpit = "http://127.0.0.1:8025/api/v1";
 const run = randomUUID().slice(0, 8);
 const domain = "test.localhost";

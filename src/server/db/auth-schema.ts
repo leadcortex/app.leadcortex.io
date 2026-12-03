@@ -251,6 +251,28 @@ export const companies = pgTable(
   (table) => [index("companies_user_created_idx").on(table.userId, table.createdAt)],
 );
 
+// « Pourquoi maintenant » : SIREN confirmé par l'utilisateur pour un nom
+// d'entreprise de ses prospects (clé = lower(btrim(nom))). siren null :
+// l'utilisateur a indiqué qu'aucune entreprise proposée ne correspond.
+export const companySirens = pgTable(
+  "company_sirens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    companyKey: text("company_key").notNull(),
+    siren: varchar("siren", { length: 9 }),
+    createdAt: createdAt(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [
+    uniqueIndex("company_sirens_user_key_uidx").on(table.userId, table.companyKey),
+    check("company_sirens_siren_check", sql`${table.siren} ~ '^[0-9]{9}$'`),
+    check("company_sirens_key_check", sql`length(${table.companyKey}) between 1 and 200`),
+  ],
+);
+
 export const userProfiles = pgTable("user_profiles", {
   userId: uuid("user_id")
     .primaryKey()

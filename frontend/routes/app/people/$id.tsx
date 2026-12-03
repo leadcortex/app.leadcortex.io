@@ -38,6 +38,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { DetailViewSkeleton } from "@/components/skeletons";
+import { WhyNowBadge } from "@/components/people/why-now-badge";
 import { ActionMenu } from "@/components/common/action-menu";
 import { CompanyLogo } from "@/components/company-logo";
 import { LetterAvatar } from "@/components/ui/letter-avatar";
@@ -742,6 +743,7 @@ function PeopleDetailPage() {
                   {stageLabels[lead.stage ?? "new"] ?? lead.stage ?? "Nouveau"}
                 </Badge>
               </span>
+              {lead.company && <WhyNowBadge companyName={lead.company} />}
               {lead.signal && (
                 <button
                   onClick={() => {

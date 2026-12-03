@@ -55,6 +55,7 @@ import { Route as AppCompaniesNewRouteImport } from './../frontend/routes/app/co
 import { Route as AppEmailsIndexRouteImport } from './../frontend/routes/app/emails/index'
 import { Route as AppPeopleIdRouteImport } from './../frontend/routes/app/people/$id'
 import { Route as AppPeopleNewRouteImport } from './../frontend/routes/app/people/new'
+import { Route as AppPeopleSignalsRouteImport } from './../frontend/routes/app/people/signals'
 import { Route as AppSequencesIndexRouteImport } from './../frontend/routes/app/sequences/index'
 import { Route as AppSequencesIdRouteImport } from './../frontend/routes/app/sequences/$id'
 import { Route as AppSequencesNewRouteImport } from './../frontend/routes/app/sequences/new'
@@ -283,6 +284,11 @@ const AppPeopleNewRoute = AppPeopleNewRouteImport.update({
   path: '/new',
   getParentRoute: () => AppPeopleRouteRoute,
 } as any)
+const AppPeopleSignalsRoute = AppPeopleSignalsRouteImport.update({
+  id: '/signals',
+  path: '/signals',
+  getParentRoute: () => AppPeopleRouteRoute,
+} as any)
 const AppSequencesIndexRoute = AppSequencesIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -363,6 +369,7 @@ export interface FileRoutesByFullPath {
   '/app/companies/new': typeof AppCompaniesNewRoute
   '/app/people/$id': typeof AppPeopleIdRoute
   '/app/people/new': typeof AppPeopleNewRoute
+  '/app/people/signals': typeof AppPeopleSignalsRoute
   '/app/sequences/$id': typeof AppSequencesIdRoute
   '/app/sequences/new': typeof AppSequencesNewRoute
   '/app/settings/billing': typeof AppSettingsBillingRoute
@@ -414,6 +421,7 @@ export interface FileRoutesByTo {
   '/app/companies/new': typeof AppCompaniesNewRoute
   '/app/people/$id': typeof AppPeopleIdRoute
   '/app/people/new': typeof AppPeopleNewRoute
+  '/app/people/signals': typeof AppPeopleSignalsRoute
   '/app/sequences/$id': typeof AppSequencesIdRoute
   '/app/sequences/new': typeof AppSequencesNewRoute
   '/app/settings/billing': typeof AppSettingsBillingRoute
@@ -468,6 +476,7 @@ export interface FileRoutesById {
   '/app/companies/new': typeof AppCompaniesNewRoute
   '/app/people/$id': typeof AppPeopleIdRoute
   '/app/people/new': typeof AppPeopleNewRoute
+  '/app/people/signals': typeof AppPeopleSignalsRoute
   '/app/sequences/$id': typeof AppSequencesIdRoute
   '/app/sequences/new': typeof AppSequencesNewRoute
   '/app/settings/billing': typeof AppSettingsBillingRoute
@@ -523,6 +532,7 @@ export interface FileRouteTypes {
     | '/app/companies/new'
     | '/app/people/$id'
     | '/app/people/new'
+    | '/app/people/signals'
     | '/app/sequences/$id'
     | '/app/sequences/new'
     | '/app/settings/billing'
@@ -574,6 +584,7 @@ export interface FileRouteTypes {
     | '/app/companies/new'
     | '/app/people/$id'
     | '/app/people/new'
+    | '/app/people/signals'
     | '/app/sequences/$id'
     | '/app/sequences/new'
     | '/app/settings/billing'
@@ -627,6 +638,7 @@ export interface FileRouteTypes {
     | '/app/companies/new'
     | '/app/people/$id'
     | '/app/people/new'
+    | '/app/people/signals'
     | '/app/sequences/$id'
     | '/app/sequences/new'
     | '/app/settings/billing'
@@ -978,6 +990,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPeopleNewRouteImport
       parentRoute: typeof AppPeopleRouteRoute
     }
+    '/app/people/signals': {
+      id: '/app/people/signals'
+      path: '/signals'
+      fullPath: '/app/people/signals'
+      preLoaderRoute: typeof AppPeopleSignalsRouteImport
+      parentRoute: typeof AppPeopleRouteRoute
+    }
     '/app/sequences/': {
       id: '/app/sequences/'
       path: '/'
@@ -1046,11 +1065,13 @@ const AppCompaniesRouteRouteWithChildren =
 interface AppPeopleRouteRouteChildren {
   AppPeopleIdRoute: typeof AppPeopleIdRoute
   AppPeopleNewRoute: typeof AppPeopleNewRoute
+  AppPeopleSignalsRoute: typeof AppPeopleSignalsRoute
 }
 
 const AppPeopleRouteRouteChildren: AppPeopleRouteRouteChildren = {
   AppPeopleIdRoute: AppPeopleIdRoute,
   AppPeopleNewRoute: AppPeopleNewRoute,
+  AppPeopleSignalsRoute: AppPeopleSignalsRoute,
 }
 
 const AppPeopleRouteRouteWithChildren = AppPeopleRouteRoute._addFileChildren(

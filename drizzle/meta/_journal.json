@@ -85,6 +85,20 @@
       "when": 1796312588359,
       "tag": "0011_prospect_activities_droits_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796314518852,
+      "tag": "0012_company_sirens",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796314525402,
+      "tag": "0013_company_sirens_droits_rls",
+      "breakpoints": true
     }
   ]
 }
