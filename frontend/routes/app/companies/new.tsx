@@ -14,7 +14,12 @@ import { ImageUploader } from "@/components/ui/image-uploader";
 import { openAssistant } from "@/components/ai-assistant/assistant-bus";
 import { KeyboardShortcutsDialog } from "@/components/common/keyboard-shortcuts-dialog";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
-import { searchCompanies, type CompanyResult, guessDomainFromName } from "@/lib/companies/database";
+import {
+  guessDomainFromName,
+  recordCompanyUse,
+  searchCompanies,
+  type CompanyResult,
+} from "@/lib/companies/database";
 import { INDUSTRY_OPTIONS, SIZE_OPTIONS, INTENT_OPTIONS } from "@/lib/companies/helpers";
 import {
   FORM_INPUT_CLASS as inputCls,
@@ -168,6 +173,8 @@ function NewCompanyPage() {
   const [companyLoading, setCompanyLoading] = useState(false);
   const [companyDropdownStyle, setCompanyDropdownStyle] = useState<CSSProperties | null>(null);
   const companyInputRef = useRef<HTMLInputElement>(null);
+  // Fiche de l'annuaire choisie, et le site pré-rempli à ce moment-là.
+  const pickedRef = useRef<{ company: CompanyResult; autoDomain: string } | null>(null);
 
   const update = <K extends keyof FormData>(key: K, value: FormData[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -279,6 +286,7 @@ function NewCompanyPage() {
 
   const selectApiCompany = (c: CompanyResult) => {
     const domain = c.domain || guessDomainFromName(c.name) || "";
+    pickedRef.current = { company: c, autoDomain: c.domain ? "" : domain };
     setForm((prev) => ({
       ...prev,
       name: c.name,
@@ -347,6 +355,12 @@ function NewCompanyPage() {
       });
 
       addActivity("Entreprise créée", finalName);
+      const picked = pickedRef.current;
+      if (picked && picked.company.name === finalName) {
+        // Un site saisi par le client (pas notre devinette) enrichit l'annuaire partagé.
+        const typed = form.domain.trim();
+        recordCompanyUse(picked.company, typed && typed !== picked.autoDomain ? typed : undefined);
+      }
       const n = matchingLeadsForName.length;
       toast.success(`Entreprise ${finalName} créée`, {
         description: n

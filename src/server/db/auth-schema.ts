@@ -150,7 +150,10 @@ export const prospects = pgTable(
     score: real("score"),
     stage: text("stage"),
     saved: boolean("saved").notNull().default(false),
-    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    tags: text("tags")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     notes: text("notes"),
     signal: text("signal"),
     phone: text("phone"),
@@ -196,7 +199,10 @@ export const companies = pgTable(
     websiteUrl: text("website_url"),
     description: text("description"),
     notes: text("notes"),
-    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    tags: text("tags")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     createdAt: createdAt(),
     updatedAt: createdAt("updated_at"),
   },
@@ -232,4 +238,44 @@ export const userApiKeys = pgTable(
     updatedAt: createdAt("updated_at"),
   },
   (table) => [primaryKey({ columns: [table.userId, table.provider] })],
+);
+
+/**
+ * Annuaire partagé d'entreprises (France + USA), rempli à la demande : chaque
+ * recherche d'un client interroge les registres publics gratuits et enregistre
+ * les fiches trouvées. Uniquement des informations au niveau de l'entreprise
+ * (jamais de contact importé par un client). `hidden` = opposition / retrait.
+ */
+export const companyDirectory = pgTable(
+  "company_directory",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    source: varchar("source", { length: 16 }).notNull(),
+    sourceId: varchar("source_id", { length: 64 }).notNull(),
+    country: varchar("country", { length: 2 }).notNull(),
+    name: text("name").notNull(),
+    searchName: text("search_name").notNull(),
+    domain: text("domain"),
+    domainOrigin: varchar("domain_origin", { length: 16 }),
+    industry: text("industry").notNull().default(""),
+    industryCode: varchar("industry_code", { length: 16 }).notNull().default(""),
+    city: text("city").notNull().default(""),
+    postalCode: varchar("postal_code", { length: 16 }).notNull().default(""),
+    region: varchar("region", { length: 64 }).notNull().default(""),
+    employees: integer("employees").notNull().default(0),
+    size: varchar("size", { length: 32 }).notNull().default(""),
+    category: varchar("category", { length: 64 }).notNull().default(""),
+    active: boolean("active").notNull().default(true),
+    foundedOn: varchar("founded_on", { length: 10 }),
+    sourceUrl: text("source_url").notNull(),
+    hidden: boolean("hidden").notNull().default(false),
+    useCount: integer("use_count").notNull().default(0),
+    fetchedAt: createdAt("fetched_at"),
+    createdAt: createdAt(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [
+    uniqueIndex("company_directory_source_uq").on(table.source, table.sourceId),
+    index("company_directory_country_name_idx").on(table.country, table.searchName),
+  ],
 );

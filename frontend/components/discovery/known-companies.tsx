@@ -22,7 +22,13 @@ import { useAppStore } from "@/lib/state/store";
 import { cn } from "@/lib/core/utils";
 import { ResizableSplit } from "@/components/common/resizable-split";
 import { CompanyAvatar } from "@/components/company-logo";
-import { searchCompanies, type CompanyResult, guessDomainFromName } from "@/lib/companies/database";
+import {
+  directoryIdentifier,
+  guessDomainFromName,
+  recordCompanyUse,
+  searchCompanies,
+  type CompanyResult,
+} from "@/lib/companies/database";
 
 const INITIAL_VISIBLE = 10;
 const SEARCH_DEBOUNCE_MS = 320;
@@ -80,9 +86,7 @@ function CompanyRow({
               Radiée
             </Badge>
           )}
-          <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-            {company.category}
-          </span>
+          <span className="ml-auto shrink-0 text-xs text-muted-foreground">{company.category}</span>
         </div>
         <p className="mt-0.5 truncate text-xs text-muted-foreground">{company.industry}</p>
         <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -135,7 +139,7 @@ function CompanyPreview({
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-lg font-semibold md:text-xl">{company.name}</h2>
             <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
-              SIREN {company.id}
+              {directoryIdentifier(company)}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {company.category !== "—" && <Badge tone="primary">{company.category}</Badge>}
@@ -171,9 +175,7 @@ function CompanyPreview({
         </div>
 
         <div className="rounded-xl border border-border/70 bg-surface/30 p-3 md:p-4">
-          <p className="text-[13px] font-medium text-foreground">
-            Domaine probable
-          </p>
+          <p className="text-[13px] font-medium text-foreground">Domaine probable</p>
           <div className="mt-1.5 flex items-center gap-2">
             <Globe className="size-3.5 text-muted-foreground shrink-0" />
             <span className="truncate font-mono text-xs md:text-sm">{domain ?? "—"}</span>
@@ -409,7 +411,8 @@ export function KnownCompaniesExplorer() {
       created && typeof created === "object" && "id" in created
         ? String((created as { id?: unknown }).id ?? "")
         : "";
-    addActivity?.("Entreprise importée", `${c.name} (SIREN ${c.id})`);
+    recordCompanyUse(c);
+    addActivity?.("Entreprise importée", `${c.name} (${directoryIdentifier(c)})`);
     toast.success(newId ? `${c.name} ajoutée à votre base` : `${c.name} ajoutée`);
   };
 
@@ -427,7 +430,7 @@ export function KnownCompaniesExplorer() {
               setDropdownOpen(true);
             }}
             onFocus={() => setDropdownOpen(true)}
-            placeholder="Rechercher une entreprise (nom, SIREN, ville)…"
+            placeholder="Rechercher une entreprise (nom, SIREN, ticker)…"
             className="w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-3 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
           {loading && (
