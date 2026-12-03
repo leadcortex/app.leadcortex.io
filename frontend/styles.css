@@ -2172,6 +2172,13 @@ html[data-kb-open] .kb-sheet {
   height: calc(var(--vv-height, 100dvh) - 0.5rem);
   max-height: calc(var(--vv-height, 100dvh) - 0.5rem);
 }
+/* Feuille plein écran : collée au clavier, sans marge en haut, et sans la zone
+   du bas d'iPhone (le clavier la recouvre déjà). */
+html[data-kb-open] .kb-sheet.kb-full {
+  height: var(--vv-height, 100dvh);
+  max-height: var(--vv-height, 100dvh);
+  padding-bottom: 0;
+}
 html[data-kb-open] .kb-sheet-fit {
   max-height: calc(var(--vv-height, 100dvh) - 0.5rem);
 }
