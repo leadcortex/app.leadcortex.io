@@ -37,3 +37,18 @@ function subscribe(onChange: () => void) {
 export function useAssistantDocked(): boolean {
   return useSyncExternalStore(subscribe, readAssistantDocked, () => false);
 }
+
+/** Sur téléphone, l'assistant est dans la barre du haut par défaut : l'étiquette
+ *  sur le bord n'apparaît que si l'utilisateur l'a choisie (valeur « 0 »). */
+export function readAssistantDockedMobile(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    return window.localStorage.getItem(ASSISTANT_DOCK_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+export function useAssistantDockedMobile(): boolean {
+  return useSyncExternalStore(subscribe, readAssistantDockedMobile, () => true);
+}

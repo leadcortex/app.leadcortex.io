@@ -8,10 +8,10 @@ import {
   ArrowUpCircle,
   Bell,
   ChevronRight,
-  CircleHelp,
-  Download,
-  Globe,
   Info,
+  Monitor,
+  Moon,
+  Sun,
   LogOut,
   Settings as SettingsIcon,
   Tag,
@@ -20,6 +20,7 @@ import {
 } from "@/components/icons";
 
 import { cn } from "@/lib/core/utils";
+import { useTheme } from "@/lib/core/theme";
 import { useAppStore } from "@/lib/state/store";
 import { betterAuthClient } from "@/lib/auth/better-auth-client";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -27,7 +28,7 @@ import { useSettings } from "@/components/settings/settings-context";
 import { LetterAvatar } from "@/components/ui/letter-avatar";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { openNotificationCenter } from "@/components/layout/notification-center";
-import { setAssistantDocked, useAssistantDocked } from "@/components/ai-assistant/assistant-dock";
+import { setAssistantDocked, useAssistantDockedMobile } from "@/components/ai-assistant/assistant-dock";
 
 export type MobileProfileDrawerProps = {
   open: boolean;
@@ -37,7 +38,7 @@ export type MobileProfileDrawerProps = {
 export function MobileProfileDrawer({ open, onOpenChange }: MobileProfileDrawerProps) {
   const queryClient = useQueryClient();
   const { clearUser, notifications } = useAppStore();
-  const assistantDocked = useAssistantDocked();
+  const assistantDocked = useAssistantDockedMobile();
   const unreadImportant = notifications.filter((n) => n.important && !n.read).length;
   const { openSettings } = useSettings();
   const user = useCurrentUser();
@@ -157,23 +158,7 @@ export function MobileProfileDrawer({ open, onOpenChange }: MobileProfileDrawerP
                 requestAnimationFrame(() => openNotificationCenter());
               }}
             />
-            <MenuRow
-              icon={Globe}
-              label="Langue"
-              onClick={() => {
-                close();
-                openSettings("general");
-                toast.info("Langue : modifiable dans la section Général");
-              }}
-            />
-            <MenuRow
-              icon={CircleHelp}
-              label="Obtenir de l'aide"
-              onClick={() => {
-                close();
-                toast.info("Centre d'aide bientôt disponible.");
-              }}
-            />
+            <MobileThemeRow />
           </MenuGroup>
 
           <MenuGroup>
@@ -205,14 +190,6 @@ export function MobileProfileDrawer({ open, onOpenChange }: MobileProfileDrawerP
               icon={ArrowUpCircle}
               label="Mettre le forfait à niveau"
               onClick={() => handleOpenSettings("billing")}
-            />
-            <MenuRow
-              icon={Download}
-              label="Applications et extensions"
-              onClick={() => {
-                close();
-                toast.info("Applications et extensions bientôt disponibles.");
-              }}
             />
             <MenuRow
               icon={Info}
@@ -345,5 +322,48 @@ function Toggle({ on }: { on: boolean }) {
         )}
       />
     </span>
+  );
+}
+
+const THEME_OPTIONS = [
+  { value: "light", label: "Clair", icon: Sun },
+  { value: "dark", label: "Sombre", icon: Moon },
+  { value: "system", label: "Système", icon: Monitor },
+] as const;
+
+/** Changement de thème rapide, directement dans le menu du profil. */
+function MobileThemeRow() {
+  const { mode, setMode } = useTheme();
+  return (
+    <li className="flex min-h-12 items-center gap-3 border-b border-border/40 px-4 py-2 last:border-b-0">
+      {mode === "dark" ? (
+        <Moon className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+      ) : (
+        <Sun className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+      )}
+      <span className="flex-1 text-[15px] text-foreground">Thème</span>
+      <div role="radiogroup" aria-label="Thème" className="flex items-center gap-1 rounded-xl bg-secondary/60 p-1">
+        {THEME_OPTIONS.map((opt) => {
+          const active = mode === opt.value;
+          const Icon = opt.icon;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              aria-label={opt.label}
+              onClick={() => setMode(opt.value)}
+              className={cn(
+                "grid size-9 place-items-center rounded-lg transition-colors",
+                active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground",
+              )}
+            >
+              <Icon className="size-4" strokeWidth={1.75} />
+            </button>
+          );
+        })}
+      </div>
+    </li>
   );
 }

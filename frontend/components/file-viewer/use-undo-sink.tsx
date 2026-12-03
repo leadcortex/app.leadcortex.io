@@ -103,6 +103,8 @@ export function useUndoSink(): UndoSink {
           ref={ref}
           aria-hidden
           tabIndex={-1}
+          // Téléphone : ce champ invisible ne doit jamais ouvrir le clavier.
+          inputMode="none"
           autoComplete="off"
           spellCheck={false}
           className="pointer-events-none fixed left-0 top-0 size-px resize-none overflow-hidden border-0 p-0 opacity-0"

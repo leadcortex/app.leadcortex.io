@@ -38,17 +38,13 @@ export function MobileCompanyStack({
       <div
         ref={rangeRootRef}
         {...rangeHandlers}
-        className="mobile-stack-scroll relative max-h-[55vh] min-h-[400px] overflow-y-auto rounded-xl border border-border bg-surface/30 p-2 overscroll-y-auto scrollbar-hide"
+        className="relative"
       >
         <div className="space-y-2">
           {companies.map((company, index) => (
             <div
               key={company.id}
               data-range-index={index}
-              className={cn(
-                tablesInOwnContainer &&
-                  "rounded-xl border border-border bg-surface/40 p-1",
-              )}
             >
               <MobileCompanyCard
                 company={company}
