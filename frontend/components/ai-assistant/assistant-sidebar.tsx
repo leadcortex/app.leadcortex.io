@@ -475,8 +475,8 @@ export function AssistantSidebar() {
           onTouchStart={onPanelTouchStart}
           onTouchEnd={onPanelTouchEnd}
           className={cn(
-            // Feuille du bas pleine largeur (avant : panneau sur le côté).
-            "kb-sheet absolute inset-x-0 bottom-0 h-[92dvh] max-h-[92dvh] overflow-hidden rounded-t-3xl border-x border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] shadow-float transition-transform duration-300 ease-out",
+            // Plein écran sur téléphone : chaque pixel compte quand le clavier est ouvert.
+            "kb-sheet kb-full absolute inset-x-0 bottom-0 h-dvh max-h-dvh overflow-hidden bg-surface pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-out",
             mobileOpen ? "translate-y-0" : "translate-y-full",
           )}
         >
@@ -1139,7 +1139,12 @@ function AssistantPanel({
 
   return (
     <div className="flex h-full min-w-[280px] flex-col" {...dropBind}>
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3 py-3">
+      <header
+        className={cn(
+          "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3",
+          mobile ? "py-2" : "py-3",
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
@@ -1187,7 +1192,8 @@ function AssistantPanel({
         </div>
       </header>
 
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+      {/* Clavier ouvert sur téléphone : on cache ce bandeau pour laisser la place aux messages. */}
+      <div className="kb-hide flex items-center gap-2 border-b border-border px-3 py-2">
         <div className="min-w-0 flex-1">
           <ModelSelector selectedConfig={selectedConfig} onConfigChange={updateSelection} />
         </div>
@@ -1408,17 +1414,8 @@ function AssistantPanel({
         <PromptRail messages={messages} scrollRef={listRef} onJump={jumpToMessage} />
       </div>
 
-      <div
-        className="border-t border-border p-3"
-        style={
-          mobile
-            ? {
-                paddingBottom:
-                  "calc(3 * 0.25rem + var(--pen-nav-h, 64px) + env(safe-area-inset-bottom))",
-              }
-            : undefined
-        }
-      >
+      {/* Pas de marge pour la barre du bas sur téléphone : l'assistant passe par-dessus. */}
+      <div className="border-t border-border p-3">
         <div className="rounded-xl border border-border bg-background transition-colors focus-within:border-primary/50">
           {editingId && (
             <div className="flex items-center justify-between gap-2 rounded-t-xl border-b border-border/60 bg-surface/50 px-3 py-1.5 text-xs">
