@@ -11,6 +11,7 @@ import {
   authVerifications,
   companies,
   mailAccounts,
+  prospectActivities,
   prospects,
   userApiKeys,
   userProfiles,
@@ -242,7 +243,7 @@ describe("droits des rôles", () => {
 
   test("lc_auth ne lit pas les données métier", async () => {
     const database = getAuthDatabase();
-    for (const table of [prospects, companies, mailAccounts]) {
+    for (const table of [prospects, prospectActivities, companies, mailAccounts]) {
       const message = await failureMessage(database.select().from(table).limit(1));
       expect(message).toMatch(/permission denied/);
     }
@@ -284,6 +285,7 @@ describe("droits des rôles", () => {
       expect.arrayContaining([
         "users",
         "prospects",
+        "prospect_activities",
         "companies",
         "mail_accounts",
         "user_profiles",
@@ -316,6 +318,7 @@ describe("droits des rôles", () => {
       auth_verifications: { lc_auth: crud },
       companies: { lc_app: crud },
       mail_accounts: { lc_app: crud },
+      prospect_activities: { lc_app: crud },
       prospects: { lc_app: crud },
       user_api_keys: { lc_app: crud },
       user_profiles: { lc_app: ["INSERT", "SELECT", "UPDATE"] },

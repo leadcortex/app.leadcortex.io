@@ -12,13 +12,24 @@ import { prospects, users } from "../db/auth-schema";
 import { getAuthDatabase } from "../db/database.server";
 import { withUser } from "../db/with-user.server";
 import {
+  createActivityForRequest,
+  deleteActivityForRequest,
+  listActivitiesForRequest,
+  parseCreateActivity,
+} from "./prospect-activities.server";
+import {
   createLeadForRequest,
   deleteLeadForRequest,
   getLeadForRequest,
+  importLeadsForRequest,
   listLeadsForRequest,
   parseCreateLead,
+  parseImportLeads,
   parseListLeads,
   parseUpdateLead,
+  purgeLeadsForRequest,
+  restoreLeadsForRequest,
+  trashLeadsForRequest,
   updateLeadForRequest,
 } from "./prospects.server";
 
@@ -169,10 +180,74 @@ describe("API Prospects", () => {
     expect(rows).toHaveLength(60);
   });
 
-  test("A supprime son prospect", async () => {
+  test("activités : A note son prospect, B ne peut ni lire ni écrire dessus", async () => {
+    const call = await createActivityForRequest(
+      requestAs(userA),
+      parseCreateActivity({ prospectId: leadOfA, kind: "call", title: "Appel" }),
+    );
+    expect(call).toMatchObject({ prospectId: leadOfA, kind: "call" });
+    const lead = await getLeadForRequest(requestAs(userA), { id: leadOfA });
+    expect(lead.lastContactedAt).toBeTruthy();
+    await expect(
+      createActivityForRequest(
+        requestAs(userB),
+        parseCreateActivity({ prospectId: leadOfA, kind: "note", title: "Intrus" }),
+      ),
+    ).rejects.toThrow("Prospect introuvable.");
+    expect(await listActivitiesForRequest(requestAs(userB), { prospectId: leadOfA })).toEqual([]);
+    await expect(deleteActivityForRequest(requestAs(userB), { id: call.id })).rejects.toThrow(
+      "Prospect introuvable.",
+    );
+    await expect(
+      createActivityForRequest(
+        requestAs(userA, hostile),
+        parseCreateActivity({ prospectId: leadOfA, kind: "note", title: "X" }),
+      ),
+    ).rejects.toThrow("Origine de requête invalide.");
+    const own = await listActivitiesForRequest(requestAs(userA), { prospectId: leadOfA });
+    expect(own).toHaveLength(1);
+  });
+
+  test("import : dédoublonne par e-mail et nom + entreprise, B ne voit rien", async () => {
+    const result = await importLeadsForRequest(
+      requestAs(userA),
+      parseImportLeads({
+        leads: [
+          { name: "Iris", email: "iris@exemple.fr" },
+          { name: "Iris bis", email: "IRIS@exemple.fr" },
+          { name: "Ana", company: "Acme" },
+          { name: "Zoé", company: "Beta" },
+        ],
+      }),
+    );
+    expect(result.created.map((lead) => lead.name).sort()).toEqual(["Iris", "Zoé"]);
+    expect(result.duplicates).toBe(2);
+    expect(() =>
+      parseImportLeads({ leads: Array.from({ length: 201 }, () => ({ name: "X" })) }),
+    ).toThrow("Données de prospect invalides.");
+    const pageOfB = await listLeadsForRequest(requestAs(userB), parseListLeads(undefined));
+    expect(pageOfB.leads).toEqual([]);
+  });
+
+  test("A supprime son prospect : corbeille, restauration, effacement définitif", async () => {
     expect(await deleteLeadForRequest(requestAs(userA), { id: leadOfA })).toEqual({ id: leadOfA });
     await expect(getLeadForRequest(requestAs(userA), { id: leadOfA })).rejects.toThrow(
       "Prospect introuvable.",
     );
+    const trash = await listLeadsForRequest(requestAs(userA), parseListLeads({ trash: true }));
+    expect(trash.leads.map((lead) => lead.id)).toEqual([leadOfA]);
+
+    const ids = { ids: [leadOfA] };
+    expect((await trashLeadsForRequest(requestAs(userB), ids)).ids).toEqual([]);
+    expect(await restoreLeadsForRequest(requestAs(userB), ids)).toEqual([]);
+    expect((await purgeLeadsForRequest(requestAs(userB), ids)).ids).toEqual([]);
+
+    const restored = await restoreLeadsForRequest(requestAs(userA), ids);
+    expect(restored.map((lead) => lead.id)).toEqual([leadOfA]);
+    // Hors corbeille, pas d'effacement définitif.
+    expect((await purgeLeadsForRequest(requestAs(userA), ids)).ids).toEqual([]);
+    await trashLeadsForRequest(requestAs(userA), ids);
+    expect((await purgeLeadsForRequest(requestAs(userA), ids)).ids).toEqual([leadOfA]);
+    expect(await listActivitiesForRequest(requestAs(userA), { prospectId: leadOfA })).toEqual([]);
   });
 });

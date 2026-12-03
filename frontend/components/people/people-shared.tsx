@@ -88,18 +88,17 @@ export type LeadContextActions = {
   onSave: () => void;
   onCopyEmail: () => void;
   onExport: () => void;
-  onEnrich: () => void;
+  /** Hors MVP (enrichissement, séquences) : l'entrée n'apparaît que si l'action existe. */
+  onEnrich?: () => void;
   onDelete: () => void;
-  onSequence: () => void;
+  onSequence?: () => void;
   isSaved: boolean;
   hasEmail: boolean;
   hasPhone: boolean;
   selectionCount: number;
 };
 
-export function buildLeadContextMenu(
-  actions: LeadContextActions,
-): ContextMenuSection[] {
+export function buildLeadContextMenu(actions: LeadContextActions): ContextMenuSection[] {
   const multi = actions.selectionCount > 1;
   return [
     {
@@ -133,18 +132,19 @@ export function buildLeadContextMenu(
       id: "qualif",
       label: "Qualification",
       items: [
-        {
-          id: "sequence",
-          label: "Ajouter à une séquence",
-          icon: Send,
-          onSelect: actions.onSequence,
-        },
-        {
-          id: "enrich",
-          label: "Enrichir",
-          icon: Sparkles,
-          onSelect: actions.onEnrich,
-        },
+        ...(actions.onSequence
+          ? [
+              {
+                id: "sequence",
+                label: "Ajouter à une séquence",
+                icon: Send,
+                onSelect: actions.onSequence,
+              },
+            ]
+          : []),
+        ...(actions.onEnrich
+          ? [{ id: "enrich", label: "Enrichir", icon: Sparkles, onSelect: actions.onEnrich }]
+          : []),
         {
           id: "save",
           label: actions.isSaved ? "Retirer des favoris" : "Ajouter aux favoris",
@@ -377,9 +377,7 @@ export function SettingsMenu({ prefs, onChange }: SettingsMenuProps) {
                 label="Encadrer chaque tableau"
                 icon={Maximize2}
                 active={prefs.tablesInOwnContainer}
-                onToggle={() =>
-                  onChange({ tablesInOwnContainer: !prefs.tablesInOwnContainer })
-                }
+                onToggle={() => onChange({ tablesInOwnContainer: !prefs.tablesInOwnContainer })}
               />
             </div>
           </div>,

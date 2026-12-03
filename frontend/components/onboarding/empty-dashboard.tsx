@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { FileText, Play } from "@/components/icons";
 
 import { useAppStore } from "@/lib/state/store";
+import { toLeadInput } from "@shared/domain/lead";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { ONBOARDING_STEPS } from "@/lib/onboarding";
 
@@ -42,10 +43,17 @@ function BandAction({
 export function EmptyDashboard() {
   const navigate = useNavigate();
   const { firstName } = useCurrentUser();
-  const { setLeads, setCompanies, addSequence, addWorkflow, addDeal, addTask } = useAppStore();
+  const { importLeads, setCompanies, addSequence, addWorkflow, addDeal, addTask } = useAppStore();
 
   const loadDemo = () => {
-    setLeads(demoLeads);
+    // Les prospects de démonstration sont créés pour de vrai sur le serveur.
+    const demoInputs = demoLeads.flatMap((lead) => {
+      const input = toLeadInput(lead);
+      return input ? [input] : [];
+    });
+    importLeads(demoInputs).catch(() =>
+      toast.error("Les prospects de démonstration n'ont pas pu être créés."),
+    );
     setCompanies(demoCompanies);
 
     demoWorkflows.forEach((w) => addWorkflow(w));
@@ -71,9 +79,9 @@ export function EmptyDashboard() {
 
   const goImportCsv = () => {
     toast.info("Import CSV disponible depuis la page Prospects", {
-      description: "Cliquez sur « Ajouter » puis « Importer ».",
+      description: "Bouton « Importer » en haut de la liste.",
     });
-    navigate({ to: "/app/people/new" });
+    navigate({ to: "/app/people" });
   };
 
   return (

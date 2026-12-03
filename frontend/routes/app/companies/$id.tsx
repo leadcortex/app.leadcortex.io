@@ -4,6 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useDropTarget } from "@/hooks/use-drop-target";
 import { Badge } from "@/components/common/ui-primitives";
 import { useAppStore } from "@/lib/state/store";
+import { errorMessage } from "@/lib/people/lead-sync";
 import {
   AlertCircle,
   ArrowLeft,
@@ -71,7 +72,7 @@ function CompaniesDetailPage() {
     updateCompany,
     deleteCompany,
     addActivity,
-    addLead,
+    createLead,
   } = store;
 
   const company = useMemo(
@@ -118,16 +119,18 @@ function CompaniesDetailPage() {
     track: false,
     accept: "image/*,.svg",
     single: true,
-    onFiles: ([file]) => file && ((file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string" && reader.result) {
-        setLogoCropSrc(reader.result);
-        setLogoCropOpen(true);
-      }
-    };
-    reader.readAsDataURL(file);
-  })(file),
+    onFiles: ([file]) =>
+      file &&
+      ((file: File) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === "string" && reader.result) {
+            setLogoCropSrc(reader.result);
+            setLogoCropOpen(true);
+          }
+        };
+        reader.readAsDataURL(file);
+      })(file),
   });
 
   if (!company && !ready) {
@@ -198,18 +201,24 @@ function CompaniesDetailPage() {
     toast.success("Notes enregistrées");
   };
 
-  const handleCreateContact = () => {
-    const newLead = addLead({
-      name: "Nouveau contact",
-      title: "",
-      company: company.name,
-      industry: company.industry,
-      location: company.location,
-      status: "queued",
-      score: null,
-      stage: "new",
-      saved: false,
-    });
+  const handleCreateContact = async () => {
+    let newLead;
+    try {
+      newLead = await createLead({
+        name: "Nouveau contact",
+        title: "",
+        company: company.name,
+        industry: company.industry,
+        location: company.location,
+        status: "queued",
+        score: null,
+        stage: "new",
+        saved: false,
+      });
+    } catch (error) {
+      toast.error(errorMessage(error, "La création du contact a échoué."));
+      return;
+    }
     addActivity("Contact créé", `${newLead.name} · ${company.name}`);
     toast.success("Contact créé");
     navigate({ to: "/app/people/$id", params: { id: newLead.id } });

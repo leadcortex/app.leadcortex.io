@@ -71,6 +71,20 @@
       "when": 1795900409131,
       "tag": "0009_companies_droits_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796312583370,
+      "tag": "0010_prospects_corbeille_activites",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796312588359,
+      "tag": "0011_prospect_activities_droits_rls",
+      "breakpoints": true
     }
   ]
 }

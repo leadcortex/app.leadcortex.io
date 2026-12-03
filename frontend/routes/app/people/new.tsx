@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/state/store";
+import { errorMessage } from "@/lib/people/lead-sync";
 import { CreateFormSkeleton } from "@/components/skeletons";
 import { SearchSelect, type SearchSelectOption } from "@/components/common/search-select";
 import {
@@ -216,7 +217,7 @@ function LivePreviewCard({ form, companyQuery }: { form: FormData; companyQuery:
 
 function NewPeoplePage() {
   const navigate = useNavigate();
-  const { addActivity, addLead, companies } = useAppStore();
+  const { addActivity, createLead, companies } = useAppStore();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -407,12 +408,11 @@ function NewPeoplePage() {
       return;
     }
     setIsSubmitting(true);
-    await new Promise((r) => setTimeout(r, 400));
     try {
       const fullPhone = form.phoneLocal.trim()
         ? `${currentCountry.dial} ${form.phoneLocal.trim()}`
         : undefined;
-      const created = addLead({
+      const created = await createLead({
         name: form.name.trim(),
         title: form.title.trim(),
         company: finalCompany,
@@ -441,7 +441,7 @@ function NewPeoplePage() {
       });
       navigate({ to: "/app/people/$id", params: { id: created.id } });
     } catch (error: any) {
-      toast.error(error?.message || "Erreur lors de la création");
+      toast.error(errorMessage(error, "La création a échoué."));
     } finally {
       setIsSubmitting(false);
     }

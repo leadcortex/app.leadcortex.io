@@ -4,7 +4,6 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useDropTarget } from "@/hooks/use-drop-target";
 import { Badge } from "@/components/common/ui-primitives";
 import { useAppStore } from "@/lib/state/store";
-import type { Email } from "@/lib/data/mock-data";
 import {
   AlertCircle,
   ArrowLeft,
@@ -61,6 +60,15 @@ import { EditPeopleDialog } from "@/components/people/edit-people-dialog";
 import { CallDialog } from "@/components/people/call-dialog";
 import { ScheduleDialog } from "@/components/people/schedule-dialog";
 import { stageLabels } from "@/lib/people/helpers";
+import { safeHref } from "@/lib/people/safe-link";
+import { useLeadActivities, type NewActivity } from "@/lib/people/use-lead-activities";
+import {
+  dateInputToIso,
+  formatFollowUp,
+  isDueForFollowUp,
+  isoToDateInput,
+} from "@/lib/people/follow-up";
+import type { LeadActivity } from "@shared/domain/lead";
 import { cn } from "@/lib/core/utils";
 
 export const Route = createFileRoute("/app/people/$id")({
@@ -89,16 +97,14 @@ function PeopleDetailPage() {
   const store = useAppStore();
   const {
     leads,
+    leadsStatus,
     companies,
-    tasks,
     emails,
-    activity,
     toggleLeadSaved,
     addActivity,
     updateLead,
-    deleteLead,
-    deleteTask,
-    toggleTask,
+    trashLeads,
+    restoreLeads,
   } = store;
 
   const lead = useMemo(() => leads.find((l) => l.id === id), [leads, id]);
@@ -128,11 +134,22 @@ function PeopleDetailPage() {
 
   const ctx = useContextMenu<CtxPayload>({});
 
-  const leadTasks = useMemo(
-    () => (lead ? tasks.filter((t) => t.contact === lead.name) : []),
-    [tasks, lead],
-  );
-  const openTasks = leadTasks.filter((t) => !t.done);
+  const journal = useLeadActivities(lead?.id);
+  const leadTasks = journal.activities.filter((a) => a.kind === "task");
+  const openTasks = leadTasks.filter((t) => !t.doneAt);
+  const logActivity = async (activity: NewActivity) => Boolean(await journal.add(activity));
+
+  // Suppression : corbeille, avec annulation possible.
+  const removeLead = async () => {
+    if (!lead) return;
+    const ids = await trashLeads([lead.id]);
+    if (ids.length === 0) return;
+    addActivity("Prospect supprimé", lead.name);
+    toast.success(`${lead.name} mis à la corbeille`, {
+      action: { label: "Annuler", onClick: () => void restoreLeads(ids) },
+    });
+    navigate({ to: "/app/people" });
+  };
 
   const leadEmails = useMemo(() => {
     if (!lead) return [];
@@ -149,15 +166,6 @@ function PeopleDetailPage() {
     });
   }, [emails, lead]);
 
-  const leadActivity = useMemo(() => {
-    if (!lead) return [];
-    return activity.filter(
-      (a) =>
-        a.detail.toLowerCase().includes(lead.name.toLowerCase()) ||
-        a.label.toLowerCase().includes(lead.name.toLowerCase()),
-    );
-  }, [activity, lead]);
-
   const openAvatarCropper = () => {
     if (lead?.avatarUrl) {
       setAvatarCropSrc(lead.avatarUrl);
@@ -173,32 +181,36 @@ function PeopleDetailPage() {
     track: false,
     accept: "image/*,.svg",
     single: true,
-    onFiles: ([file]) => file && ((file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string" && reader.result) {
-        setAvatarCropSrc(reader.result);
-        setAvatarCropOpen(true);
-      }
-    };
-    reader.readAsDataURL(file);
-  })(file),
+    onFiles: ([file]) =>
+      file &&
+      ((file: File) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === "string" && reader.result) {
+            setAvatarCropSrc(reader.result);
+            setAvatarCropOpen(true);
+          }
+        };
+        reader.readAsDataURL(file);
+      })(file),
   });
   const logoDrop = useDropTarget({
     label: "comme logo de l'entreprise",
     track: false,
     accept: "image/*,.svg",
     single: true,
-    onFiles: ([file]) => file && ((file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string" && reader.result) {
-        setLogoCropSrc(reader.result);
-        setLogoCropOpen(true);
-      }
-    };
-    reader.readAsDataURL(file);
-  })(file),
+    onFiles: ([file]) =>
+      file &&
+      ((file: File) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === "string" && reader.result) {
+            setLogoCropSrc(reader.result);
+            setLogoCropOpen(true);
+          }
+        };
+        reader.readAsDataURL(file);
+      })(file),
   });
 
   const openLogoCropper = () => {
@@ -248,7 +260,6 @@ function PeopleDetailPage() {
     if (!lead) return;
     updateLead(lead.id, { notes });
     addActivity("Notes mises à jour", lead.name);
-    toast.success("Notes enregistrées");
   };
 
   const updateScore = (score: string) => {
@@ -258,32 +269,30 @@ function PeopleDetailPage() {
     addActivity("Score mis à jour", `${lead.name} · ${value ?? "aucun"}`);
   };
 
+  const [composeDraft, setComposeDraft] = useState<{ subject: string; body: string } | null>(null);
+  // Ouvre la messagerie de l'utilisateur (mailto:) puis note l'email sur la fiche.
   const handleSendEmail = (subject: string, body: string) => {
     if (!lead) return;
     if (!lead.email) {
       toast.error("Aucun email renseigné pour ce prospect");
       return;
     }
-    const email: Email = {
-      id: `e-${Date.now()}`,
-      threadId: `t-${Date.now()}`,
-      accountId: "acc-1",
-      from: "Utilisateur <utilisateur@leadcortex.io>",
-      to: [lead.email],
+    const href = `mailto:${encodeURIComponent(lead.email)}?subject=${encodeURIComponent(
       subject,
-      preview: body.slice(0, 140),
-      body,
-      time: "à l'instant",
-      date: new Date().toISOString(),
-      unread: false,
-      status: "sent",
-      folder: "sent",
-    };
-    store.sendEmail(email);
-    addActivity("Email envoyé", `À ${lead.name} · ${subject}`);
-    toast.success("Email envoyé");
+    )}&body=${encodeURIComponent(body)}`;
+    window.location.href = href.slice(0, 8000);
+    void logActivity({ kind: "email", title: subject, body });
+    addActivity("Email préparé", `À ${lead.name} · ${subject}`);
     setComposeOpen(false);
   };
+  const openCompose = (draft: { subject: string; body: string } | null = null) => {
+    setComposeDraft(draft);
+    setComposeOpen(true);
+  };
+
+  if (!lead && (leadsStatus === "loading" || leadsStatus === "idle")) {
+    return <DetailViewSkeleton />;
+  }
 
   if (!lead) {
     return (
@@ -306,9 +315,8 @@ function PeopleDetailPage() {
   }
 
   const score = lead.score ?? 0;
-  const toUrl = (v?: string) => (!v ? null : /^https?:\/\//.test(v) ? v : `https://${v}`);
-  const linkedinUrl = toUrl(lead.linkedin);
-  const websiteUrl = toUrl(lead.website);
+  const linkedinUrl = safeHref(lead.linkedin);
+  const websiteUrl = safeHref(lead.website);
   const openCompany = () =>
     linkedCompany
       ? navigate({ to: "/app/companies/$id", params: { id: linkedCompany.id } })
@@ -350,13 +358,7 @@ function PeopleDetailPage() {
                 icon: Trash2,
                 tone: "danger",
                 separatorBefore: true,
-                onSelect: () => {
-                  if (!confirm(`Supprimer ${lead.name} ?`)) return;
-                  deleteLead(lead.id);
-                  addActivity("Prospect supprimé", lead.name);
-                  toast.success("Prospect supprimé");
-                  navigate({ to: "/app/people" });
-                },
+                onSelect: () => void removeLead(),
               },
             ],
           });
@@ -486,7 +488,7 @@ function PeopleDetailPage() {
                 id: "send-email",
                 label: "Envoyer un email",
                 icon: Send,
-                onSelect: () => setComposeOpen(true),
+                onSelect: () => openCompose(),
               },
             ],
           });
@@ -553,16 +555,16 @@ function PeopleDetailPage() {
             ],
           });
         } else if (p.type === "task") {
-          const task = tasks.find((t) => t.id === p.taskId);
+          const task = leadTasks.find((t) => t.id === p.taskId);
           if (task) {
             sections.push({
               id: "task",
               items: [
                 {
                   id: "toggle-task",
-                  label: task.done ? "Marquer à faire" : "Marquer terminée",
-                  icon: task.done ? CircleDot : CheckCircle2,
-                  onSelect: () => toggleTask(task.id),
+                  label: task.doneAt ? "Marquer à faire" : "Marquer terminée",
+                  icon: task.doneAt ? CircleDot : CheckCircle2,
+                  onSelect: () => void journal.setDone(task.id, !task.doneAt),
                 },
                 {
                   id: "delete-task",
@@ -570,10 +572,7 @@ function PeopleDetailPage() {
                   icon: Trash2,
                   tone: "danger",
                   separatorBefore: true,
-                  onSelect: () => {
-                    deleteTask(task.id);
-                    toast.success("Tâche supprimée");
-                  },
+                  onSelect: () => void journal.remove(task.id),
                 },
               ],
             });
@@ -624,7 +623,7 @@ function PeopleDetailPage() {
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setComposeOpen(true)}
+              onClick={() => openCompose()}
               disabled={!lead.email}
               title={!lead.email ? "Aucun email renseigné" : undefined}
               className="inline-flex h-8 items-center gap-2 rounded-lg bg-foreground px-3 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
@@ -678,13 +677,7 @@ function PeopleDetailPage() {
                   icon: Trash2,
                   tone: "danger",
                   separatorBefore: true,
-                  onSelect: () => {
-                    if (!confirm(`Supprimer ${lead.name} ?`)) return;
-                    deleteLead(lead.id);
-                    addActivity("Prospect supprimé", lead.name);
-                    toast.success("Prospect supprimé");
-                    navigate({ to: "/app/people" });
-                  },
+                  onSelect: () => void removeLead(),
                 },
               ]}
             />
@@ -805,22 +798,24 @@ function PeopleDetailPage() {
                         ? `J'ai vu que ${lead.company} ${lead.signal.toLowerCase()}, félicitations !`
                         : `J'ai vu que ${lead.company} évolue dans votre secteur.`
                     }\n\n${lead.notes || "Seriez-vous disponible pour un échange de 20 minutes ?"}\n\nBien à vous,\nUtilisateur`;
-                    handleSendEmail(
-                      lead.signal ? `${lead.signal} : un échange rapide ?` : "Échange rapide ?",
+                    openCompose({
+                      subject: lead.signal
+                        ? `${lead.signal} : un échange rapide ?`
+                        : "Échange rapide ?",
                       body,
-                    );
+                    });
                   }}
                   disabled={!lead.email}
                   className="inline-flex h-8 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <Sparkles className="size-3.5 text-primary" /> Générer l'email
+                  <Sparkles className="size-3.5 text-primary" /> Préparer un email
                 </button>
                 <button
                   onClick={() => setCallOpen(true)}
                   disabled={!lead.phone}
                   className="inline-flex h-8 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <Mic className="size-3.5" /> Script d'appel
+                  <Mic className="size-3.5" /> Noter un appel
                 </button>
               </div>
             </section>
@@ -829,7 +824,7 @@ function PeopleDetailPage() {
               <div role="tablist" className="flex gap-6 border-b border-border">
                 {(["activity", "emails"] as const).map((tab) => {
                   const label = tab === "activity" ? "Activité" : "Emails";
-                  const count = tab === "activity" ? leadActivity.length : leadEmails.length;
+                  const count = tab === "activity" ? journal.activities.length : leadEmails.length;
                   const active = activeTab === tab;
                   return (
                     <button
@@ -859,9 +854,17 @@ function PeopleDetailPage() {
                 })}
               </div>
               <div className="pt-2">
-                {activeTab === "activity" && <ActivityTab activities={leadActivity} />}
+                {activeTab === "activity" && (
+                  <ActivityTab
+                    activities={journal.activities}
+                    status={journal.status}
+                    onRetry={() => void journal.reload()}
+                    onAddNote={(text) => logActivity({ kind: "note", title: "Note", body: text })}
+                    onRemove={(id) => void journal.remove(id)}
+                  />
+                )}
                 {activeTab === "emails" && (
-                  <EmailsTab emails={leadEmails} onCompose={() => setComposeOpen(true)} />
+                  <EmailsTab emails={leadEmails} onCompose={() => openCompose()} />
                 )}
               </div>
             </section>
@@ -998,15 +1001,24 @@ function PeopleDetailPage() {
               </div>
             </AsideBlock>
 
+            <FollowUpSection
+              value={lead.nextFollowUpAt}
+              lastContactedAt={lead.lastContactedAt}
+              onChange={(iso) => {
+                updateLead(lead.id, { nextFollowUpAt: iso });
+                if (iso) toast.success(`Relance prévue : ${formatFollowUp(iso).toLowerCase()}`);
+              }}
+            />
+
             <TagsSection lead={lead} onAdd={addTag} onRemove={removeTag} onContext={ctx.bind} />
 
             <NextActionsSection
               tasks={leadTasks}
               openTasks={openTasks}
-              onToggle={toggleTask}
-              onDelete={deleteTask}
+              onToggle={(id, done) => void journal.setDone(id, done)}
+              onDelete={(id) => void journal.remove(id)}
+              onAdd={(task) => logActivity(task)}
               onContext={ctx.bind}
-              lead={lead}
             />
           </aside>
         </div>
@@ -1027,38 +1039,40 @@ function PeopleDetailPage() {
         open={callOpen}
         onOpenChange={setCallOpen}
         lead={lead}
-        onCompleted={(duration) => {
-          addActivity("Appel effectué", `À ${lead.name} · ${duration}`);
-          store.addTask({
-            title: `Suivi après appel avec ${lead.name}`,
-            type: "follow-up",
-            contact: lead.name,
-            due: "Demain",
-            priority: "med",
-          });
-          toast.success("Tâche de suivi créée");
+        onLogged={async ({ outcome, note }) => {
+          const ok = await logActivity({ kind: "call", title: `Appel · ${outcome}`, body: note });
+          if (ok) {
+            addActivity("Appel noté", `${lead.name} · ${outcome}`);
+            toast.success("Appel noté sur la fiche");
+          }
+          return ok;
         }}
       />
       <ScheduleDialog
         open={scheduleOpen}
         onOpenChange={setScheduleOpen}
         lead={lead}
-        onScheduled={(summary) => {
-          addActivity("Meeting planifié", `Avec ${lead.name} · ${summary}`);
-          store.addTask({
-            title: `Meeting avec ${lead.name}`,
-            type: "call",
-            contact: lead.name,
-            due: "À venir",
-            priority: "high",
+        onScheduled={async ({ summary, startsAt, notes }) => {
+          const ok = await logActivity({
+            kind: "meeting",
+            title: summary,
+            body: notes,
+            dueAt: startsAt,
           });
-          toast.success("Meeting planifié");
+          if (ok) {
+            addActivity("Rendez-vous planifié", `Avec ${lead.name} · ${summary}`);
+            if (!lead.stage || lead.stage === "new" || lead.stage === "contacted") {
+              updateLead(lead.id, { stage: "meeting" });
+            }
+          }
+          return ok;
         }}
       />
       <ComposeEmailDialog
         open={composeOpen}
         onOpenChange={setComposeOpen}
         lead={lead}
+        draft={composeDraft}
         onSend={handleSendEmail}
       />
       <ScoreEditDialog
@@ -1165,48 +1179,152 @@ function PeopleDetailPage() {
   );
 }
 
+const ACTIVITY_ICONS = {
+  note: FileText,
+  call: PhoneCall,
+  email: Send,
+  meeting: CalendarDays,
+  task: CheckCircle2,
+} as const;
+
+function formatWhen(iso: string): string {
+  return new Date(iso).toLocaleString("fr-FR", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 function ActivityTab({
   activities,
+  status,
+  onRetry,
+  onAddNote,
+  onRemove,
 }: {
-  activities: { id: string; label: string; detail: string; time: string }[];
+  activities: LeadActivity[];
+  status: "loading" | "ready" | "error";
+  onRetry: () => void;
+  onAddNote: (text: string) => Promise<boolean>;
+  onRemove: (id: string) => void;
 }) {
-  if (activities.length === 0) {
-    return (
-      <div className="text-center py-6">
-        <p className="text-sm text-muted-foreground">Aucune activité pour l'instant.</p>
-      </div>
-    );
-  }
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const iconFor = (label: string) => {
-    if (/email/i.test(label)) return Send;
-    if (/appel|call/i.test(label)) return PhoneCall;
-    if (/meeting|rdv|planifi/i.test(label)) return CalendarDays;
-    if (/note/i.test(label)) return FileText;
-    if (/signal/i.test(label)) return Radio;
-    if (/tag/i.test(label)) return TagIcon;
-    if (/profil|visit/i.test(label)) return Users;
-    return CircleDot;
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!note.trim()) return;
+    setSaving(true);
+    if (await onAddNote(note.trim())) setNote("");
+    setSaving(false);
   };
 
   return (
-    <ul className="divide-y divide-border">
-      {activities.map((a) => {
-        const Icon = iconFor(a.label);
-        return (
-          <li key={a.id} className="flex items-start gap-3 py-3">
-            <div className="size-7 rounded-full bg-primary/10 text-primary grid place-items-center shrink-0 mt-0.5">
-              <Icon className="size-3.5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs md:text-sm font-medium">{a.label}</p>
-              <p className="text-xs text-muted-foreground">{a.detail}</p>
-              <p className="text-xs text-muted-foreground/60 mt-0.5">{a.time}</p>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="space-y-3 pt-2">
+      <form onSubmit={submit} className="flex gap-2">
+        <input
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          maxLength={5000}
+          placeholder="Ajouter une note au journal…"
+          className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+        />
+        <button
+          type="submit"
+          disabled={saving || !note.trim()}
+          className="h-10 shrink-0 rounded-lg border border-border px-3 text-sm hover:bg-surface disabled:opacity-50"
+        >
+          Ajouter
+        </button>
+      </form>
+
+      {status === "error" ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          Journal indisponible.{" "}
+          <button type="button" onClick={onRetry} className="text-primary hover:underline">
+            Réessayer
+          </button>
+        </p>
+      ) : status === "loading" ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">Chargement…</p>
+      ) : activities.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          Aucune activité pour l'instant.
+        </p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {activities.map((a) => {
+            const Icon = ACTIVITY_ICONS[a.kind] ?? CircleDot;
+            return (
+              <li key={a.id} className="group flex items-start gap-3 py-3">
+                <div className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+                  <Icon className="size-3.5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">{a.title}</p>
+                  {a.body && (
+                    <p className="whitespace-pre-line text-xs text-muted-foreground">{a.body}</p>
+                  )}
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {a.dueAt ? `Prévu le ${formatWhen(a.dueAt)}` : formatWhen(a.createdAt)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onRemove(a.id)}
+                  className="shrink-0 rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100"
+                  aria-label="Supprimer du journal"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function FollowUpSection({
+  value,
+  lastContactedAt,
+  onChange,
+}: {
+  value?: string;
+  lastContactedAt?: string;
+  onChange: (iso: string | undefined) => void;
+}) {
+  const due = isDueForFollowUp({ nextFollowUpAt: value });
+  return (
+    <AsideBlock title="Prochaine relance">
+      <div className="flex items-center gap-2">
+        <input
+          type="date"
+          value={isoToDateInput(value)}
+          onChange={(e) => onChange(dateInputToIso(e.target.value))}
+          aria-label="Date de la prochaine relance"
+          className={cn(
+            "h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm",
+            due ? "border-warning text-warning" : "border-border",
+          )}
+        />
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange(undefined)}
+            className="h-10 shrink-0 rounded-lg border border-border px-3 text-xs hover:bg-surface"
+          >
+            Fait
+          </button>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {value ? formatFollowUp(value) : "Aucune relance prévue"}
+        {lastContactedAt && ` · dernier contact le ${formatWhen(lastContactedAt)}`}
+      </p>
+    </AsideBlock>
   );
 }
 
@@ -1412,17 +1530,23 @@ function NextActionsSection({
   openTasks,
   onToggle,
   onDelete,
+  onAdd,
   onContext,
-  lead,
 }: {
-  tasks: any[];
-  openTasks: any[];
-  onToggle: (id: string) => void;
+  tasks: LeadActivity[];
+  openTasks: LeadActivity[];
+  onToggle: (id: string, done: boolean) => void;
   onDelete: (id: string) => void;
+  onAdd: (task: NewActivity) => Promise<boolean>;
   onContext: (payload: CtxPayload) => any;
-  lead: any;
 }) {
-  const store = useAppStore();
+  const addTask = (values: { title: string; dueDate?: string; description?: string }) =>
+    void onAdd({
+      kind: "task",
+      title: values.title,
+      body: values.description,
+      dueAt: values.dueDate ? dateInputToIso(values.dueDate.slice(0, 10)) : undefined,
+    }).then((ok) => ok && toast.success("Tâche ajoutée"));
 
   return (
     <AsideBlock title="Prochaines actions" count={openTasks.length}>
@@ -1435,11 +1559,7 @@ function NextActionsSection({
                 <Plus className="size-3" /> Créer une tâche
               </button>
             }
-            onSubmit={(values) => {
-              store.addTask({ ...values, contact: lead.name });
-              store.addActivity("Tâche créée", `${lead.name} · ${values.title}`);
-              toast.success("Tâche créée");
-            }}
+            onSubmit={addTask}
           />
         </div>
       ) : (
@@ -1452,7 +1572,7 @@ function NextActionsSection({
                 className="group flex items-start gap-2 rounded-lg py-1 cursor-context-menu"
               >
                 <button
-                  onClick={() => onToggle(t.id)}
+                  onClick={() => onToggle(t.id, true)}
                   className="shrink-0 mt-0.5"
                   aria-label="Marquer terminée"
                 >
@@ -1460,9 +1580,11 @@ function NextActionsSection({
                 </button>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs truncate">{t.title}</p>
-                  <p className="text-xs text-muted-foreground truncate">
-                    {t.due} · {t.priority}
-                  </p>
+                  {t.dueAt && (
+                    <p className="text-xs text-muted-foreground truncate">
+                      {formatFollowUp(t.dueAt)}
+                    </p>
+                  )}
                 </div>
                 <button
                   onClick={() => onDelete(t.id)}
@@ -1486,11 +1608,7 @@ function NextActionsSection({
                   <Plus className="size-3" /> Ajouter une action
                 </button>
               }
-              onSubmit={(values) => {
-                store.addTask({ ...values, contact: lead.name });
-                store.addActivity("Tâche créée", `${lead.name} · ${values.title}`);
-                toast.success("Tâche ajoutée");
-              }}
+              onSubmit={addTask}
             />
           </div>
         </>
@@ -1503,11 +1621,13 @@ function ComposeEmailDialog({
   open,
   onOpenChange,
   lead,
+  draft,
   onSend,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   lead: any;
+  draft?: { subject: string; body: string } | null;
   onSend: (subject: string, body: string) => void;
 }) {
   const [subject, setSubject] = useState("");
@@ -1515,9 +1635,9 @@ function ComposeEmailDialog({
 
   useEffect(() => {
     if (!open) return;
-    setSubject("");
-    setBody(`Bonjour ${lead.name.split(" ")[0]},\n\n\n\nBien à vous,\nUtilisateur`);
-  }, [open, lead.name]);
+    setSubject(draft?.subject ?? "");
+    setBody(draft?.body ?? `Bonjour ${lead.name.split(" ")[0]},\n\n\n\nBien à vous,`);
+  }, [open, lead.name, draft]);
 
   const submit = () => {
     if (!subject.trim()) {
@@ -1573,7 +1693,7 @@ function ComposeEmailDialog({
             disabled={!subject.trim() || !lead.email}
             className="inline-flex items-center gap-1.5 rounded-lg bg-foreground text-background px-4 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-all"
           >
-            <Send className="size-3.5" /> Envoyer
+            <Send className="size-3.5" /> Ouvrir dans ma messagerie
           </button>
         </DialogFooter>
       </DialogContent>

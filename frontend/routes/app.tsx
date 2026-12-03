@@ -6,6 +6,8 @@ import { AppShell } from "@/components/layout/app-shell";
 import { FEATURES, pausedFeatureFor } from "@/lib/core/feature-flags";
 import { FeatureNotReady } from "@/components/common/feature-not-ready";
 import { HydrationGate } from "@/components/skeletons/hydration-gate";
+import { useEffect } from "react";
+import { useAppStore } from "@/lib/state/store";
 import {
   AnalyticsSkeleton,
   AppShellSkeleton,
@@ -189,7 +191,16 @@ function AppRouteSkeleton() {
   return <AppShellSkeleton>{content}</AppShellSkeleton>;
 }
 
+// Charge les prospects de l'utilisateur depuis le serveur (source de vérité).
+function useServerLeads() {
+  const { hydrated, leadsStatus, loadLeads } = useAppStore();
+  useEffect(() => {
+    if (hydrated && leadsStatus === "idle") void loadLeads();
+  }, [hydrated, leadsStatus, loadLeads]);
+}
+
 function AppLayout() {
+  useServerLeads();
   return (
     <AppShell>
       <HydratedWorkspace />

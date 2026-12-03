@@ -22,6 +22,10 @@ export type Lead = {
   website?: string;
   tags?: string[];
   notes?: string;
+  /** Date ISO de la prochaine relance prévue. */
+  nextFollowUpAt?: string;
+  lastContactedAt?: string;
+  deletedAt?: string;
 };
 
 export const leads: Lead[] = [

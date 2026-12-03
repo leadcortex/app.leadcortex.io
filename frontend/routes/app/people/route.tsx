@@ -15,8 +15,9 @@ import {
   Search,
   Send,
   Settings,
-  Sparkles,
   Trash2,
+  Upload,
+  BellRing,
   Undo2,
   Users,
   X,
@@ -59,6 +60,11 @@ import {
   PageSizeSelect,
 } from "@/components/people/people-filters";
 import { SettingsMenu, buildLeadContextMenu } from "@/components/people/people-shared";
+import { ImportLeadsDialog } from "@/components/people/import-leads-dialog";
+import { TrashDialog } from "@/components/people/trash-dialog";
+import { downloadCsv, leadsToCsv } from "@/lib/people/csv";
+import { isDueForFollowUp } from "@/lib/people/follow-up";
+import type { Lead } from "@/lib/data/mock-data";
 import {
   PeopleSearchDropdown,
   useFuzzyLeadSearch,
@@ -89,7 +95,8 @@ export const Route = createFileRoute("/app/people")({
   component: PeoplePage,
 });
 
-type Snapshot = { leads: any[] };
+// Annuler / rétablir une suppression : identifiants mis à la corbeille ou restaurés.
+type UndoItem = { ids: string[]; count: number };
 
 function PeoplePage() {
   const pathname = useRouterState({ select: (r) => r.location.pathname });
@@ -102,7 +109,23 @@ function PeopleListContent() {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const store = useAppStore();
-  const { leads, toggleLeadSaved, updateLead, addActivity, deleteLead, setLeads, hydrated } = store;
+  const {
+    leads,
+    leadsStatus,
+    loadLeads,
+    toggleLeadSaved,
+    updateLead,
+    addActivity,
+    trashLeads,
+    restoreLeads,
+    bulkUpdateLeads,
+    setLeads,
+    hydrated,
+  } = store;
+  const [importOpen, setImportOpen] = useState(false);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [followUpOnly, setFollowUpOnly] = useState(false);
+  const dueCount = useMemo(() => leads.filter((l) => isDueForFollowUp(l)).length, [leads]);
 
   const [prefs, setPrefs] = useState<PeoplePreferences>(() => readPeoplePreferences());
   const updatePrefs = useCallback((patch: Partial<PeoplePreferences>) => {
@@ -119,8 +142,8 @@ function PeopleListContent() {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [undoStack, setUndoStack] = useState<{ snapshot: Snapshot; count: number }[]>([]);
-  const [redoStack, setRedoStack] = useState<{ snapshot: Snapshot; count: number }[]>([]);
+  const [undoStack, setUndoStack] = useState<UndoItem[]>([]);
+  const [redoStack, setRedoStack] = useState<UndoItem[]>([]);
   const [deleteConfirm, setDeleteConfirm] = useState<{ ids: string[] } | null>(null);
   const [mobileActions, setMobileActions] = useState<{ ids: string[] } | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -139,7 +162,8 @@ function PeopleListContent() {
     const result = leads
       .filter((l) => (prefs.industry === "Tous" ? true : l.industry === prefs.industry))
       .filter((l) => (prefs.stage === "Tous" ? true : l.stage === prefs.stage))
-      .filter((l) => (l.score ?? 0) >= prefs.minScore);
+      .filter((l) => (l.score ?? 0) >= prefs.minScore)
+      .filter((l) => !followUpOnly || isDueForFollowUp(l));
 
     if (prefs.sortBy === "manual") return result;
     return result.sort((a, b) => {
@@ -147,7 +171,7 @@ function PeopleListContent() {
       if (prefs.sortBy === "company") return (a.company || "").localeCompare(b.company || "");
       return a.name.localeCompare(b.name);
     });
-  }, [leads, prefs.industry, prefs.stage, prefs.minScore, prefs.sortBy]);
+  }, [leads, prefs.industry, prefs.stage, prefs.minScore, prefs.sortBy, followUpOnly]);
 
   const searched = useMemo(() => {
     if (!searchQuery.trim()) return filtered;
@@ -228,31 +252,29 @@ function PeopleListContent() {
     }
   }, [leads.length, hydrated]);
 
-  const doUndo = useCallback(() => {
-    setUndoStack((stack) => {
-      const last = stack[stack.length - 1];
-      if (!last) return stack;
-      setRedoStack((r) => [...r, { snapshot: { leads: leads.slice() }, count: last.count }]);
-      setLeads(last.snapshot.leads);
-      toast.success(
-        `${last.count} prospect${last.count > 1 ? "s" : ""} restauré${last.count > 1 ? "s" : ""}`,
-      );
-      return stack.slice(0, -1);
-    });
-  }, [leads, setLeads]);
+  const doUndo = useCallback(async () => {
+    const last = undoStack[undoStack.length - 1];
+    if (!last) return;
+    setUndoStack((stack) => stack.slice(0, -1));
+    const restored = await restoreLeads(last.ids);
+    if (restored.length === 0) return;
+    setRedoStack((r) => [...r, last]);
+    toast.success(
+      `${restored.length} prospect${restored.length > 1 ? "s" : ""} restauré${restored.length > 1 ? "s" : ""}`,
+    );
+  }, [undoStack, restoreLeads]);
 
-  const doRedo = useCallback(() => {
-    setRedoStack((stack) => {
-      const last = stack[stack.length - 1];
-      if (!last) return stack;
-      setUndoStack((u) => [...u, { snapshot: { leads: leads.slice() }, count: last.count }]);
-      setLeads(last.snapshot.leads);
-      toast.success(
-        `${last.count} prospect${last.count > 1 ? "s" : ""} supprimé${last.count > 1 ? "s" : ""}`,
-      );
-      return stack.slice(0, -1);
-    });
-  }, [leads, setLeads]);
+  const doRedo = useCallback(async () => {
+    const last = redoStack[redoStack.length - 1];
+    if (!last) return;
+    setRedoStack((stack) => stack.slice(0, -1));
+    const ids = await trashLeads(last.ids);
+    if (ids.length === 0) return;
+    setUndoStack((u) => [...u, last]);
+    toast.success(
+      `${ids.length} prospect${ids.length > 1 ? "s" : ""} supprimé${ids.length > 1 ? "s" : ""}`,
+    );
+  }, [redoStack, trashLeads]);
 
   const askDelete = useCallback((ids: string[]) => {
     if (ids.length === 0) {
@@ -262,46 +284,69 @@ function PeopleListContent() {
     setDeleteConfirm({ ids });
   }, []);
 
-  const confirmDelete = useCallback(() => {
+  const confirmDelete = useCallback(async () => {
     if (!deleteConfirm) return;
-    const ids = deleteConfirm.ids;
-    setUndoStack((s) => [...s, { snapshot: { leads: leads.slice() }, count: ids.length }]);
-    setRedoStack([]);
-    ids.forEach((id) => deleteLead(id));
-    addActivity("Prospects supprimés", `${ids.length} prospect(s)`);
     setSelectedIds(new Set());
     setDeleteConfirm(null);
     setMobileActions(null);
-    toast.success(
-      `${ids.length} prospect${ids.length > 1 ? "s" : ""} supprimé${ids.length > 1 ? "s" : ""}`,
-      {
-        action: { label: "Annuler", onClick: doUndo },
+    const ids = await trashLeads(deleteConfirm.ids);
+    if (ids.length === 0) return;
+    const item = { ids, count: ids.length };
+    setUndoStack((s) => [...s, item]);
+    setRedoStack([]);
+    addActivity("Prospects supprimés", `${ids.length} prospect(s)`);
+    toast.success(`${ids.length} prospect${ids.length > 1 ? "s" : ""} mis à la corbeille`, {
+      action: {
+        label: "Annuler",
+        onClick: () => {
+          setUndoStack((s) => s.filter((x) => x !== item));
+          void restoreLeads(ids);
+        },
       },
-    );
-  }, [deleteConfirm, leads, deleteLead, addActivity, doUndo]);
-
-  const bulkExport = useCallback(() => {
-    const count = selectedIds.size || searched.length;
-    toast.success(`Export CSV — ${count} lignes`);
-    addActivity("Export", `${count} prospects exportés`);
-    setSelectedIds(new Set());
-  }, [selectedIds.size, searched.length, addActivity]);
-
-  const bulkEnrich = useCallback(() => {
-    addActivity("Enrichissement lancé", `${selectedIds.size} prospects`);
-    toast.success(`Enrichissement lancé pour ${selectedIds.size} prospect(s)`);
-    setSelectedIds(new Set());
-  }, [selectedIds.size, addActivity]);
-
-  const bulkSave = useCallback(() => {
-    if (selectedIds.size === 0) return;
-    selectedIds.forEach((id) => {
-      const l = leads.find((x) => x.id === id);
-      if (l && !l.saved) toggleLeadSaved(id);
     });
-    toast.success(`${selectedIds.size} prospects sauvegardés`);
-    setSelectedIds(new Set());
-  }, [selectedIds, leads, toggleLeadSaved]);
+  }, [deleteConfirm, trashLeads, restoreLeads, addActivity]);
+
+  const bulkExport = useCallback(
+    (ids?: string[]) => {
+      const pick = ids ?? (selectedIds.size ? Array.from(selectedIds) : null);
+      const rows: Lead[] = pick ? leads.filter((l) => pick.includes(l.id)) : searched;
+      if (rows.length === 0) return toast.error("Aucun prospect à exporter");
+      const date = new Date().toISOString().slice(0, 10);
+      downloadCsv(`prospects-${date}.csv`, leadsToCsv(rows));
+      toast.success(
+        `${rows.length} prospect${rows.length > 1 ? "s" : ""} exporté${rows.length > 1 ? "s" : ""}`,
+      );
+      addActivity("Export", `${rows.length} prospects exportés`);
+    },
+    [selectedIds, leads, searched, addActivity],
+  );
+
+  const bulkSave = useCallback(async () => {
+    if (selectedIds.size === 0) return;
+    const ids = Array.from(selectedIds);
+    try {
+      await bulkUpdateLeads(ids, { saved: true });
+      toast.success(`${ids.length} prospect${ids.length > 1 ? "s" : ""} en favoris`);
+      setSelectedIds(new Set());
+    } catch {
+      // Erreur déjà affichée par le store.
+    }
+  }, [selectedIds, bulkUpdateLeads]);
+
+  const bulkStage = useCallback(
+    async (stage: NonNullable<Lead["stage"]>, ids = Array.from(selectedIds)) => {
+      if (ids.length === 0) return;
+      try {
+        await bulkUpdateLeads(ids, { stage });
+        toast.success(
+          `Étape « ${stageLabels[stage] ?? stage} » appliquée à ${ids.length} prospect(s)`,
+        );
+      } catch {
+        // Erreur déjà affichée par le store.
+      }
+    },
+    [selectedIds, bulkUpdateLeads],
+  );
 
   const toggleSelectRow = useCallback((id: string, sel: boolean) => {
     setSelectedIds((prev) => {
@@ -339,24 +384,12 @@ function PeopleListContent() {
   );
 
   useKeyboardShortcuts([
-    { key: "z", mod: true, handler: doUndo },
-    { key: "y", mod: true, handler: doRedo },
+    { key: "z", mod: true, handler: () => void doUndo() },
+    { key: "y", mod: true, handler: () => void doRedo() },
   ]);
 
   const columns: Column<(typeof leads)[number]>[] = useMemo(
-    () =>
-      getPeopleColumns(
-        prefs,
-        {
-          onFindEmail: (_id) => {
-            toast.success("Recherche d'email lancée en arrière-plan");
-          },
-          onFindPhone: (_id) => {
-            toast.success("Recherche de numéro lancée");
-          },
-        },
-        toggleLeadSaved,
-      ),
+    () => getPeopleColumns(prefs, {}, toggleLeadSaved),
     [toggleLeadSaved, prefs],
   );
 
@@ -376,10 +409,11 @@ function PeopleListContent() {
         sections={buildLeadContextMenu({
           onOpen: () => navigate({ to: "/app/people/$id", params: { id } }),
           onEmail: () => {
-            addActivity("Email envoyé", lead.name);
-            toast.success("Email préparé");
+            if (lead.email) window.location.href = `mailto:${encodeURIComponent(lead.email)}`;
           },
-          onCall: () => toast.info("Appel disponible depuis la fiche"),
+          onCall: () => {
+            if (lead.phone) window.location.href = `tel:${lead.phone.replace(/[^\d+]/g, "")}`;
+          },
           onSave: () => {
             toggleLeadSaved(id);
             toast.success(lead.saved ? "Retiré des favoris" : "Ajouté aux favoris");
@@ -389,10 +423,8 @@ function PeopleListContent() {
             navigator.clipboard?.writeText(lead.email);
             toast.success("Email copié");
           },
-          onExport: bulkExport,
-          onEnrich: bulkEnrich,
+          onExport: () => bulkExport(multi ? Array.from(selectedIds) : [id]),
           onDelete: () => askDelete(multi ? Array.from(selectedIds) : [id]),
-          onSequence: () => toast.success("Ajouté à une séquence"),
           isSaved: !!lead.saved,
           hasEmail: !!lead.email,
           hasPhone: !!lead.phone,
@@ -400,18 +432,7 @@ function PeopleListContent() {
         })}
       />
     );
-  }, [
-    ctx.state,
-    ctx.close,
-    leads,
-    selectedIds,
-    navigate,
-    addActivity,
-    toggleLeadSaved,
-    bulkExport,
-    bulkEnrich,
-    askDelete,
-  ]);
+  }, [ctx.state, ctx.close, leads, selectedIds, navigate, toggleLeadSaved, bulkExport, askDelete]);
 
   const searchDropdownNode = (
     <PeopleSearchDropdown
@@ -445,6 +466,58 @@ function PeopleListContent() {
       ? `min(calc(100dvh - 180px), ${maxTableContentHeight}px)`
       : Math.min(tableDockHeight, maxTableContentHeight);
   useFadeBeforeOverlap(floatingActionsRef, tableDockRef, { active: tableDockActive });
+
+  const dialogs = (
+    <>
+      <ImportLeadsDialog open={importOpen} onOpenChange={setImportOpen} />
+      <TrashDialog open={trashOpen} onOpenChange={setTrashOpen} />
+    </>
+  );
+
+  if (!hasItems && (leadsStatus === "loading" || leadsStatus === "idle")) {
+    return (
+      <TableViewSkeleton
+        label="Chargement des prospects"
+        kpis={0}
+        rows={8}
+        columns={6}
+        filters={4}
+        comfortable
+      />
+    );
+  }
+
+  if (leadsStatus === "error") {
+    return (
+      <div className="mx-auto max-w-md p-8 text-center">
+        <p className="text-sm">Impossible de charger vos prospects.</p>
+        <button
+          type="button"
+          onClick={() => void loadLeads()}
+          className="mt-4 rounded-lg border border-border px-4 py-2 text-sm hover:bg-surface"
+        >
+          Réessayer
+        </button>
+      </div>
+    );
+  }
+
+  const followUpToggle = dueCount > 0 && (
+    <button
+      type="button"
+      onClick={() => setFollowUpOnly((v) => !v)}
+      aria-pressed={followUpOnly}
+      className={cn(
+        "inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border px-3 text-xs md:text-sm transition-colors",
+        followUpOnly
+          ? "border-primary bg-primary/10 text-primary"
+          : "border-border bg-background hover:bg-surface",
+      )}
+    >
+      <BellRing className="size-4" />À relancer
+      <span className="tabular-nums">{dueCount}</span>
+    </button>
+  );
 
   if (isMobile) {
     const activeFilterCount =
@@ -495,6 +568,7 @@ function PeopleListContent() {
                 placeholder="Toutes les étapes"
                 title="Filtrer par étape"
               />
+              {followUpToggle}
               <button
                 type="button"
                 onClick={() => setFiltersOpen(true)}
@@ -518,6 +592,26 @@ function PeopleListContent() {
           title="Préférences"
         >
           <div className="space-y-2 px-4 pt-2">
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { label: "Importer", icon: Upload, onClick: () => setImportOpen(true) },
+                { label: "Exporter", icon: Download, onClick: () => bulkExport() },
+                { label: "Corbeille", icon: Trash2, onClick: () => setTrashOpen(true) },
+              ].map(({ label, icon: Icon, onClick }) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => {
+                    setMobileSettingsOpen(false);
+                    onClick();
+                  }}
+                  className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border border-border bg-background px-2 py-2 text-[12px] active:bg-surface"
+                >
+                  <Icon className="size-4" />
+                  {label}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={() => updatePrefs({ hideKnownPeople: !prefs.hideKnownPeople })}
@@ -576,7 +670,7 @@ function PeopleListContent() {
               icon={Users}
               illustration="/images/app/prospects-empty.svg"
               title="Aucun prospect"
-              description="Créez votre premier prospect pour commencer à construire votre base de données."
+              description="Créez un prospect ou importez un fichier CSV depuis Préférences."
               action={{
                 label: "Créer un prospect",
                 onClick: () => navigate({ to: "/app/people/new" }),
@@ -646,7 +740,7 @@ function PeopleListContent() {
           <>
             <MobileStickyBar
               actions={[
-                { label: "Enrichir", icon: Sparkles, onClick: bulkEnrich },
+                { label: "Favoris", icon: Bookmark, onClick: () => void bulkSave() },
                 {
                   label: "Plus",
                   icon: Send,
@@ -696,38 +790,35 @@ function PeopleListContent() {
                 label: "Actions",
                 items: [
                   {
-                    label: "Ajouter à une séquence",
-                    icon: Send,
-                    onSelect: () => {
-                      toast.success(`${mobileActions.ids.length} ajouté(s) à une séquence`);
-                      setMobileActions(null);
-                    },
-                  },
-                  {
-                    label: "Enrichir",
-                    icon: Sparkles,
-                    onSelect: () => {
-                      bulkEnrich();
-                      setMobileActions(null);
-                    },
-                  },
-                  {
-                    label: "Sauvegarder",
+                    label: "Ajouter aux favoris",
                     icon: Bookmark,
                     onSelect: () => {
-                      bulkSave();
+                      void bulkSave();
                       setMobileActions(null);
                     },
                   },
                   {
-                    label: "Exporter",
+                    label: "Exporter en CSV",
                     icon: Download,
                     onSelect: () => {
-                      bulkExport();
+                      bulkExport(mobileActions.ids);
                       setMobileActions(null);
                     },
                   },
                 ],
+              },
+              {
+                label: "Changer l'étape",
+                items: stages
+                  .filter((st) => st !== "Tous")
+                  .map((st) => ({
+                    label: stageLabels[st] ?? st,
+                    icon: CheckSquare,
+                    onSelect: () => {
+                      void bulkStage(st as NonNullable<Lead["stage"]>, mobileActions.ids);
+                      setMobileActions(null);
+                    },
+                  })),
               },
               {
                 label: "Zone de danger",
@@ -753,7 +844,7 @@ function PeopleListContent() {
           onOpenChange={(v) => !v && setDeleteConfirm(null)}
           onConfirm={confirmDelete}
           title={`Supprimer ${deleteConfirm?.ids.length ?? 0} prospect${(deleteConfirm?.ids.length ?? 0) > 1 ? "s" : ""} ?`}
-          description="Cette action est réversible via Ctrl+Z, mais les fiches seront retirées de votre base."
+          description="Les fiches vont dans la corbeille : vous pourrez les restaurer."
           confirmLabel="Supprimer"
           cancelLabel="Annuler"
           variant="destructive"
@@ -767,6 +858,7 @@ function PeopleListContent() {
 
         {contextMenuNode}
         {searchDropdownNode}
+        {dialogs}
       </>
     );
   }
@@ -802,7 +894,7 @@ function PeopleListContent() {
             <>
               <div className="inline-flex items-center rounded-md border border-border p-0.5 bg-surface/40">
                 <button
-                  onClick={doUndo}
+                  onClick={() => void doUndo()}
                   disabled={undoStack.length === 0}
                   title="Annuler"
                   className="rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
@@ -810,7 +902,7 @@ function PeopleListContent() {
                   <Undo2 className="size-3.5" />
                 </button>
                 <button
-                  onClick={doRedo}
+                  onClick={() => void doRedo()}
                   disabled={redoStack.length === 0}
                   title="Rétablir"
                   className="rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
@@ -818,14 +910,28 @@ function PeopleListContent() {
                   <Redo2 className="size-3.5" />
                 </button>
               </div>
+              <button
+                onClick={() => setImportOpen(true)}
+                className="inline-flex items-center gap-1 px-2 md:px-3 py-1 text-[11px] md:text-xs border border-border rounded-md hover:bg-surface transition-colors"
+              >
+                <Upload className="size-3 md:size-3.5" /> Importer
+              </button>
               {hasItems && (
                 <button
-                  onClick={bulkExport}
-                  className="inline-flex items-center gap-1 px-2 md:px-3 py-1 text-[9px] md:text-xs border border-border rounded-md hover:bg-surface transition-colors"
+                  onClick={() => bulkExport()}
+                  className="inline-flex items-center gap-1 px-2 md:px-3 py-1 text-[11px] md:text-xs border border-border rounded-md hover:bg-surface transition-colors"
                 >
                   <Download className="size-3 md:size-3.5" /> Exporter
                 </button>
               )}
+              <button
+                onClick={() => setTrashOpen(true)}
+                title="Corbeille"
+                aria-label="Corbeille"
+                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] md:text-xs border border-border rounded-md hover:bg-surface transition-colors"
+              >
+                <Trash2 className="size-3 md:size-3.5" />
+              </button>
             </>
           }
         />
@@ -835,7 +941,7 @@ function PeopleListContent() {
             icon={Users}
             illustration="/images/app/prospects-empty.svg"
             title="Aucun prospect"
-            description="Créez votre premier prospect pour commencer à construire votre base de données."
+            description="Créez un prospect ou importez un fichier CSV."
             actionLabel="Créer un prospect"
             onAction={() => navigate({ to: "/app/people/new" })}
           />
@@ -892,7 +998,9 @@ function PeopleListContent() {
                   title="Basculer Score → Nom → Manuel"
                 >
                   <span className="text-muted-foreground">Trier</span>
-                  <span aria-hidden="true" className="text-muted-foreground">→</span>
+                  <span aria-hidden="true" className="text-muted-foreground">
+                    →
+                  </span>
                   <span className="font-medium">
                     {prefs.sortBy === "score"
                       ? "Score"
@@ -902,6 +1010,8 @@ function PeopleListContent() {
                   </span>
                   <ArrowDown className="ml-auto size-3 text-muted-foreground" />
                 </button>
+
+                {followUpToggle}
 
                 <PageSizeSelect
                   value={prefs.pageSize}
@@ -1006,12 +1116,6 @@ function PeopleListContent() {
                     showPagination={true}
                     forceVisibleScrollbar
                     disableHorizontalScroll={false}
-                    onColumnsChange={(newCols) => {
-                      console.log(
-                        "Nouvel ordre des colonnes :",
-                        newCols.map((c) => c.key),
-                      );
-                    }}
                     extraHeader={
                       <Popover open={columnsMenuOpen} onOpenChange={setColumnsMenuOpen}>
                         <PopoverTrigger asChild>
@@ -1095,26 +1199,31 @@ function PeopleListContent() {
                 {selectedIds.size} sélectionné{selectedIds.size > 1 ? "s" : ""}
               </span>
               <span className="w-px h-5 bg-border shrink-0" />
-              <button
-                onClick={() => toast.success(`${selectedIds.size} ajouté(s) à une séquence`)}
-                className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] text-foreground hover:bg-surface transition-colors"
+              <select
+                aria-label="Changer l'étape"
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) void bulkStage(e.target.value as NonNullable<Lead["stage"]>);
+                }}
+                className="shrink-0 h-7 rounded-lg border border-border bg-background px-2 text-[11px]"
               >
-                <Send className="size-3.5" /> Séquence
-              </button>
+                <option value="">Étape…</option>
+                {stages
+                  .filter((st) => st !== "Tous")
+                  .map((st) => (
+                    <option key={st} value={st}>
+                      {stageLabels[st] ?? st}
+                    </option>
+                  ))}
+              </select>
               <button
-                onClick={bulkEnrich}
-                className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] text-foreground hover:bg-surface transition-colors"
-              >
-                <Sparkles className="size-3.5" /> Enrichir
-              </button>
-              <button
-                onClick={bulkSave}
+                onClick={() => void bulkSave()}
                 className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] text-foreground hover:bg-surface transition-colors"
               >
                 <Bookmark className="size-3.5" /> Sauvegarder
               </button>
               <button
-                onClick={bulkExport}
+                onClick={() => bulkExport()}
                 className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] text-foreground hover:bg-surface transition-colors"
               >
                 <Download className="size-3.5" /> Exporter
@@ -1147,11 +1256,12 @@ function PeopleListContent() {
         onOpenChange={(v) => !v && setDeleteConfirm(null)}
         onConfirm={confirmDelete}
         title={`Supprimer ${deleteConfirm?.ids.length ?? 0} prospect${(deleteConfirm?.ids.length ?? 0) > 1 ? "s" : ""} ?`}
-        description="Cette action est réversible via Ctrl+Z, mais les fiches seront retirées de votre base. Êtes-vous sûr de vouloir continuer ?"
+        description="Les fiches vont dans la corbeille : vous pourrez les restaurer (Ctrl+Z ou bouton Corbeille)."
         confirmLabel="Supprimer"
         cancelLabel="Annuler"
         variant="destructive"
       />
+      {dialogs}
     </TooltipProvider>
   );
 }

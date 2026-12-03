@@ -16,6 +16,28 @@ export function isEmptyServerFnPath(pathname: string | undefined): boolean {
   return id === "";
 }
 
+// Le plus gros envoi prévu : un lot d'import de prospects (200 lignes) ou une photo recadrée.
+export const SERVER_FN_MAX_BYTES = 4 * 1024 * 1024;
+
+/** Corps déclaré trop gros, ou absent de déclaration (envoi en flux), sur une fonction serveur. */
+export function isOversizedServerFnRequest(
+  request: Request,
+  pathname: string | undefined,
+): boolean {
+  if (!pathname?.startsWith("/_serverFn/") || request.method === "GET") return false;
+  const declared = request.headers.get("content-length");
+  if (declared === null) return request.body !== null;
+  const bytes = Number(declared);
+  return !Number.isFinite(bytes) || bytes > SERVER_FN_MAX_BYTES;
+}
+
+export function oversizedServerFnResponse(): Response {
+  return Response.json(
+    { error: "Envoi trop volumineux." },
+    { status: 413, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 export function unknownServerFnResponse(): Response {
   return Response.json(
     { error: "Fonction introuvable." },

@@ -10,7 +10,7 @@ Aucun système n'est sûr à 100 %. Les protections ci-dessous réduisent les ri
 - **Connexion avec Better Auth** : inscription, confirmation de l'e-mail, connexion, mot de passe oublié, bouton Google, limites d'essais.
 - **Questionnaire d'arrivée enregistré**, clés API saisies à cette étape chiffrées dans la base.
 - **Application en conteneur**, accessible seulement depuis votre PC.
-- **API Prospects côté serveur** (lire, créer, modifier, supprimer). **Les écrans ne l'utilisent pas encore.**
+- **Prospects branchés sur le serveur** : liste, fiche, création, édition, corbeille (restaurer, effacer), favoris, étapes en lot, prochaine relance, journal (notes, appels, emails, rendez-vous, tâches), import et export CSV. Migrations 0010 et 0011.
 - **API Entreprises côté serveur** : elle existe, les écrans ne sont pas branchés.
 
 ### L'essayer

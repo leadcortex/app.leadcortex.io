@@ -1,15 +1,7 @@
 // frontend/components/people/schedule-dialog.tsx
 
 import { useState } from "react";
-import {
-  CalendarDays,
-  Clock,
-  Coffee,
-  Phone,
-  StickyNote,
-  Timer,
-  Video,
-} from "@/components/icons";
+import { CalendarDays, Clock, Coffee, Phone, StickyNote, Timer, Video } from "@/components/icons";
 import {
   Dialog,
   DialogContent,
@@ -34,7 +26,8 @@ export type ScheduleDialogProps = {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   lead: any;
-  onScheduled: (summary: string) => void;
+  /** Enregistre le rendez-vous ; renvoie false si l'enregistrement a échoué. */
+  onScheduled: (meeting: { summary: string; startsAt: string; notes: string }) => Promise<boolean>;
 };
 
 export function ScheduleDialog({ open, onOpenChange, lead, onScheduled }: ScheduleDialogProps) {
@@ -45,22 +38,24 @@ export function ScheduleDialog({ open, onOpenChange, lead, onScheduled }: Schedu
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!date || !time) return toast.error("Choisissez une date et une heure");
+    const [hours = 0, minutes = 0] = time.split(":").map(Number);
+    const startsAt = new Date(date);
+    startsAt.setHours(hours, minutes, 0, 0);
+    const typeLabel = meetingTypes.find((t) => t.value === type)?.label ?? "Rendez-vous";
+    const dateStr = date.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" });
+    const summary = `${typeLabel} · ${dateStr} à ${time} · ${duration} min`;
     setIsSubmitting(true);
-    setTimeout(() => {
-      const typeLabel = meetingTypes.find((t) => t.value === type)?.label ?? "Rendez-vous";
-      const dateStr = date.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" });
-      const summary = `${typeLabel} · ${dateStr} à ${time} · ${duration} min`;
-      onScheduled(summary);
-      toast.success("Meeting planifié", { description: summary });
-      setIsSubmitting(false);
-      onOpenChange(false);
-      setDate(undefined);
-      setTime("");
-      setNotes("");
-    }, 500);
+    const saved = await onScheduled({ summary, startsAt: startsAt.toISOString(), notes });
+    setIsSubmitting(false);
+    if (!saved) return;
+    toast.success("Rendez-vous enregistré", { description: summary });
+    onOpenChange(false);
+    setDate(undefined);
+    setTime("");
+    setNotes("");
   };
 
   return (
@@ -71,7 +66,9 @@ export function ScheduleDialog({ open, onOpenChange, lead, onScheduled }: Schedu
             <CalendarDays className="size-4 text-primary" /> Planifier un rendez-vous
           </DialogTitle>
           <DialogDescription>
-            Avec <span className="font-medium text-foreground">{lead.name}</span> — {lead.company}
+            Avec <span className="font-medium text-foreground">{lead.name}</span>
+            {lead.company ? ` · ${lead.company}` : ""}. Le rendez-vous est noté sur la fiche ;
+            envoyez l'invitation depuis votre agenda.
           </DialogDescription>
         </DialogHeader>
 

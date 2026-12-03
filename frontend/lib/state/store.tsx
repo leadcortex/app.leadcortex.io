@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -25,6 +26,21 @@ import type {
   CallItem,
 } from "../data/mock-data";
 import { guessDomainFromName } from "../companies/database";
+import {
+  errorMessage,
+  fetchAllLeads,
+  isServerId,
+  serverBulkUpdate,
+  serverCreateLead,
+  serverImport,
+  serverRestore,
+  serverTrash,
+  serverUpdateLead,
+  toServerInput,
+  toServerPatch,
+} from "../people/lead-sync";
+import { toast } from "sonner";
+import type { ParsedLeadInput } from "@shared/domain/lead";
 
 import type { EmailLabel } from "@shared/types/email-types";
 
@@ -103,7 +119,9 @@ type State = {
     avatarUrl: string | null;
     plan: string | null;
   };
+  /** Copie en mémoire des prospects du serveur (jamais enregistrée dans le navigateur). */
   leads: Lead[];
+  leadsStatus: "idle" | "loading" | "ready" | "error";
   companies: Company[];
   tasks: Task[];
   sequences: Sequence[];
@@ -253,9 +271,24 @@ type Actions = {
   deleteTask: (id: string) => void;
 
   toggleLeadSaved: (id: string) => void;
+  /** Ajout immédiat à l'écran, enregistré ensuite sur le serveur (retiré en cas d'échec). */
   addLead: (l: Omit<Lead, "id"> & { id?: string }) => Lead;
+  /** Création attendue : renvoie le prospect enregistré, ou lève une erreur lisible. */
+  createLead: (l: Omit<Lead, "id">) => Promise<Lead>;
   updateLead: (id: string, patch: Partial<Lead>) => void;
+  /** Met à la corbeille un prospect (restaurable). */
   deleteLead: (id: string) => void;
+  loadLeads: () => Promise<void>;
+  trashLeads: (ids: string[]) => Promise<string[]>;
+  restoreLeads: (ids: string[]) => Promise<Lead[]>;
+  bulkUpdateLeads: (
+    ids: string[],
+    patch: { stage?: Lead["stage"]; saved?: boolean },
+  ) => Promise<void>;
+  importLeads: (
+    inputs: ParsedLeadInput[],
+    onProgress?: (done: number) => void,
+  ) => Promise<{ created: number; duplicates: number }>;
 
   toggleCompanySaved: (id: string) => void;
   addCompany: (c: Omit<Company, "id"> & { id?: string }) => Company;
@@ -336,6 +369,7 @@ type Actions = {
 type Runtime = { hydrated: boolean };
 
 const STORAGE_KEY = "leadcortex-state-v1";
+export const LEGACY_LEADS_KEY = "leadcortex-anciens-prospects";
 const CURRENT_VERSION = 3;
 const NOTIFICATION_DEMOS_KEY = "leadcortex-notification-demos-v2";
 
@@ -343,6 +377,7 @@ const initialState: State = {
   version: CURRENT_VERSION,
   user: { name: null, email: null, avatarUrl: null, plan: null },
   leads: [],
+  leadsStatus: "idle",
   companies: [],
   tasks: [],
   sequences: [],
@@ -381,6 +416,13 @@ function findCompanyByName(companies: Company[], name: string): Company | undefi
 
 function uniqueId(prefix: string): string {
   return `${prefix}${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** Crée la fiche entreprise d'un prospect si elle n'existe pas encore. */
+function withAutoCompany(companies: Company[], lead: Lead): Company[] {
+  const name = lead.company?.trim();
+  if (!name || name === "—" || findCompanyByName(companies, name)) return companies;
+  return [buildCompanyFromLead(lead), ...companies];
 }
 
 function buildCompanyFromLead(lead: Lead): Company {
@@ -426,7 +468,15 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed.version === CURRENT_VERSION) {
+        // Les prospects viennent du serveur. Les anciens prospects du navigateur sont
+        // mis à part une fois, pour pouvoir les importer (voir Importer un CSV).
+        if (parsed && Array.isArray(parsed.leads)) {
+          if (parsed.leads.length > 0 && !localStorage.getItem(LEGACY_LEADS_KEY)) {
+            localStorage.setItem(LEGACY_LEADS_KEY, JSON.stringify(parsed.leads));
+          }
+          delete parsed.leads;
+        }
+        if (parsed?.version === CURRENT_VERSION) {
           const persistedNotifications = normalizeNotifications(parsed.notifications);
           setState((s) => ({
             ...s,
@@ -474,10 +524,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      const { user: _user, ...persistedState } = state;
+      const { user: _user, leads: _leads, leadsStatus: _status, ...persistedState } = state;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(persistedState));
-    } catch {
-    }
+    } catch {}
   }, [state, hydrated]);
 
   useEffect(() => {
@@ -502,8 +551,12 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearUser = useCallback(() => {
-    setState((s) => ({ ...s, user: initialState.user }));
+    setState((s) => ({ ...s, user: initialState.user, leads: [], leadsStatus: "idle" }));
   }, []);
+
+  // Dernier état connu, pour annuler une modification refusée par le serveur.
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   const addActivity = useCallback((label: string, detail: string) => {
     setState((s) => ({
@@ -551,6 +604,150 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const clearUndo = useCallback(() => setUndoEntry(null), []);
 
+  // Prospects : écran mis à jour tout de suite, serveur ensuite ; un refus du
+  // serveur remet l'écran dans l'état d'avant et affiche la raison.
+  const leadActions = useMemo(() => {
+    const insertLocal = (lead: Lead) =>
+      setState((s) => ({
+        ...s,
+        leads: [lead, ...s.leads.filter((l) => l.id !== lead.id)],
+        companies: withAutoCompany(s.companies, lead),
+      }));
+    const replaceLocal = (id: string, lead: Lead | undefined) =>
+      setState((s) => ({
+        ...s,
+        leads: lead
+          ? s.leads.map((l) => (l.id === id ? lead : l))
+          : s.leads.filter((l) => l.id !== id),
+      }));
+    const fail = (error: unknown) => toast.error(errorMessage(error));
+
+    const updateLead = (id: string, patch: Partial<Lead>) => {
+      const before = stateRef.current.leads.find((l) => l.id === id);
+      if (!before) return;
+      let serverPatch;
+      try {
+        serverPatch = toServerPatch(patch);
+      } catch (error) {
+        fail(error);
+        return;
+      }
+      setState((s) => {
+        const nextLeads = s.leads.map((l) => (l.id === id ? { ...l, ...patch, id: l.id } : l));
+        const lead = nextLeads.find((l) => l.id === id);
+        const companies = lead && patch.company ? withAutoCompany(s.companies, lead) : s.companies;
+        return { ...s, leads: nextLeads, companies };
+      });
+      if (!isServerId(id)) {
+        toast.info("Enregistrement du prospect en cours, réessayez dans un instant.");
+        replaceLocal(id, before);
+        return;
+      }
+      serverUpdateLead(id, serverPatch).then(
+        (saved) => replaceLocal(id, saved),
+        (error) => {
+          replaceLocal(id, before);
+          fail(error);
+        },
+      );
+    };
+
+    const trashLeads = async (ids: string[]) => {
+      const serverIds = ids.filter(isServerId);
+      const removed = stateRef.current.leads.filter((l) => ids.includes(l.id));
+      setState((s) => ({ ...s, leads: s.leads.filter((l) => !ids.includes(l.id)) }));
+      try {
+        const done: string[] = [];
+        for (let i = 0; i < serverIds.length; i += 500) {
+          done.push(...(await serverTrash(serverIds.slice(i, i + 500))).ids);
+        }
+        return done;
+      } catch (error) {
+        setState((s) => ({ ...s, leads: [...removed, ...s.leads] }));
+        fail(error);
+        return [];
+      }
+    };
+
+    return {
+      loadLeads: async () => {
+        setState((s) => ({ ...s, leadsStatus: "loading" }));
+        try {
+          const leads = await fetchAllLeads();
+          setState((s) => ({ ...s, leads, leadsStatus: "ready" }));
+        } catch {
+          setState((s) => ({ ...s, leadsStatus: "error" }));
+        }
+      },
+      createLead: async (l: Omit<Lead, "id">) => {
+        const saved = await serverCreateLead(toServerInput(l));
+        insertLocal(saved);
+        return saved;
+      },
+      addLead: (l: Omit<Lead, "id"> & { id?: string }) => {
+        const draft: Lead = { stage: "new", saved: false, tags: [], ...l, id: uniqueId("tmp-") };
+        let input: ParsedLeadInput;
+        try {
+          input = toServerInput(draft);
+        } catch (error) {
+          fail(error);
+          return draft;
+        }
+        insertLocal(draft);
+        serverCreateLead(input).then(
+          (saved) => replaceLocal(draft.id, saved),
+          (error) => {
+            replaceLocal(draft.id, undefined);
+            fail(error);
+          },
+        );
+        return draft;
+      },
+      updateLead,
+      deleteLead: (id: string) => void trashLeads([id]),
+      trashLeads,
+      restoreLeads: async (ids: string[]) => {
+        try {
+          const restored = await serverRestore(ids.filter(isServerId));
+          setState((s) => ({
+            ...s,
+            leads: [...restored, ...s.leads.filter((l) => !restored.some((r) => r.id === l.id))],
+          }));
+          return restored;
+        } catch (error) {
+          fail(error);
+          return [];
+        }
+      },
+      bulkUpdateLeads: async (ids: string[], patch: { stage?: Lead["stage"]; saved?: boolean }) => {
+        const before = stateRef.current.leads;
+        setState((s) => ({
+          ...s,
+          leads: s.leads.map((l) => (ids.includes(l.id) ? { ...l, ...patch } : l)),
+        }));
+        try {
+          const serverIds = ids.filter(isServerId);
+          for (let i = 0; i < serverIds.length; i += 500) {
+            await serverBulkUpdate(serverIds.slice(i, i + 500), patch);
+          }
+        } catch (error) {
+          setState((s) => ({ ...s, leads: before }));
+          fail(error);
+          throw error;
+        }
+      },
+      importLeads: async (inputs: ParsedLeadInput[], onProgress?: (done: number) => void) => {
+        const { created, duplicates } = await serverImport(inputs, onProgress);
+        setState((s) => ({
+          ...s,
+          leads: [...created, ...s.leads],
+          companies: created.reduce(withAutoCompany, s.companies),
+        }));
+        return { created: created.length, duplicates };
+      },
+    };
+  }, []);
+
   const actions: Actions = useMemo(
     () => ({
       setUser,
@@ -587,77 +784,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         ),
       deleteTask: (id) => update("tasks", (ts) => ts.filter((t) => t.id !== id)),
 
-      toggleLeadSaved: (id) =>
-        update("leads", (ls) => ls.map((l) => (l.id === id ? { ...l, saved: !l.saved } : l))),
-
-      addLead: (l) => {
-        const newLead: Lead = {
-          id: l.id ?? uniqueId("l"),
-          name: l.name,
-          title: l.title,
-          company: l.company,
-          industry: l.industry || "—",
-          location: l.location || "—",
-          status: l.status ?? "queued",
-          score: l.score ?? null,
-          email: l.email,
-          phone: l.phone,
-          signal: l.signal,
-          stage: l.stage ?? "new",
-          saved: l.saved ?? false,
-          avatarUrl: l.avatarUrl,
-          companyLogoUrl: l.companyLogoUrl,
-          linkedin: l.linkedin,
-          website: l.website,
-          tags: l.tags ?? [],
-          notes: l.notes ?? "",
-        };
-
-        setState((s) => {
-          let nextCompanies = s.companies;
-
-          if (
-            newLead.company &&
-            newLead.company.trim() &&
-            newLead.company.trim() !== "—" &&
-            !findCompanyByName(s.companies, newLead.company)
-          ) {
-            const autoCompany = buildCompanyFromLead(newLead);
-            nextCompanies = [autoCompany, ...s.companies];
-          }
-
-          return {
-            ...s,
-            leads: [newLead, ...s.leads],
-            companies: nextCompanies,
-          };
-        });
-
-        return newLead;
+      toggleLeadSaved: (id) => {
+        const lead = stateRef.current.leads.find((l) => l.id === id);
+        if (lead) leadActions.updateLead(id, { saved: !lead.saved });
       },
-
-      updateLead: (id, patch) => {
-        setState((s) => {
-          const nextLeads = s.leads.map((l) => (l.id === id ? { ...l, ...patch, id: l.id } : l));
-
-          let nextCompanies = s.companies;
-
-          if (patch.company && patch.company.trim() && patch.company.trim() !== "—") {
-            const exists = findCompanyByName(s.companies, patch.company);
-            if (!exists) {
-              const lead = nextLeads.find((l) => l.id === id);
-              if (lead) {
-                const autoCompany = buildCompanyFromLead(lead);
-                nextCompanies = [autoCompany, ...s.companies];
-              }
-            }
-          }
-
-          return { ...s, leads: nextLeads, companies: nextCompanies };
-        });
-      },
-
-      deleteLead: (id) => update("leads", (ls) => ls.filter((l) => l.id !== id)),
+      ...leadActions,
 
       toggleCompanySaved: (id) =>
         update("companies", (cs) => cs.map((c) => (c.id === id ? { ...c, saved: !c.saved } : c))),
@@ -1013,8 +1144,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         setUndoEntry(null);
         try {
           localStorage.removeItem(STORAGE_KEY);
-        } catch {
-        }
+        } catch {}
       },
       syncData,
       setSyncStatus,
@@ -1035,6 +1165,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       pushUndo,
       undoLastAction,
       clearUndo,
+      leadActions,
     ],
   );
 

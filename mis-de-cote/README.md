@@ -98,3 +98,10 @@ Rendez-vous et Opportunités (`components/dashboard/agenda-cards.tsx` et
 (`components/forms/form-builder.tsx`, `lib/forms/embed.ts`), pages
 `deals/new.tsx`, `forms/$id.tsx`, `forms/new.tsx`, et
 `components/enrichment/enrich-launcher.tsx`, `source-list.tsx`.
+
+## Prospects : boutons sans traitement réel
+
+Rangés dans `frontend/components/people/actions-hors-mvp.tsx` (code d'origine en
+commentaire) et `frontend/components/people/call-dialog.tsx` (softphone simulé) :
+« Enrichir », « Ajouter à une séquence », « Trouver » (email / téléphone), l'envoi
+d'email simulé. Les menus les réaffichent dès qu'une vraie action leur est passée.

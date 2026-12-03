@@ -43,6 +43,9 @@ export function rowToLead(row: ProspectRow): Lead {
     linkedin: row.linkedinUrl,
     website: row.websiteUrl,
     notes: row.notes,
+    nextFollowUpAt: row.nextFollowUpAt?.toISOString(),
+    lastContactedAt: row.lastContactedAt?.toISOString(),
+    deletedAt: row.deletedAt?.toISOString(),
   };
   for (const [key, value] of Object.entries(optional)) {
     if (value !== null && value !== undefined) Object.assign(lead, { [key]: value });
@@ -71,6 +74,7 @@ export function inputToInsert(input: ParsedLeadInput, userId: string): ProspectI
     websiteUrl: input.website ?? null,
     tags: input.tags ?? [],
     notes: input.notes ?? null,
+    nextFollowUpAt: input.nextFollowUpAt ? new Date(input.nextFollowUpAt) : null,
   };
 }
 
@@ -93,15 +97,17 @@ const PATCH_COLUMNS = {
   website: "websiteUrl",
   tags: "tags",
   notes: "notes",
+  nextFollowUpAt: "nextFollowUpAt",
 } as const satisfies Record<keyof LeadPatch, keyof ProspectInsert>;
 
 export function patchToUpdate(patch: LeadPatch): Partial<ProspectInsert> {
   const update: Partial<ProspectInsert> = {};
   for (const key of Object.keys(PATCH_COLUMNS) as (keyof LeadPatch)[]) {
-    let value = patch[key];
+    let value: unknown = patch[key];
     if (value === undefined) continue;
     if (key === "company" && value === "") value = null;
     if (key === "email" && typeof value === "string") value = value.toLowerCase();
+    if (key === "nextFollowUpAt" && typeof value === "string") value = new Date(value);
     Object.assign(update, { [PATCH_COLUMNS[key]]: value });
   }
   update.updatedAt = new Date();

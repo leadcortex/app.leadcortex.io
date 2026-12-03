@@ -29,11 +29,7 @@ import {
 import { SearchSelect } from "@/components/common/search-select";
 import { ScoreStepper } from "@/components/ui/score-stepper";
 import { ImageUploader } from "@/components/ui/image-uploader";
-import {
-  INDUSTRY_OPTIONS,
-  SIGNAL_OPTIONS,
-  STAGE_OPTIONS,
-} from "@/lib/people/helpers";
+import { INDUSTRY_OPTIONS, SIGNAL_OPTIONS, STAGE_OPTIONS } from "@/lib/people/helpers";
 import { cn } from "@/lib/core/utils";
 
 const inputCls =
@@ -103,21 +99,28 @@ export function EditPeopleDialog({ open, onOpenChange, lead, onSave }: EditPeopl
       signal: lead.signal || "",
       stage: lead.stage || "new",
       score: lead.score !== null && lead.score !== undefined ? String(lead.score) : "",
-      tags: lead.tags || "",
+      tags: Array.isArray(lead.tags) ? lead.tags.join(", ") : lead.tags || "",
       notes: lead.notes || "",
       avatarUrl: lead.avatarUrl || "",
       companyLogoUrl: lead.companyLogoUrl || "",
     });
   }, [open, lead]);
 
-  const update = (key: string, value: string) =>
-    setForm((p) => ({ ...p, [key]: value }));
+  const update = (key: string, value: string) => setForm((p) => ({ ...p, [key]: value }));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSave({
       ...form,
       score: form.score ? Number(form.score) : null,
+      tags: [
+        ...new Set(
+          form.tags
+            .split(",")
+            .map((t: string) => t.trim())
+            .filter(Boolean),
+        ),
+      ],
       avatarUrl: form.avatarUrl || undefined,
       companyLogoUrl: form.companyLogoUrl || undefined,
     });

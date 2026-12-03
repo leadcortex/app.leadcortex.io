@@ -3,6 +3,8 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -150,7 +152,10 @@ export const prospects = pgTable(
     score: real("score"),
     stage: text("stage"),
     saved: boolean("saved").notNull().default(false),
-    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    tags: text("tags")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     notes: text("notes"),
     signal: text("signal"),
     phone: text("phone"),
@@ -165,6 +170,10 @@ export const prospects = pgTable(
       companySize?: string;
       customAttributes?: Record<string, unknown>;
     }>(),
+    nextFollowUpAt: timestamp("next_follow_up_at", { withTimezone: true, mode: "date" }),
+    lastContactedAt: timestamp("last_contacted_at", { withTimezone: true, mode: "date" }),
+    // Corbeille : une ligne avec deleted_at n'apparaît plus que dans la corbeille.
+    deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "date" }),
     createdAt: createdAt(),
     updatedAt: createdAt("updated_at"),
   },
@@ -172,6 +181,42 @@ export const prospects = pgTable(
     index("prospects_user_id_idx").on(table.userId),
     index("prospects_email_idx").on(table.email),
     index("prospects_user_created_idx").on(table.userId, table.createdAt),
+    // Cible de la clé étrangère composée des activités : une activité ne peut
+    // viser qu'un prospect du même utilisateur.
+    uniqueIndex("prospects_id_user_uidx").on(table.id, table.userId),
+  ],
+);
+
+export const prospectActivities = pgTable(
+  "prospect_activities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    prospectId: uuid("prospect_id").notNull(),
+    kind: text("kind").notNull(),
+    title: text("title").notNull().default(""),
+    body: text("body"),
+    dueAt: timestamp("due_at", { withTimezone: true, mode: "date" }),
+    doneAt: timestamp("done_at", { withTimezone: true, mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.prospectId, table.userId],
+      foreignColumns: [prospects.id, prospects.userId],
+      name: "prospect_activities_prospect_owner_fk",
+    }).onDelete("cascade"),
+    index("prospect_activities_user_prospect_idx").on(
+      table.userId,
+      table.prospectId,
+      table.createdAt,
+    ),
+    check(
+      "prospect_activities_kind_check",
+      sql`${table.kind} in ('note', 'call', 'email', 'meeting', 'task')`,
+    ),
   ],
 );
 
@@ -196,7 +241,10 @@ export const companies = pgTable(
     websiteUrl: text("website_url"),
     description: text("description"),
     notes: text("notes"),
-    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    tags: text("tags")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     createdAt: createdAt(),
     updatedAt: createdAt("updated_at"),
   },

@@ -3,7 +3,16 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
-import { leadInputSchema, leadPatchSchema, listLeadsSchema, leadIdSchema } from "./lead";
+import {
+  createActivitySchema,
+  importLeadsSchema,
+  leadIdSchema,
+  leadIdsSchema,
+  leadInputSchema,
+  leadPatchSchema,
+  listLeadsSchema,
+  toLeadInput,
+} from "./lead";
 
 describe("schémas Prospect", () => {
   test("accepte un prospect avec seulement un nom", () => {
@@ -91,5 +100,54 @@ describe("schémas Prospect", () => {
   test("le module partagé n'importe rien du serveur", () => {
     const source = readFileSync(new URL("./lead.ts", import.meta.url), "utf8");
     expect(source).not.toMatch(/from\s+["'][^"']*(server|drizzle|node:)/);
+  });
+});
+
+describe("photo recadrée, relance, lots et activités", () => {
+  test("image en data URL : PNG, JPEG ou WebP seulement", () => {
+    expect(
+      leadPatchSchema.safeParse({ avatarUrl: "data:image/png;base64,iVBORw0KGgo=" }).success,
+    ).toBe(true);
+    expect(
+      leadPatchSchema.safeParse({ avatarUrl: "data:image/svg+xml;base64,PHN2Zz4=" }).success,
+    ).toBe(false);
+    expect(leadPatchSchema.safeParse({ avatarUrl: "data:image/png;base64,<script>" }).success).toBe(
+      false,
+    );
+  });
+
+  test("prochaine relance : date ISO ou null", () => {
+    expect(leadPatchSchema.safeParse({ nextFollowUpAt: "2027-01-05T09:00:00.000Z" }).success).toBe(
+      true,
+    );
+    expect(leadPatchSchema.safeParse({ nextFollowUpAt: null }).success).toBe(true);
+    expect(leadPatchSchema.safeParse({ nextFollowUpAt: "demain" }).success).toBe(false);
+  });
+
+  test("lots bornés : 500 identifiants, 200 lignes d'import", () => {
+    const ids = (n: number) => Array.from({ length: n }, () => crypto.randomUUID());
+    expect(leadIdsSchema.safeParse({ ids: ids(500) }).success).toBe(true);
+    expect(leadIdsSchema.safeParse({ ids: ids(501) }).success).toBe(false);
+    expect(leadIdsSchema.safeParse({ ids: [] }).success).toBe(false);
+    expect(importLeadsSchema.safeParse({ leads: [{ name: "A", userId: "x" }] }).success).toBe(
+      false,
+    );
+  });
+
+  test("activité : type connu, titre borné", () => {
+    const base = { prospectId: crypto.randomUUID(), title: "Appel" };
+    expect(createActivitySchema.safeParse({ ...base, kind: "call" }).success).toBe(true);
+    expect(createActivitySchema.safeParse({ ...base, kind: "sql" }).success).toBe(false);
+    expect(
+      createActivitySchema.safeParse({ ...base, kind: "note", title: "a".repeat(201) }).success,
+    ).toBe(false);
+  });
+
+  test("toLeadInput garde la ligne sans ses champs invalides", () => {
+    expect(toLeadInput({ name: "A", email: "x", website: "acme.fr", userId: "u" })).toEqual(
+      expect.objectContaining({ name: "A", website: "https://acme.fr" }),
+    );
+    expect(toLeadInput({ name: "A", email: "x" })).not.toHaveProperty("email");
+    expect(toLeadInput({ email: "a@b.fr" })).toBeNull();
   });
 });
