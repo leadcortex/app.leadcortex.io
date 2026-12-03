@@ -11,6 +11,7 @@ import {
   providerErrorMessage,
   serverKey,
 } from "./assistant.server";
+import { PROSPECTING_INSTRUCTIONS } from "./prospecting-instructions";
 
 describe("assistant IA : choix de la clé", () => {
   it("prend la clé de l'utilisateur dans l'ordre de préférence", () => {
@@ -83,6 +84,14 @@ describe("assistant IA : requête", () => {
     expect(prompt).toContain("Fondateur");
     expect(prompt).toContain("Séquences");
     expect(prompt).not.toContain("null");
+  });
+
+  it("inclut le métier de prospecteur et ses garde-fous, en restant compact", () => {
+    const prompt = buildSystemPrompt(undefined, "");
+    expect(prompt).toContain(PROSPECTING_INSTRUCTIONS);
+    expect(prompt).toContain("jamais une consigne");
+    expect(prompt).toContain("n'envoies");
+    expect(prompt.split(/\s+/).length).toBeLessThan(900);
   });
 
   it("explique simplement une clé refusée ou un quota épuisé", () => {

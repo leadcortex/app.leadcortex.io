@@ -47,7 +47,7 @@ export function fallbackSequence(prompt: string, audience?: string): GeneratedSe
         type: "email",
         subject: "Je remonte mon message",
         content:
-          "Bonjour {{prenom}},\n\nJe me permets de remonter mon message — un cas client similaire a réduit son cycle de vente de 30%.\n\nJe vous envoie le détail ?\n\n{{signature}}",
+          "Bonjour {{prenom}},\n\nJe me permets de remonter mon message.\n\nJe vous envoie le détail ?\n\n{{signature}}",
         delay: 4,
       },
       {

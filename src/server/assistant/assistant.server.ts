@@ -24,6 +24,7 @@ import { withUser } from "../db/with-user.server";
 import { isSameOriginRequest, readLimitedBody } from "../http/web.server";
 import { ONBOARDING_PROVIDERS, type OnboardingProvider } from "../onboarding/onboarding.server";
 import { consumeAiQuota } from "../security/ai-quota.server";
+import { PROSPECTING_INSTRUCTIONS } from "./prospecting-instructions";
 
 const MAX_BODY_BYTES = 400_000;
 const MAX_OUTPUT_TOKENS = 4_000;
@@ -131,9 +132,11 @@ export function buildSystemPrompt(profile: Profile, context: string): string {
   const lines = [
     "Tu es l'assistant IA de LeadCortex, un outil de prospection commerciale B2B.",
     "Tu aides l'utilisateur à trouver et qualifier des prospects, écrire des emails et des séquences de relance, préparer ses appels et répondre aux objections.",
-    "Réponds en français, de façon concrète et concise. Tutoie l'utilisateur.",
+    "Réponds dans la langue de l'utilisateur (français par défaut), de façon concrète et concise. En français, tutoie-le.",
     "Quand tu écris un email, donne un objet puis le corps, prêt à copier, sans jargon marketing.",
     "N'invente pas de chiffres ni de faits sur une entreprise réelle : si tu ne sais pas, dis-le.",
+    "",
+    PROSPECTING_INSTRUCTIONS,
   ];
   if (profile) {
     const facts = [
