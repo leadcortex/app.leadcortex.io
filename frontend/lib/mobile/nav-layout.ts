@@ -16,6 +16,7 @@ import {
   LayoutGrid,
   ListChecks,
   Mail,
+  MapFold,
   MessageSquare,
   MoreHorizontal,
   Phone,
@@ -40,6 +41,7 @@ const FULL_CATALOG: NavPage[] = [
   { key: "academy", label: "Academy", icon: GraduationCap, to: "/app/academy", group: "Principales" },
   { key: "people", label: "Prospects", icon: Users, to: "/app/people", group: "Principales" },
   { key: "companies", label: "Entreprises", icon: Building2, to: "/app/companies", group: "Principales" },
+  { key: "carte", label: "Carte Lead", icon: MapFold, to: "/app/carte", group: "Principales" },
   { key: "home", label: "Accueil", icon: Home, to: "/app", exact: true, group: "Principales" },
   { key: "hub", label: "Hub", icon: LayoutGrid, to: "/app/hub", group: "Principales" },
   { key: "sequences", label: "Séquences", icon: Send, to: "/app/sequences", group: "Engager" },
@@ -67,7 +69,7 @@ export const NAV_MAX = 5;
 export type MobileNavLayout = { keys: string[]; forceBubble: boolean };
 
 export const DEFAULT_NAV_LAYOUT: MobileNavLayout = {
-  keys: ["people", "companies", "home", "sequences", "emails"],
+  keys: ["people", "companies", "home", "carte", "sequences"],
   forceBubble: false,
 };
 

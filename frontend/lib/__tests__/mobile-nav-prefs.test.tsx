@@ -42,8 +42,8 @@ describe("readMobileNavLayout", () => {
       "people",
       "companies",
       "home",
+      "carte",
       "sequences",
-      "emails",
     ]);
   });
 

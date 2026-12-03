@@ -171,7 +171,7 @@ export function buildMessages(req: AssistantRequest): ChatMessage[] {
   return [...history, { role: "user", content: parts.filter(Boolean).join("\n\n") }];
 }
 
-async function loadUserData(
+export async function loadUserData(
   userId: string,
 ): Promise<{ key: ResolvedKey | null; profile: Profile }> {
   return withUser(userId, async (tx) => {
