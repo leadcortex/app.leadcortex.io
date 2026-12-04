@@ -1,0 +1,215 @@
+// frontend/components/mailbox/compose.tsx
+// Fenêtre d'écriture : nouveau message, réponse, transfert, brouillon.
+
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Paperclip, X } from "@/components/icons";
+import type { MailDraftFields, MailSendInput } from "@shared/types/mail-types";
+import { deleteDraft, saveDraft, sendMessage } from "./mail-api";
+
+export type ComposeState = {
+  fields: MailDraftFields;
+  mode: "new" | "reply" | "forward";
+  sourceMessageId?: string;
+  draftId?: string;
+};
+
+export const EMPTY_FIELDS: MailDraftFields = { to: "", cc: "", bcc: "", subject: "", body: "" };
+
+const MAX_FILES_BYTES = 10 * 1024 * 1024;
+
+function toBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+    reader.onerror = () => reject(new Error(`Impossible de lire ${file.name}.`));
+    reader.readAsDataURL(file);
+  });
+}
+
+export function Compose({
+  accountId,
+  state,
+  onClose,
+  onDone,
+}: {
+  accountId: string;
+  state: ComposeState;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [fields, setFields] = useState(state.fields);
+  const [files, setFiles] = useState<File[]>([]);
+  const [showCc, setShowCc] = useState(Boolean(state.fields.cc || state.fields.bcc));
+  const [busy, setBusy] = useState(false);
+  const draftId = useRef(state.draftId);
+  const dirty = JSON.stringify(fields) !== JSON.stringify(state.fields) || files.length > 0;
+
+  const set = (key: keyof MailDraftFields) => (event: { target: { value: string } }) =>
+    setFields((current) => ({ ...current, [key]: event.target.value }));
+
+  const payload = async (): Promise<MailSendInput> => ({
+    accountId,
+    ...fields,
+    mode: state.mode,
+    sourceMessageId: state.sourceMessageId,
+    draftId: draftId.current,
+    attachments: await Promise.all(
+      files.map(async (file) => ({ name: file.name, mime: file.type, data: await toBase64(file) })),
+    ),
+  });
+
+  const run = async (task: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await task();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Échec de l’envoi.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const send = () =>
+    run(async () => {
+      await sendMessage(await payload());
+      toast.success("Message envoyé.");
+      onDone();
+      onClose();
+    });
+
+  // Comme Gmail : fermer garde le brouillon.
+  const close = () => {
+    if (!dirty) return onClose();
+    void run(async () => {
+      draftId.current = (await saveDraft(await payload())).draftId;
+      toast.success("Brouillon enregistré dans Gmail.");
+      onDone();
+      onClose();
+    });
+  };
+
+  const discard = () =>
+    run(async () => {
+      if (draftId.current) {
+        await deleteDraft(accountId, draftId.current);
+        onDone();
+      }
+      onClose();
+    });
+
+  const addFiles = (list: FileList | null) => {
+    const next = [...files, ...Array.from(list ?? [])];
+    if (next.reduce((total, file) => total + file.size, 0) > MAX_FILES_BYTES) {
+      toast.error("10 Mo de pièces jointes au maximum.");
+      return;
+    }
+    setFiles(next);
+  };
+
+  const row = (key: "to" | "cc" | "bcc" | "subject", label: string) => (
+    <label className="flex items-center gap-2 text-sm">
+      <span className="w-12 shrink-0 text-muted-foreground">{label}</span>
+      <Input value={fields[key]} onChange={set(key)} autoFocus={key === "to" && !fields.to} />
+    </label>
+  );
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && !busy && close()}>
+      <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>
+            {state.mode === "reply"
+              ? "Répondre"
+              : state.mode === "forward"
+                ? "Transférer"
+                : "Nouveau message"}
+          </DialogTitle>
+        </DialogHeader>
+        <form
+          className="space-y-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void send();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) void send();
+          }}
+        >
+          {row("to", "À")}
+          {showCc && row("cc", "Cc")}
+          {showCc && row("bcc", "Cci")}
+          {row("subject", "Objet")}
+          <Textarea
+            aria-label="Message"
+            value={fields.body}
+            onChange={set("body")}
+            rows={12}
+            autoFocus={Boolean(fields.to)}
+            onFocus={(event) => {
+              if (fields.body.startsWith("\n")) event.target.setSelectionRange(0, 0);
+            }}
+          />
+          {state.mode === "forward" && (
+            <p className="text-xs text-muted-foreground">
+              Les pièces jointes d’origine sont reprises.
+            </p>
+          )}
+          {files.length > 0 && (
+            <ul className="flex flex-wrap gap-2">
+              {files.map((file, index) => (
+                <li key={`${file.name}-${index}`} className="flex items-center gap-1 text-xs">
+                  {file.name}
+                  <button
+                    type="button"
+                    aria-label={`Retirer ${file.name}`}
+                    onClick={() => setFiles(files.filter((_, i) => i !== index))}
+                  >
+                    <X className="size-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap items-center gap-2 pt-2">
+            <Button type="submit" disabled={busy || !(fields.to || fields.cc || fields.bcc)}>
+              {busy ? "Patientez…" : "Envoyer"}
+            </Button>
+            <label className="cursor-pointer rounded-md p-2 hover:bg-muted" title="Joindre">
+              <Paperclip className="size-4" />
+              <input
+                type="file"
+                multiple
+                className="sr-only"
+                aria-label="Joindre des fichiers"
+                onChange={(event) => {
+                  addFiles(event.target.files);
+                  event.target.value = "";
+                }}
+              />
+            </label>
+            {!showCc && (
+              <Button type="button" variant="ghost" size="sm" onClick={() => setShowCc(true)}>
+                Cc / Cci
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="ml-auto"
+              disabled={busy}
+              onClick={() => void discard()}
+            >
+              Supprimer le brouillon
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

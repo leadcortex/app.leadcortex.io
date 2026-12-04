@@ -113,3 +113,10 @@ Rangés dans `frontend/components/people/actions-hors-mvp.tsx` (code d'origine e
 commentaire) et `frontend/components/people/call-dialog.tsx` (softphone simulé) :
 « Enrichir », « Ajouter à une séquence », « Trouver » (email / téléphone), l'envoi
 d'email simulé. Les menus les réaffichent dès qu'une vraie action leur est passée.
+
+## Emails : ancien écran
+
+L’écran d’origine (boîte de démonstration, report, envoi programmé, gestion locale des
+libellés) est dans `frontend/routes/app/emails/`, `frontend/components/mail/`,
+`frontend/hooks/use-gmail-*.ts` et `frontend/lib/mail/`. La page actuelle est la boîte
+Gmail réelle (`frontend/components/mailbox/`).

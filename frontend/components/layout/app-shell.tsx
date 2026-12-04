@@ -151,18 +151,15 @@ function AppShellBody({ children }: { children: ReactNode }) {
   const isFullBleed = /^\/app\/(conversations|emails|academy|carte)/.test(pathname);
 
   const groups = useMemo(() => {
-    const unreadEmails = emails.filter((e) => e.unread).length;
     const pendingTasks = tasks.filter((t) => !t.done).length;
     return staticGroups.map((g) => ({
       ...g,
       items: g.items.map((it) => {
-        if (it.to === "/app/emails" && unreadEmails > 0)
-          return { ...it, badge: String(unreadEmails) };
         if (it.to === "/app/hub" && pendingTasks > 0) return { ...it, badge: String(pendingTasks) };
         return it;
       }),
     }));
-  }, [emails, tasks]);
+  }, [tasks]);
 
   const badges = useMemo(() => {
     const map: Record<string, string> = {};

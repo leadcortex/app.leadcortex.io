@@ -49,8 +49,8 @@ import { Route as LegalDpaRouteImport } from './../frontend/routes/legal.dpa'
 import { Route as LegalMentionsLegalesRouteImport } from './../frontend/routes/legal.mentions-legales'
 import { Route as LegalPaiementRouteImport } from './../frontend/routes/legal.paiement'
 import { Route as ApiAuthSplatRouteImport } from './../frontend/routes/api/auth/$'
+import { Route as ApiMailSplatRouteImport } from './../frontend/routes/api/mail/$'
 import { Route as ApiMailAccountsRouteImport } from './../frontend/routes/api/mail/accounts'
-import { Route as ApiMailMessagesRouteImport } from './../frontend/routes/api/mail/messages'
 import { Route as AppCompaniesIdRouteImport } from './../frontend/routes/app/companies/$id'
 import { Route as AppCompaniesNewRouteImport } from './../frontend/routes/app/companies/new'
 import { Route as AppEmailsIndexRouteImport } from './../frontend/routes/app/emails/index'
@@ -256,14 +256,14 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMailSplatRoute = ApiMailSplatRouteImport.update({
+  id: '/api/mail/$',
+  path: '/api/mail/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMailAccountsRoute = ApiMailAccountsRouteImport.update({
   id: '/api/mail/accounts',
   path: '/api/mail/accounts',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiMailMessagesRoute = ApiMailMessagesRouteImport.update({
-  id: '/api/mail/messages',
-  path: '/api/mail/messages',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppCompaniesIdRoute = AppCompaniesIdRouteImport.update({
@@ -376,8 +376,8 @@ export interface FileRoutesByFullPath {
   '/legal/paiement': typeof LegalPaiementRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/mail/$': typeof ApiMailSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
-  '/api/mail/messages': typeof ApiMailMessagesRoute
   '/app/companies/$id': typeof AppCompaniesIdRoute
   '/app/companies/new': typeof AppCompaniesNewRoute
   '/app/people/$id': typeof AppPeopleIdRoute
@@ -430,8 +430,8 @@ export interface FileRoutesByTo {
   '/legal/paiement': typeof LegalPaiementRoute
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/mail/$': typeof ApiMailSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
-  '/api/mail/messages': typeof ApiMailMessagesRoute
   '/app/companies/$id': typeof AppCompaniesIdRoute
   '/app/companies/new': typeof AppCompaniesNewRoute
   '/app/people/$id': typeof AppPeopleIdRoute
@@ -487,8 +487,8 @@ export interface FileRoutesById {
   '/legal/paiement': typeof LegalPaiementRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/mail/$': typeof ApiMailSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
-  '/api/mail/messages': typeof ApiMailMessagesRoute
   '/app/companies/$id': typeof AppCompaniesIdRoute
   '/app/companies/new': typeof AppCompaniesNewRoute
   '/app/people/$id': typeof AppPeopleIdRoute
@@ -545,8 +545,8 @@ export interface FileRouteTypes {
     | '/legal/paiement'
     | '/app/'
     | '/api/auth/$'
+    | '/api/mail/$'
     | '/api/mail/accounts'
-    | '/api/mail/messages'
     | '/app/companies/$id'
     | '/app/companies/new'
     | '/app/people/$id'
@@ -599,8 +599,8 @@ export interface FileRouteTypes {
     | '/legal/paiement'
     | '/app'
     | '/api/auth/$'
+    | '/api/mail/$'
     | '/api/mail/accounts'
-    | '/api/mail/messages'
     | '/app/companies/$id'
     | '/app/companies/new'
     | '/app/people/$id'
@@ -655,8 +655,8 @@ export interface FileRouteTypes {
     | '/legal/paiement'
     | '/app/'
     | '/api/auth/$'
+    | '/api/mail/$'
     | '/api/mail/accounts'
-    | '/api/mail/messages'
     | '/app/companies/$id'
     | '/app/companies/new'
     | '/app/people/$id'
@@ -700,8 +700,8 @@ export interface RootRouteChildren {
   LegalMentionsLegalesRoute: typeof LegalMentionsLegalesRoute
   LegalPaiementRoute: typeof LegalPaiementRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiMailSplatRoute: typeof ApiMailSplatRoute
   ApiMailAccountsRoute: typeof ApiMailAccountsRoute
-  ApiMailMessagesRoute: typeof ApiMailMessagesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -972,18 +972,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/mail/$': {
+      id: '/api/mail/$'
+      path: '/api/mail/$'
+      fullPath: '/api/mail/$'
+      preLoaderRoute: typeof ApiMailSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/mail/accounts': {
       id: '/api/mail/accounts'
       path: '/api/mail/accounts'
       fullPath: '/api/mail/accounts'
       preLoaderRoute: typeof ApiMailAccountsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/mail/messages': {
-      id: '/api/mail/messages'
-      path: '/api/mail/messages'
-      fullPath: '/api/mail/messages'
-      preLoaderRoute: typeof ApiMailMessagesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/companies/$id': {
@@ -1220,8 +1220,8 @@ const rootRouteChildren: RootRouteChildren = {
   LegalMentionsLegalesRoute: LegalMentionsLegalesRoute,
   LegalPaiementRoute: LegalPaiementRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiMailSplatRoute: ApiMailSplatRoute,
   ApiMailAccountsRoute: ApiMailAccountsRoute,
-  ApiMailMessagesRoute: ApiMailMessagesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -101,12 +101,13 @@ export function ConnectionsContent() {
   const gmailConnection: ConnectionProvider = {
     id: "gmail",
     name: "Gmail",
-    description: "Lecture seule de la boîte Gmail.",
+    description: "Lire, trier et envoyer depuis LeadCortex.",
     status: gmailAccount ? "connected" : "disconnected",
     accountEmail: gmailAccount?.address,
-    scopes: gmailAccount?.scopes.includes("https://www.googleapis.com/auth/gmail.readonly")
-      ? "gmail.readonly"
-      : undefined,
+    scopes: gmailAccount?.scopes
+      .find((scope) => scope.includes("/auth/gmail."))
+      ?.split("/")
+      .pop(),
   };
   const connections: ConnectionProvider[] = [
     googleConnection,
@@ -214,9 +215,9 @@ export function ConnectionsContent() {
                       type="button"
                       size="sm"
                       variant="outline"
-                      onClick={() => toast.info("L’accès Gmail est configuré en lecture seule.")}
+                      onClick={() => window.location.assign("/auth/gmail")}
                     >
-                      Gérer
+                      Reconnecter
                     </Button>
                     <Button
                       type="button"

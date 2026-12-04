@@ -16,15 +16,15 @@ import {
 } from "../http/web.server";
 import { withUser } from "../db/with-user.server";
 import { assertTokenEncryptionKey, decryptToken, encryptToken } from "./token-crypto.server";
-import type { EmailRecord } from "@shared/types/email-types";
+import { handleMailboxRequest } from "./gmail-mailbox.server";
 
 const GMAIL_OAUTH_COOKIE = "lc_gmail_oauth_tx";
 const GMAIL_OAUTH_TTL_SECONDS = 60 * 10;
-const GMAIL_READ_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+// gmail.modify couvre la lecture, le classement, les brouillons et l'envoi.
+export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.modify";
 const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 const GOOGLE_PROFILE_ENDPOINT = "https://openidconnect.googleapis.com/v1/userinfo";
 const GOOGLE_REVOKE_ENDPOINT = "https://oauth2.googleapis.com/revoke";
-const GMAIL_API_ENDPOINT = "https://gmail.googleapis.com/gmail/v1/users/me";
 
 type GoogleTokens = {
   access_token: string;
@@ -57,21 +57,7 @@ type GoogleProfile = {
   email_verified?: unknown;
 };
 
-type GmailMessage = {
-  id?: unknown;
-  threadId?: unknown;
-  labelIds?: unknown;
-  internalDate?: unknown;
-  snippet?: unknown;
-  payload?: {
-    headers?: Array<{ name?: unknown; value?: unknown }>;
-    mimeType?: unknown;
-    body?: { data?: unknown };
-    parts?: GmailMessage["payload"][];
-  };
-};
-
-function json(data: unknown, status = 200): Response {
+export function json(data: unknown, status = 200): Response {
   return Response.json(data, {
     status,
     headers: { "Cache-Control": "no-store" },
@@ -102,7 +88,7 @@ function beginGmailOAuth(userId: string): Response {
     client_id: clientId,
     redirect_uri: redirectUri,
     response_type: "code",
-    scope: `openid email profile ${GMAIL_READ_SCOPE}`,
+    scope: `openid email profile ${GMAIL_SCOPE}`,
     state,
     code_challenge: challenge,
     code_challenge_method: "S256",
@@ -159,8 +145,8 @@ async function fetchGmailTokens(request: Request, verifier: string): Promise<Goo
   });
   if (!tokenResponse.ok) throw new Error("Google rejected the Gmail authorization code.");
   const tokens = parseGoogleTokens(await tokenResponse.json());
-  if (tokens.scope && !tokens.scope.split(/\s+/).includes(GMAIL_READ_SCOPE)) {
-    throw new Error("Google did not grant the required Gmail read-only permission.");
+  if (tokens.scope && !tokens.scope.split(/\s+/).includes(GMAIL_SCOPE)) {
+    throw new Error("Google did not grant the required Gmail permission.");
   }
   return tokens;
 }
@@ -202,7 +188,7 @@ async function completeGmailOAuth(request: Request): Promise<Response> {
   const grantedScopes =
     typeof tokens.scope === "string"
       ? tokens.scope.split(/\s+/).filter(Boolean)
-      : ["openid", "email", "profile", GMAIL_READ_SCOPE];
+      : ["openid", "email", "profile", GMAIL_SCOPE];
   const expiresIn = typeof tokens.expires_in === "number" ? tokens.expires_in : 3600;
   await withUser(user.id, async (tx) => {
     const existing = await tx
@@ -276,7 +262,12 @@ async function getGmailAccounts(request: Request): Promise<Response> {
       .from(mailAccounts)
       .where(and(eq(mailAccounts.userId, user.id), eq(mailAccounts.provider, "gmail"))),
   );
-  return json({ accounts: rows });
+  return json({
+    accounts: rows.map((account) => ({
+      ...account,
+      canWrite: account.scopes.includes(GMAIL_SCOPE),
+    })),
+  });
 }
 
 async function revokeGmailAccount(request: Request): Promise<Response> {
@@ -337,7 +328,7 @@ async function revokeGmailAccount(request: Request): Promise<Response> {
   return json({ ok: true });
 }
 
-async function getAccessToken(
+export async function getAccessToken(
   userId: string,
   account: {
     id: string;
@@ -396,239 +387,6 @@ async function getAccessToken(
   return tokens.access_token;
 }
 
-function headerValue(message: GmailMessage, headerName: string): string {
-  const headers = message.payload?.headers ?? [];
-  const header = headers.find(
-    (item) => typeof item.name === "string" && item.name.toLowerCase() === headerName.toLowerCase(),
-  );
-  return typeof header?.value === "string" ? header.value : "";
-}
-
-function parseAddress(value: string) {
-  const match = value.match(/^(.*?)\s*<([^<>]+)>$/);
-  if (!match) return { email: value.trim() };
-  return {
-    name: match[1]!.trim().replace(/^["']|["']$/g, "") || undefined,
-    email: match[2]!.trim(),
-  };
-}
-
-async function fetchGmailMessages(request: Request): Promise<Response> {
-  const user = await getCurrentUser(request);
-  if (!user) return json({ error: "Authentification requise." }, 401);
-  const query = new URL(request.url).searchParams;
-  const requestedAccountId = query.get("accountId");
-  if (
-    requestedAccountId &&
-    !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(requestedAccountId)
-  ) {
-    return json({ error: "Identifiant de compte Gmail invalide." }, 400);
-  }
-  const accountConditions = [
-    eq(mailAccounts.userId, user.id),
-    eq(mailAccounts.provider, "gmail"),
-    eq(mailAccounts.status, "connected"),
-  ];
-  if (requestedAccountId) accountConditions.push(eq(mailAccounts.id, requestedAccountId));
-  const account = await withUser(user.id, (tx) =>
-    tx
-      .select({
-        id: mailAccounts.id,
-        address: mailAccounts.address,
-        accessTokenEncrypted: mailAccounts.accessTokenEncrypted,
-        refreshTokenEncrypted: mailAccounts.refreshTokenEncrypted,
-        tokenExpiresAt: mailAccounts.tokenExpiresAt,
-      })
-      .from(mailAccounts)
-      .where(and(...accountConditions))
-      .limit(1),
-  );
-  const selectedAccount = account[0];
-  if (!selectedAccount) return json({ error: "Aucun compte Gmail connecté." }, 404);
-
-  let accessToken: string;
-  try {
-    accessToken = await getAccessToken(user.id, selectedAccount);
-  } catch (error) {
-    const isRefreshError =
-      error instanceof Error && error.message === "Google rejected the Gmail refresh token.";
-    return json(
-      {
-        error: isRefreshError
-          ? "L’autorisation Gmail a expiré. Reconnectez le compte dans les intégrations."
-          : "Impossible de renouveler l’accès Gmail.",
-      },
-      isRefreshError ? 401 : 502,
-    );
-  }
-
-  const requestedMessageId = query.get("messageId");
-  if (requestedMessageId) {
-    if (!/^[\w-]+$/.test(requestedMessageId)) {
-      return json({ error: "Identifiant de message invalide." }, 400);
-    }
-    return fetchGmailMessageDetails(selectedAccount.id, requestedMessageId, accessToken);
-  }
-
-  const q = query.get("q") || "in:inbox";
-  const rawMax = Number(query.get("maxResults") ?? "25");
-  const maxResults = Number.isFinite(rawMax)
-    ? Math.min(Math.max(Math.trunc(rawMax), 1), 50)
-    : 25;
-
-  const listUrl = new URL(`${GMAIL_API_ENDPOINT}/messages`);
-  listUrl.search = new URLSearchParams({
-    maxResults: String(maxResults),
-    q,
-  }).toString();
-  let listResponse: Response;
-  try {
-    listResponse = await fetch(listUrl, {
-      headers: { authorization: `Bearer ${accessToken}` },
-      signal: AbortSignal.timeout(10_000),
-    });
-  } catch {
-    return json({ error: "Google n’a pas pu être contacté pour lire la boîte Gmail." }, 502);
-  }
-  if (listResponse.status === 401) {
-    await withUser(user.id, (tx) =>
-      tx
-        .update(mailAccounts)
-        .set({ status: "reauth_required" })
-        .where(and(eq(mailAccounts.id, selectedAccount.id), eq(mailAccounts.userId, user.id))),
-    );
-    return json(
-      { error: "L’autorisation Gmail a expiré. Reconnectez le compte dans les intégrations." },
-      401,
-    );
-  }
-  if (!listResponse.ok) {
-    return json({ error: "Impossible de lire la boîte Gmail." }, 502);
-  }
-  const listed = (await listResponse.json()) as {
-    messages?: Array<{ id?: unknown }>;
-    resultSizeEstimate?: number;
-  };
-  const ids = (listed.messages ?? [])
-    .map((message) => message.id)
-    .filter((id): id is string => typeof id === "string");
-  let messages: EmailRecord[];
-  try {
-    messages = await Promise.all(
-      ids.map(async (id) => {
-        const detailUrl = new URL(`${GMAIL_API_ENDPOINT}/messages/${encodeURIComponent(id)}`);
-        const params = new URLSearchParams({ format: "metadata" });
-        for (const header of ["From", "To", "Subject", "Date"]) {
-          params.append("metadataHeaders", header);
-        }
-        detailUrl.search = params.toString();
-        const response = await fetch(detailUrl, {
-          headers: { authorization: `Bearer ${accessToken}` },
-          signal: AbortSignal.timeout(10_000),
-        });
-        if (!response.ok) throw new Error("A Gmail message could not be loaded.");
-        const message = (await response.json()) as GmailMessage;
-        const labelIds = Array.isArray(message.labelIds)
-          ? message.labelIds.filter((label): label is string => typeof label === "string")
-          : [];
-        const date = Number(message.internalDate);
-        return {
-          id,
-          threadId: typeof message.threadId === "string" ? message.threadId : id,
-          accountId: selectedAccount.id,
-          from: parseAddress(headerValue(message, "From")),
-          to: [parseAddress(headerValue(message, "To"))].filter((address) => address.email),
-          subject: headerValue(message, "Subject") || "(Sans objet)",
-          preview: typeof message.snippet === "string" ? message.snippet : "",
-          body: typeof message.snippet === "string" ? message.snippet : "",
-          date: Number.isFinite(date) ? new Date(date).toISOString() : new Date().toISOString(),
-          unread: labelIds.includes("UNREAD"),
-          status: "opened" as const,
-          folder: "inbox" as const,
-          labels: labelIds,
-        };
-      }),
-    );
-  } catch {
-    return json({ error: "Impossible de charger la liste des messages Gmail." }, 502);
-  }
-  return json({
-    account: { id: selectedAccount.id, address: selectedAccount.address },
-    messages,
-    resultSizeEstimate: listed.resultSizeEstimate ?? messages.length,
-  });
-}
-
-function plainTextBody(part: GmailMessage["payload"]): string | null {
-  if (!part) return null;
-  const mimeType = typeof part.mimeType === "string" ? part.mimeType.toLowerCase() : "";
-  if (mimeType === "text/plain" && typeof part.body?.data === "string") {
-    return Buffer.from(part.body.data, "base64url").toString("utf8");
-  }
-  for (const child of part.parts ?? []) {
-    const text = plainTextBody(child);
-    if (text) return text;
-  }
-  if (mimeType === "text/html" && typeof part.body?.data === "string") {
-    return Buffer.from(part.body.data, "base64url")
-      .toString("utf8")
-      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
-      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<\/(?:div|p|li|tr|h[1-6])>/gi, "\n")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/&nbsp;/gi, " ")
-      .replace(/&amp;/gi, "&")
-      .replace(/&lt;/gi, "<")
-      .replace(/&gt;/gi, ">")
-      .replace(/&quot;/gi, '"')
-      .replace(/&#39;/gi, "'")
-      .replace(/[ \t]+\n/g, "\n")
-      .trim();
-  }
-  return null;
-}
-
-async function fetchGmailMessageDetails(
-  accountId: string,
-  messageId: string,
-  accessToken: string,
-): Promise<Response> {
-  const url = new URL(`${GMAIL_API_ENDPOINT}/messages/${encodeURIComponent(messageId)}`);
-  url.searchParams.set("format", "full");
-  const response = await fetch(url, {
-    headers: { authorization: `Bearer ${accessToken}` },
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (response.status === 404) return json({ error: "Message Gmail introuvable." }, 404);
-  if (!response.ok) return json({ error: "Impossible de lire ce message Gmail." }, 502);
-  const message = (await response.json()) as GmailMessage;
-  if (typeof message.id !== "string") return json({ error: "Message Gmail invalide." }, 502);
-  const body = plainTextBody(message.payload);
-  return json({
-    message: {
-      id: message.id,
-      threadId: typeof message.threadId === "string" ? message.threadId : message.id,
-      accountId,
-      from: parseAddress(headerValue(message, "From")),
-      to: [parseAddress(headerValue(message, "To"))].filter((address) => address.email),
-      subject: headerValue(message, "Subject") || "(Sans objet)",
-      preview: typeof message.snippet === "string" ? message.snippet : "",
-      body: body || (typeof message.snippet === "string" ? message.snippet : ""),
-      date: Number.isFinite(Number(message.internalDate))
-        ? new Date(Number(message.internalDate)).toISOString()
-        : new Date().toISOString(),
-      unread:
-        Array.isArray(message.labelIds) && message.labelIds.some((label) => label === "UNREAD"),
-      status: "opened" as const,
-      folder: "inbox" as const,
-      labels: Array.isArray(message.labelIds)
-        ? message.labelIds.filter((label): label is string => typeof label === "string")
-        : [],
-    },
-  });
-}
-
 export async function handleGmailRequest(request: Request): Promise<Response | null> {
   const { pathname } = new URL(request.url);
   if (pathname === "/auth/gmail" && request.method === "GET") {
@@ -674,8 +432,6 @@ export async function handleGmailRequest(request: Request): Promise<Response | n
   if (pathname === "/api/mail/accounts" && request.method === "DELETE") {
     return revokeGmailAccount(request);
   }
-  if (pathname === "/api/mail/messages" && request.method === "GET") {
-    return fetchGmailMessages(request);
-  }
+  if (pathname.startsWith("/api/mail/")) return handleMailboxRequest(request);
   return null;
 }

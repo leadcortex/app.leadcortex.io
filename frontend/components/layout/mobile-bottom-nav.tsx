@@ -12,7 +12,6 @@ import { useAppStore } from "@/lib/state/store";
 import { cn } from "@/lib/core/utils";
 
 const BADGE_SOURCES: Record<string, "emails" | "tasks" | "meetings"> = {
-  "/app/emails": "emails",
 };
 
 export function MobileBottomNav() {
