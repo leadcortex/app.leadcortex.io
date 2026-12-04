@@ -2130,7 +2130,8 @@ body {
 /* « Style Render » (validé le 3 déc.) : angles quasi droits sur les éléments
    (boutons, champs, cartes, badges…) de toute l'application. Les conteneurs
    gardent leurs arrondis : cadre de page (<main>), modales, feuilles du bas et
-   menus déroulants. Les ronds (avatars, pastilles) restent ronds.
+   menus déroulants, y compris leurs cadres de sélection (sinon un carré dépasse
+   dans l'arrondi). Les ronds (avatars, pastilles) restent ronds.
    Activé par AppShell (html[data-ui-shape="droit"]). */
 html[data-ui-shape="droit"] {
   --ui-shape-radius: 3px;
@@ -2141,7 +2142,7 @@ html[data-ui-shape="droit"] .table-tactile thead tr:first-child th:is(:first-chi
 }
 html[data-ui-shape="droit"]
   :is(main, [role="dialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper], [data-sonner-toaster], [data-ui-elements])
-  :is(.rounded-xs, .rounded-sm, .rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, [class*="rounded-["], .table-tactile, .coverage-row, .coverage-row__icon, .chart-shell, .kpi-tactile, .section-atelier, .section-atelier__link, .list-item-atelier, .date-badge, .stat-tile, .block-tag, .counter-pill, :is(button, input, a, select, textarea).rounded-full:not([class*="size-"]):not([role="switch"])):not([role="dialog"], [role="menu"], [role="listbox"], [data-ui-keep-round]) {
+  :is(.rounded-xs, .rounded-sm, .rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, [class*="rounded-["], .table-tactile, .coverage-row, .coverage-row__icon, .chart-shell, .kpi-tactile, .section-atelier, .section-atelier__link, .list-item-atelier, .date-badge, .stat-tile, .block-tag, .counter-pill, :is(button, input, a, select, textarea).rounded-full:not([class*="size-"]):not([role="switch"])):not([role="dialog"], [role="menu"], [role="listbox"], [role="menu"] *, [role="listbox"] *, [data-ui-keep-round]) {
   border-radius: var(--ui-shape-radius);
 }
 html[data-ui-shape="droit"] :is(main, [role="dialog"], [data-ui-elements]) :is([class*="rounded-t-"], [class*="rounded-tl-"], [class*="rounded-tr-"]):not([role="dialog"], [data-ui-keep-round]) {
