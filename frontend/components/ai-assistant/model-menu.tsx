@@ -12,7 +12,7 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight, Info } from "@/component
 import { cn } from "@/lib/core/utils";
 import { useSettingsOptional } from "@/components/settings/settings-context";
 import { modelsFor, resolveEffort, resolveModel, type ModelDef } from "./ai-models";
-import { getBrand, type AiRole, type ModelConfig } from "./model-selector-types";
+import { AI_BRANDS, getBrand, type AiRole, type ModelConfig } from "./model-selector-types";
 import { BrandLogo } from "./provider-logos";
 
 const ROLE_LABEL: Record<AiRole, string> = { research: "Recherche", work: "Travail" };
@@ -39,13 +39,16 @@ export function ModelMenu({
   config,
   onChange,
   className,
+  modelsOnly = false,
 }: {
   config: ModelConfig;
   onChange: (next: ModelConfig) => void;
   className?: string;
+  /** Agent IA : une seule IA, choisie ici avec son modèle ; pas d’effort. */
+  modelsOnly?: boolean;
 }) {
   const settings = useSettingsOptional();
-  const single = !!config.single || config.team.research === config.team.work;
+  const single = modelsOnly || !!config.single || config.team.research === config.team.work;
   const [open, setOpen] = useState(false);
   const [role, setRole] = useState<AiRole>("work");
   const [fly, setFly] = useState<null | "effort" | "more">(null);
@@ -73,9 +76,10 @@ export function ModelMenu({
 
   const update = (patch: { model?: string; effort?: string }) => {
     const next = { ...choice, ...patch };
-    const models = single
-      ? { research: next, work: next }
-      : { ...config.models, [activeRole]: next };
+    const models =
+      single && !modelsOnly
+        ? { research: next, work: next }
+        : { ...config.models, [activeRole]: next };
     onChange({ ...config, models });
   };
 
@@ -282,6 +286,33 @@ export function ModelMenu({
               className="fixed z-[300] overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-2xl animate-[fade-in-up_140ms_ease-out_both]"
               style={{ right: pos.right, bottom: pos.bottom, width: pos.width }}
             >
+              {modelsOnly && (
+                <div className="flex flex-wrap gap-1 border-b border-border p-2">
+                  {AI_BRANDS.filter((b) => b.roles.includes("work")).map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      aria-pressed={brandId === b.id}
+                      onClick={() => {
+                        const team = config.single
+                          ? { research: b.id, work: b.id }
+                          : { ...config.team, work: b.id };
+                        onChange({ ...config, team });
+                        setFly(null);
+                      }}
+                      className={cn(
+                        "flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors",
+                        brandId === b.id
+                          ? "bg-secondary font-semibold text-foreground"
+                          : "text-muted-foreground hover:bg-secondary/60",
+                      )}
+                    >
+                      <BrandLogo brand={b} size={14} />
+                      {b.name}
+                    </button>
+                  ))}
+                </div>
+              )}
               {!single && (
                 <div className="grid grid-cols-2 gap-1 border-b border-border p-1.5">
                   {(["research", "work"] as const).map((r) => {
@@ -327,13 +358,15 @@ export function ModelMenu({
               ) : (
                 <div className="p-1.5">
                   {main.map((m) => modelRow(m))}
-                  {(catalog.effort || more.length > 0) && (
+                  {((catalog.effort && !modelsOnly) || more.length > 0) && (
                     <div className="mx-2 my-1.5 h-px bg-border" />
                   )}
-                  {catalog.effort && subRow("effort", catalog.effort.title, effort?.label)}
+                  {catalog.effort &&
+                    !modelsOnly &&
+                    subRow("effort", catalog.effort.title, effort?.label)}
                   {more.length > 0 &&
                     subRow("more", "Plus de modèles", moreSelected ? model.name : undefined)}
-                  {catalog.note && (
+                  {catalog.note && !modelsOnly && (
                     <>
                       <div className="mx-2 my-1.5 h-px bg-border" />
                       <p className="px-3 pb-1.5 pt-0.5 text-xs leading-relaxed text-muted-foreground">
@@ -373,7 +406,7 @@ export function ModelMenu({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Modèle et effort"
+        aria-label={modelsOnly ? "Modèle" : "Modèle et effort"}
         className={cn(
           "inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-secondary/70",
           open && "bg-secondary/70",
@@ -383,7 +416,7 @@ export function ModelMenu({
         {single ? (
           <>
             <span className="truncate font-medium text-foreground">{label("work")}</span>
-            {effortOf("work") && (
+            {!modelsOnly && effortOf("work") && (
               <span className="shrink-0 text-muted-foreground">{effortOf("work")!.label}</span>
             )}
           </>
@@ -399,7 +432,7 @@ export function ModelMenu({
               <BrandLogo brand={getBrand(config.team.work)} size={12} />
             </span>
             <span className="truncate font-medium text-foreground">{label("work")}</span>
-            {effortOf("work") && (
+            {!modelsOnly && effortOf("work") && (
               <span className="shrink-0 text-muted-foreground">{effortOf("work")!.label}</span>
             )}
           </>

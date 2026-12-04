@@ -1,0 +1,501 @@
+// frontend/components/agent/use-agent.ts
+// État de l'Agent IA et exécution des commandes, avec les mêmes appels que les pages.
+
+import { useRef, useState } from "react";
+
+import { askAi, mailFetch, saveDraft, sendMessage } from "@/components/mailbox/mail-api";
+import type { MapZoneView } from "@/components/map/map-canvas";
+import { useModelSelector } from "@/components/ai-assistant/model-selector";
+import { resolveModel } from "@/components/ai-assistant/ai-models";
+import { mergeResults, placeToLead, activity } from "@/lib/agent/results";
+import { guessDomainFromName } from "@/lib/companies/database";
+import { useAppStore } from "@/lib/state/store";
+import { planAgent } from "@server/agent/agent.functions";
+import { findNearbyCompanies, planMapSearch } from "@server/map/map.functions";
+import {
+  listWhyNowCompanies,
+  searchCompanySiren,
+  setCompanySiren,
+} from "@server/why-now/why-now.functions";
+import { MAX_AGENT_FILE_CHARS, type AgentCommand } from "@shared/domain/agent";
+import type { MapPlace, MapSearchPlan } from "@shared/domain/map";
+import type { SirenCandidate, WhyNowCompany } from "@shared/domain/why-now";
+import type {
+  MailAccountSummary,
+  MailDraftFields,
+  MailThread,
+  MailThreadPage,
+  MailThreadSummary,
+} from "@shared/types/mail-types";
+import type { AgentFile } from "./agent-composer";
+
+export type SectionId = "prospects" | "companies" | "map" | "enrich" | "mail";
+
+export type Line = {
+  id: number;
+  from: "me" | "agent" | "step";
+  text: string;
+  state?: "running" | "done" | "failed";
+  files?: AgentFile[];
+};
+
+export type AgentDraft = MailDraftFields & {
+  draftId?: string;
+  sourceMessageId?: string;
+  mode?: "new" | "reply";
+};
+
+const EMPTY_DRAFT: AgentDraft = { to: "", cc: "", bcc: "", subject: "", body: "" };
+
+/** Pages demandées par zone à chaque tour (25 entreprises par page). */
+const PAGES_PER_TURN = 2;
+/** Recherches au registre d'un coup : les services publics limitent le débit. */
+const ENRICH_BATCH = 8;
+
+const SECTION_OF: Record<AgentCommand["type"], SectionId> = {
+  search: "map",
+  save_companies: "companies",
+  create_prospects: "prospects",
+  enrich: "enrich",
+  mail_search: "mail",
+  mail_draft: "mail",
+};
+
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
+
+export const errorText = (error: unknown) =>
+  error instanceof Error && error.message ? error.message : "Une erreur est survenue.";
+
+export function useAgent() {
+  const { companies, leads, addCompany, importLeads, updateLead } = useAppStore();
+  const { selectedConfig, updateSelection } = useModelSelector();
+
+  const [lines, setLines] = useState<Line[]>([]);
+  const [running, setRunning] = useState(false);
+  const [active, setActive] = useState<SectionId | null>(null);
+  const [open, setOpen] = useState<ReadonlySet<SectionId>>(new Set());
+  const lineId = useRef(0);
+  const cancelled = useRef(false);
+  const companiesRef = useRef(companies);
+  companiesRef.current = companies;
+
+  const add = (line: Omit<Line, "id">) => {
+    const id = ++lineId.current;
+    setLines((all) => [...all, { ...line, id }]);
+    return id;
+  };
+  const patch = (id: number, change: Partial<Line>) =>
+    setLines((all) => all.map((l) => (l.id === id ? { ...l, ...change } : l)));
+
+  const show = (id: SectionId, value = true) =>
+    setOpen((current) => {
+      const copy = new Set(current);
+      if (value) copy.add(id);
+      else copy.delete(id);
+      return copy;
+    });
+
+  // ---------- Entreprises et carte ----------
+
+  const [places, setPlaces] = useState<MapPlace[]>([]);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [zones, setZones] = useState<MapZoneView[]>([]);
+  const [next, setNext] = useState<{ plan: MapSearchPlan; page: number } | null>(null);
+  const [created, setCreated] = useState<ReadonlySet<string>>(new Set());
+  const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
+  const found = useRef<MapPlace[]>([]);
+  const pickedRef = useRef(picked);
+  pickedRef.current = picked;
+  const dismissed = useRef(new Set<string>());
+
+  const publish = (list: MapPlace[]) => {
+    found.current = list;
+    setPlaces(list);
+  };
+
+  /** Les cochées s'il y en a, sinon toutes. */
+  const targets = () => {
+    const chosen = found.current.filter((p) => pickedRef.current.has(p.siren));
+    return chosen.length ? chosen : found.current;
+  };
+
+  async function sweep(plan: MapSearchPlan, fromPage: number) {
+    let more = false;
+    const before = found.current.length;
+    for (const [index, zone] of plan.zones.entries()) {
+      const id = `${zone.label}-${zone.radiusKm}-${index}`;
+      const view = { id, ...zone, count: 0, status: "searching" as const };
+      setZones((all) => [...all.filter((z) => z.id !== id), view]);
+      const start = found.current.length;
+      const update = (status: MapZoneView["status"]) =>
+        setZones((all) =>
+          all.map((z) => (z.id === id ? { ...z, status, count: found.current.length - start } : z)),
+        );
+      try {
+        for (let page = fromPage; page < fromPage + PAGES_PER_TURN; page++) {
+          if (cancelled.current) break;
+          const batch = await findNearbyCompanies({
+            data: {
+              lat: zone.lat,
+              lon: zone.lon,
+              radiusKm: zone.radiusKm,
+              section: plan.naf ? null : plan.section,
+              naf: plan.naf,
+              page,
+            },
+          });
+          publish(mergeResults(found.current, batch, dismissed.current));
+          update("searching");
+          if (batch.length === 0) break;
+          if (page === fromPage + PAGES_PER_TURN - 1) more = true;
+        }
+      } catch (error) {
+        update("failed");
+        throw error;
+      }
+      update("done");
+    }
+    setNext(more ? { plan, page: fromPage + PAGES_PER_TURN } : null);
+    return found.current.length - before;
+  }
+
+  async function search(query: string) {
+    const plan = await planMapSearch({ data: { instruction: query, center: null } });
+    if (plan.zones.length === 0) throw new Error("Aucun lieu trouvé. Citez au moins une ville.");
+    const added = await sweep(plan, 1);
+    return `${plural(added, "entreprise")} en plus · ${plan.zones.map((z) => z.label).join(", ")}`;
+  }
+
+  /** Même recherche, rayon doublé (30 km au plus). */
+  async function widen() {
+    if (!next) return "";
+    const zonesUp = next.plan.zones.map((z) => ({ ...z, radiusKm: Math.min(30, z.radiusKm * 2) }));
+    const added = await sweep({ ...next.plan, zones: zonesUp }, 1);
+    return `${plural(added, "entreprise")} en plus avec un rayon élargi`;
+  }
+
+  async function saveCompanies() {
+    const list = targets();
+    if (list.length === 0) throw new Error("Aucune entreprise à ajouter : lancez une recherche.");
+    const known = new Set(companiesRef.current.map((c) => c.name.trim().toLowerCase()));
+    let count = 0;
+    for (const place of list) {
+      const key = place.name.trim().toLowerCase();
+      if (known.has(key)) continue;
+      known.add(key);
+      addCompany({
+        name: place.name,
+        domain: guessDomainFromName(place.name) ?? "",
+        industry: activity(place),
+        location: place.city || place.address || "—",
+        size: place.size,
+        revenue: "—",
+        employees: 0,
+        intent: "warm",
+        saved: true,
+        description: `SIREN ${place.siren}${place.address ? ` · ${place.address}` : ""}`,
+      });
+      count++;
+    }
+    setSaved((s) => new Set([...s, ...list.map((p) => p.siren)]));
+    return `${plural(count, "entreprise")} ajoutée${count > 1 ? "s" : ""}, ${list.length - count} déjà là`;
+  }
+
+  async function createProspects() {
+    const list = targets().filter((p) => p.director);
+    if (list.length === 0) throw new Error("Aucune entreprise avec un dirigeant publié.");
+    const result = await importLeads(list.flatMap((p) => placeToLead(p) ?? []));
+    setCreated((s) => new Set([...s, ...list.map((p) => p.siren)]));
+    return `${plural(result.created, "prospect")} créé${result.created > 1 ? "s" : ""}, ${result.duplicates} déjà là`;
+  }
+
+  const toggle = (siren: string) =>
+    setPicked((current) => {
+      const copy = new Set(current);
+      if (!copy.delete(siren)) copy.add(siren);
+      return copy;
+    });
+
+  const dismiss = (sirens: string[]) => {
+    for (const s of sirens) dismissed.current.add(s);
+    publish(found.current.filter((p) => !dismissed.current.has(p.siren)));
+    setPicked((current) => new Set([...current].filter((s) => !dismissed.current.has(s))));
+  };
+
+  // ---------- Enrichissement ----------
+
+  const [registry, setRegistry] = useState<WhyNowCompany[] | null>(null);
+  const [candidates, setCandidates] = useState<Record<string, SirenCandidate[]>>({});
+
+  async function loadRegistry() {
+    const list = await listWhyNowCompanies();
+    setRegistry(list);
+    return list;
+  }
+
+  async function enrich() {
+    const todo = (await loadRegistry()).filter((c) => c.status === "unmatched");
+    if (todo.length === 0) return "Toutes les entreprises des prospects sont déjà reliées";
+    // Les pas encore cherchées d’abord, pour avancer d’un lot à l’autre.
+    const fresh = todo.filter((c) => !candidates[c.name]);
+    if (fresh.length === 0) return "Tout est cherché : confirmez les entreprises proposées";
+    const batch = fresh.slice(0, ENRICH_BATCH);
+    let hits = 0;
+    for (const company of batch) {
+      if (cancelled.current) break;
+      const list = await searchCompanySiren({ data: { companyName: company.name } });
+      if (list.length) hits++;
+      setCandidates((c) => ({ ...c, [company.name]: list }));
+    }
+    const rest = fresh.length - batch.length;
+    return `${hits} sur ${batch.length} trouvées au registre, à confirmer${rest ? ` · ${rest} restantes` : ""}`;
+  }
+
+  async function confirmSiren(company: WhyNowCompany, candidate: SirenCandidate) {
+    await setCompanySiren({ data: { companyName: company.name, siren: candidate.siren } });
+    // Seuls les champs vides sont complétés : rien de saisi n'est écrasé.
+    const empty = leads.filter(
+      (l) => company.prospectIds.includes(l.id) && (!l.location || l.location === "—"),
+    );
+    if (candidate.city) {
+      for (const lead of empty) await updateLead(lead.id, { location: candidate.city });
+    }
+    await loadRegistry();
+  }
+
+  // ---------- Emails ----------
+
+  const [accounts, setAccounts] = useState<MailAccountSummary[] | null>(null);
+  const [threads, setThreads] = useState<MailThreadSummary[] | null>(null);
+  const [thread, setThread] = useState<MailThread | null>(null);
+  const [summary, setSummary] = useState("");
+  const [draft, setDraft] = useState<AgentDraft | null>(null);
+  const accountRef = useRef<MailAccountSummary | null>(null);
+
+  async function loadAccounts() {
+    const { accounts: list } = await mailFetch<{ accounts: MailAccountSummary[] }>("accounts");
+    setAccounts(list);
+    accountRef.current = list.find((a) => a.id === accountRef.current?.id) ?? list[0] ?? null;
+    return accountRef.current;
+  }
+
+  async function requireAccount() {
+    const account = accountRef.current ?? (await loadAccounts());
+    if (!account) throw new Error("Aucune boîte Gmail connectée.");
+    return account;
+  }
+
+  async function searchMail(query: string) {
+    const account = await requireAccount();
+    const params = new URLSearchParams({ accountId: account.id, label: "INBOX", q: query });
+    const page = await mailFetch<MailThreadPage>(`threads?${params}`);
+    setThread(null);
+    setThreads(page.threads);
+    return `${plural(page.threads.length, "conversation")}${query ? ` · ${query}` : ""}`;
+  }
+
+  async function openThread(id: string) {
+    const account = await requireAccount();
+    const params = new URLSearchParams({ accountId: account.id, id });
+    setSummary("");
+    setThread(await mailFetch<MailThread>(`thread?${params}`));
+  }
+
+  async function summarize() {
+    const account = await requireAccount();
+    if (thread) setSummary((await askAi(account.id, thread.id, "summary")).text);
+  }
+
+  async function prepareReply() {
+    const account = await requireAccount();
+    const last = thread?.messages.at(-1);
+    if (!thread || !last) return;
+    const { text } = await askAi(account.id, thread.id, "reply");
+    setDraft({ ...last.reply, body: text, sourceMessageId: last.id, mode: "reply" });
+  }
+
+  async function storeDraft() {
+    const account = await requireAccount();
+    if (!draft) return;
+    const { draftId } = await saveDraft({ ...draft, accountId: account.id });
+    setDraft((d) => d && { ...d, draftId });
+  }
+
+  async function sendDraft() {
+    const account = await requireAccount();
+    if (!draft) return;
+    await sendMessage({ ...draft, accountId: account.id });
+    setDraft(null);
+    add({ from: "agent", text: `E-mail envoyé à ${draft.to}.` });
+  }
+
+  // ---------- Exécution ----------
+
+  async function execute(command: AgentCommand): Promise<string> {
+    switch (command.type) {
+      case "search":
+        return search(command.query);
+      case "save_companies":
+        return saveCompanies();
+      case "create_prospects":
+        return createProspects();
+      case "enrich":
+        return enrich();
+      case "mail_search":
+        return searchMail(command.query);
+      case "mail_draft":
+        setDraft({ ...EMPTY_DRAFT, to: command.to, subject: command.subject, body: command.body });
+        return "Message prêt dans l'éditeur, non envoyé";
+    }
+  }
+
+  const LABELS: Record<AgentCommand["type"], string> = {
+    search: "Recherche au registre",
+    save_companies: "Ajout aux entreprises",
+    create_prospects: "Création des prospects",
+    enrich: "Enrichissement",
+    mail_search: "Lecture de la boîte",
+    mail_draft: "Rédaction d'un e-mail",
+  };
+
+  /** Une action lancée à la main ou par un plan, suivie en direct dans la discussion. */
+  async function step(label: string, section: SectionId, work: () => Promise<string>) {
+    const id = add({ from: "step", text: label, state: "running" });
+    show(section);
+    setActive(section);
+    try {
+      patch(id, { text: `${label} · ${await work()}`, state: "done" });
+      return true;
+    } catch (error) {
+      patch(id, { text: `${label} · ${errorText(error)}`, state: "failed" });
+      return false;
+    } finally {
+      setActive(null);
+    }
+  }
+
+  async function busy(work: () => Promise<unknown>) {
+    cancelled.current = false;
+    setRunning(true);
+    try {
+      await work();
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  const run = (label: string, section: SectionId, work: () => Promise<string>) =>
+    busy(() => step(label, section, work));
+
+  const ask = (text: string, files: AgentFile[]) => {
+    const instruction = text.trim() || (files.length ? "Analyse les fichiers joints." : "");
+    if (instruction.length < 3 || running) return;
+    const history = lines
+      .filter((l) => l.from !== "step")
+      .slice(-6)
+      .map((l) => ({
+        role: l.from === "me" ? ("user" as const) : ("assistant" as const),
+        content: l.text.slice(0, 2000),
+      }));
+    add({ from: "me", text: instruction, files });
+    void busy(async () => {
+      try {
+        const readable = files.filter((f) => f.readable);
+        const brand = selectedConfig.team.work;
+        const plan = await planAgent({
+          data: {
+            instruction,
+            history,
+            found: found.current.length,
+            files: await Promise.all(
+              readable.map(async (f) => ({
+                name: f.name.slice(0, 200),
+                content: (await f.file.text()).slice(0, MAX_AGENT_FILE_CHARS),
+              })),
+            ),
+            brand,
+            model: resolveModel(brand, selectedConfig.models?.work?.model).id,
+          },
+        });
+        const unread = files.filter((f) => !f.readable).map((f) => f.name);
+        const notes = [
+          plan.note,
+          unread.length ? `Non lus (l'agent ne lit que le texte) : ${unread.join(", ")}.` : null,
+        ];
+        add({
+          from: "agent",
+          text: [plan.reply, ...notes, plan.model && `Modèle : ${plan.model}`]
+            .filter(Boolean)
+            .join("\n"),
+        });
+        for (const command of plan.commands) {
+          if (cancelled.current) break;
+          if (command.type === "search") show("companies");
+          const ok = await step(LABELS[command.type], SECTION_OF[command.type], () =>
+            execute(command),
+          );
+          if (!ok) break;
+        }
+      } catch (error) {
+        add({ from: "agent", text: errorText(error) });
+      }
+    });
+  };
+
+  return {
+    selectedConfig,
+    updateSelection,
+    lines,
+    running,
+    active,
+    open,
+    show,
+    ask,
+    stop: () => {
+      cancelled.current = true;
+    },
+    run,
+    places,
+    picked,
+    setPicked,
+    toggle,
+    dismiss,
+    zones,
+    next,
+    created,
+    saved,
+    searchMore: () =>
+      next &&
+      run("Suite de la recherche", "map", async () => {
+        const added = await sweep(next.plan, next.page);
+        return `${plural(added, "entreprise")} en plus`;
+      }),
+    widen: () => run("Rayon élargi", "map", widen),
+    saveCompanies: () => run("Ajout aux entreprises", "companies", saveCompanies),
+    createProspects: () => run("Création des prospects", "prospects", createProspects),
+    enrich: () => run("Enrichissement", "enrich", enrich),
+    leads,
+    registry,
+    candidates,
+    loadRegistry,
+    confirmSiren,
+    accounts,
+    loadAccounts,
+    account: accountRef.current,
+    threads,
+    thread,
+    setThread,
+    summary,
+    searchMail,
+    openThread,
+    summarize,
+    prepareReply,
+    draft,
+    setDraft,
+    storeDraft,
+    sendDraft,
+    newDraft: () => setDraft({ ...EMPTY_DRAFT }),
+  };
+}
+
+export type Agent = ReturnType<typeof useAgent>;

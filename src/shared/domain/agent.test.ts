@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+
+import { parseAgentReply, ruleBasedCommands } from "./agent";
+
+describe("parseAgentReply", () => {
+  it("garde les commandes connues et ignore le reste", () => {
+    const plan = parseAgentReply({
+      reply: "Je cherche.",
+      commands: [
+        { type: "search", query: "agences web à Lyon" },
+        { type: "mail_send", to: "x@y.fr" },
+        { type: "create_prospects" },
+      ],
+    });
+    expect(plan?.commands.map((c) => c.type)).toEqual(["search", "create_prospects"]);
+  });
+
+  it("refuse une réponse vide ou illisible", () => {
+    expect(parseAgentReply(null)).toBeNull();
+    expect(parseAgentReply({ reply: "", commands: [] })).toBeNull();
+  });
+});
+
+describe("ruleBasedCommands", () => {
+  const types = (text: string) => ruleBasedCommands(text).map((c) => c.type);
+
+  it("cherche puis crée les prospects", () => {
+    expect(types("Trouve des agences web à Lyon et crée les prospects")).toEqual([
+      "search",
+      "create_prospects",
+    ]);
+  });
+
+  it("ne prend pas l’action suivante pour une ville", () => {
+    expect(ruleBasedCommands("Trouve des agences web à Lyon et crée les prospects")[0]).toEqual({
+      type: "search",
+      query: "Trouve des agences web à Lyon",
+    });
+  });
+
+  it("ouvre la messagerie sur les non lus", () => {
+    expect(ruleBasedCommands("Montre mes mails non lus")).toEqual([
+      { type: "mail_search", query: "is:unread" },
+    ]);
+  });
+
+  it("ne déclenche rien sans demande reconnue", () => {
+    expect(types("bonjour")).toEqual([]);
+  });
+});

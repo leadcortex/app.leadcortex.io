@@ -176,7 +176,7 @@ export function buildMessages(req: AssistantRequest): ChatMessage[] {
 
 export async function loadUserData(
   userId: string,
-): Promise<{ key: ResolvedKey | null; profile: Profile }> {
+): Promise<{ key: ResolvedKey | null; keys: ResolvedKey[]; profile: Profile }> {
   return withUser(userId, async (tx) => {
     const rows = await tx
       .select({ provider: userApiKeys.provider, encryptedKey: userApiKeys.encryptedKey })
@@ -199,7 +199,10 @@ export async function loadUserData(
       .from(userProfiles)
       .where(eq(userProfiles.userId, userId))
       .limit(1);
-    return { key: pickUserKey(keys), profile };
+    const usable = ONBOARDING_PROVIDERS.flatMap(
+      (provider) => pickUserKey(keys.filter((k) => k.provider === provider)) ?? [],
+    );
+    return { key: usable[0] ?? null, keys: usable, profile };
   });
 }
 
@@ -261,8 +264,10 @@ export function streamReply(
   system: string,
   messages: ChatMessage[],
   signal: AbortSignal,
+  model?: string,
 ): AsyncGenerator<string> {
-  const config = ASSISTANT_PROVIDERS[key.provider];
+  const base = ASSISTANT_PROVIDERS[key.provider];
+  const config = model ? { ...base, model } : base;
   return config.kind === "anthropic"
     ? streamAnthropic(key, config.model, system, messages, signal)
     : streamOpenAiCompatible(key, config, system, messages, signal);
