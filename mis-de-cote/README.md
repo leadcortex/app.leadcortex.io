@@ -117,6 +117,7 @@ d'email simulé. Les menus les réaffichent dès qu'une vraie action leur est pa
 ## Emails : ancien écran
 
 L’écran d’origine (boîte de démonstration, report, envoi programmé, gestion locale des
-libellés) est dans `frontend/routes/app/emails/`, `frontend/components/mail/`,
+libellés) est dans `frontend/routes/app/emails/`, `frontend/components/mail/` (les logos de messagerie sont revenus dans
+`frontend/components/mailbox/`),
 `frontend/hooks/use-gmail-*.ts` et `frontend/lib/mail/`. La page actuelle est la boîte
 Gmail réelle (`frontend/components/mailbox/`).

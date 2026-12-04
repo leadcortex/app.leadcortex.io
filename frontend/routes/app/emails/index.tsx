@@ -6,7 +6,8 @@ import { MailboxSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { Mailbox, type MailSearch } from "@/components/mailbox/mailbox";
 import { mailFetch } from "@/components/mailbox/mail-api";
-import type { MailAccountSummary } from "@shared/types/mail-types";
+import { ProviderLogo } from "@/components/mailbox/provider-logos";
+import { MAIL_CATEGORIES, type MailAccountSummary } from "@shared/types/mail-types";
 
 const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
 
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/app/emails/")({
   validateSearch: (search: Record<string, unknown>): MailSearch & { gmail?: string } => ({
     label: text(search.label),
     q: text(search.q),
+    tab: MAIL_CATEGORIES.find((item) => item === search.tab),
     thread: text(search.thread),
     gmail: text(search.gmail),
   }),
@@ -58,6 +60,7 @@ function EmailsPage() {
   return (
     <div className="flex h-full min-h-96 items-center justify-center p-6">
       <div className="max-w-md space-y-4 text-center">
+        <ProviderLogo provider="gmail" className="mx-auto size-12" />
         <h1 className="text-xl font-semibold">Connectez votre Gmail</h1>
         <p className="text-sm text-muted-foreground">
           Lisez, triez et envoyez vos emails ici. Les messages restent chez Google, LeadCortex n’en
@@ -69,7 +72,10 @@ function EmailsPage() {
           </p>
         )}
         <Button asChild>
-          <a href="/auth/gmail">{all.length ? "Reconnecter Gmail" : "Connecter Gmail"}</a>
+          <a href="/auth/gmail">
+            <ProviderLogo provider="gmail" className="size-4 rounded-sm bg-white" />
+            {all.length ? "Reconnecter Gmail" : "Connecter Gmail"}
+          </a>
         </Button>
       </div>
     </div>

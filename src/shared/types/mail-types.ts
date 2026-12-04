@@ -1,6 +1,10 @@
 // src/shared/types/mail-types.ts
 // Ce que le serveur Gmail renvoie à l'écran. L'écran ne fait qu'afficher.
 
+/** Onglets de la boîte de réception, comme dans Gmail. */
+export const MAIL_CATEGORIES = ["primary", "promotions", "social", "updates"] as const;
+export type MailCategory = (typeof MAIL_CATEGORIES)[number];
+
 export type MailAddress = { name: string; email: string };
 
 export type MailAccountSummary = {

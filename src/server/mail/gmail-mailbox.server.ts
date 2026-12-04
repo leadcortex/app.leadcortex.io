@@ -26,6 +26,8 @@ import {
 } from "./gmail-mime.server";
 import {
   MAIL_ACTIONS,
+  MAIL_CATEGORIES,
+  type MailCategory,
   type MailAction,
   type MailAddress,
   type MailDraftFields,
@@ -243,6 +245,10 @@ async function listThreads(gmail: Gmail, params: URLSearchParams): Promise<MailT
   // Comme Gmail : une recherche porte sur tous les messages, pas sur le dossier ouvert.
   if (q) search.set("q", q);
   else if (label !== "ALL") search.set("labelIds", gmailId(label, "Libellé"));
+  const category = params.get("category") as MailCategory | null;
+  if (!q && label === "INBOX" && category && MAIL_CATEGORIES.includes(category)) {
+    search.set("q", `category:${category}`);
+  }
   if (pageToken) search.set("pageToken", gmailId(pageToken, "Page"));
   const listed = await gmail.call<{ threads?: Array<{ id: string }>; nextPageToken?: string }>(
     `/threads?${search}`,

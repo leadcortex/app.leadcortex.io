@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useAppStore } from "@/lib/state/store";
 import { Button } from "@/components/ui/button";
 import { Paperclip } from "@/components/icons";
+import { LetterAvatar } from "@/components/ui/letter-avatar";
 import { cn } from "@/lib/core/utils";
 import type { MailAddress, MailMessage, MailThread } from "@shared/types/mail-types";
 import type { ComposeState } from "./compose";
@@ -31,8 +32,8 @@ export function emailDocument(html: string, remoteImages: boolean): string {
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src ${images}">
 <meta name="referrer" content="no-referrer"><base target="_blank">
-<style>html,body{margin:0;padding:0;background:#fff;color:#202124;font:14px/1.5 system-ui,sans-serif;overflow-wrap:break-word}
-body{padding:12px;overflow:auto}img{max-width:100%;height:auto}pre{white-space:pre-wrap}a{color:#1a63d0}
+<style>html,body{height:auto!important;margin:0;padding:0;background:#fff;color:#202124;font:14px/1.5 system-ui,sans-serif;overflow-wrap:break-word}
+body{padding:12px}img{max-width:100%;height:auto}pre{white-space:pre-wrap}a{color:#1a63d0}
 blockquote{margin:0 0 0 8px;padding-left:12px;border-left:2px solid #ddd}</style></head><body>${html}</body></html>`;
 }
 
@@ -50,9 +51,13 @@ function HtmlBody({ html, remoteImages }: { html: string; remoteImages: boolean 
         if (!node) observer.current?.disconnect();
       }}
       onLoad={(event) => {
-        const body = event.currentTarget.contentDocument?.body;
-        if (!body) return;
-        const measure = () => setHeight(body.scrollHeight + 4);
+        const page = event.currentTarget.contentDocument;
+        const body = page?.body;
+        if (!page || !body) return;
+        const measure = () =>
+          setHeight(Math.max(body.scrollHeight, page.documentElement.scrollHeight) + 4);
+        // Les images arrivent après : on remesure à chacune.
+        page.addEventListener("load", measure, true);
         measure();
         observer.current?.disconnect();
         observer.current = new ResizeObserver(measure);
@@ -69,7 +74,9 @@ function Message({
   onToggle,
   onCompose,
   canWrite,
+  spam,
 }: {
+  spam: boolean;
   accountId: string;
   message: MailMessage;
   open: boolean;
@@ -77,22 +84,34 @@ function Message({
   onCompose: (state: ComposeState) => void;
   canWrite: boolean;
 }) {
-  const [remoteImages, setRemoteImages] = useState(false);
+  const [remoteImages, setRemoteImages] = useState(!spam);
   const recipients = [...message.to, ...message.cc].map(name).join(", ");
   return (
     <article className="border-b border-border py-3">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="w-full text-left">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="truncate text-sm font-semibold">
-            {name(message.from)}
-            {message.draft && <span className="ml-2 text-destructive">Brouillon</span>}
-          </span>
-          <time className="shrink-0 text-xs text-muted-foreground">{fullDate(message.date)}</time>
+      <div className="flex items-start gap-3">
+        <LetterAvatar name={name(message.from)} size={40} shape="circle" />
+        <div className="min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={open}
+            className="w-full text-left"
+          >
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="truncate text-sm font-semibold">
+                {name(message.from)}
+                {message.draft && <span className="ml-2 text-destructive">Brouillon</span>}
+              </span>
+              <time className="shrink-0 text-xs text-muted-foreground">
+                {fullDate(message.date)}
+              </time>
+            </div>
+            <p className="truncate text-xs text-muted-foreground">
+              {open ? `${message.from.email} · à ${recipients || "(personne)"}` : message.snippet}
+            </p>
+          </button>
         </div>
-        <p className="truncate text-xs text-muted-foreground">
-          {open ? `${message.from.email} · à ${recipients || "(personne)"}` : message.snippet}
-        </p>
-      </button>
+      </div>
 
       {open && (
         <div className="space-y-3 pt-3">
@@ -310,6 +329,7 @@ export function ThreadView({
           message={message}
           canWrite={canWrite}
           onCompose={onCompose}
+          spam={thread.labelIds.includes("SPAM")}
           open={open.has(message.id)}
           onToggle={() =>
             setOpen((current) => {

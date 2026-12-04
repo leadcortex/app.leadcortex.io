@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { LetterAvatar } from "@/components/ui/letter-avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
@@ -20,8 +21,10 @@ import {
   Inbox,
   Mail,
   MailOpen,
+  PanelLeft,
   Pencil,
   RefreshCw,
+  Search,
   Star,
   Tag,
   Trash2,
@@ -31,6 +34,7 @@ import { cn } from "@/lib/core/utils";
 import type {
   MailAccountSummary,
   MailAction,
+  MailCategory,
   MailLabel,
   MailThread,
   MailThreadPage,
@@ -39,8 +43,9 @@ import type {
 import { mailFetch, postAction } from "./mail-api";
 import { Compose, EMPTY_FIELDS, type ComposeState } from "./compose";
 import { ThreadView } from "./thread-view";
+import { CATEGORIES, FolderNav } from "./folder-nav";
 
-export type MailSearch = { label?: string; q?: string; thread?: string };
+export type MailSearch = { label?: string; q?: string; tab?: MailCategory; thread?: string };
 
 const UNDO: Partial<Record<MailAction, [done: string, reverse: MailAction]>> = {
   archive: ["Archivé", "inbox"],
@@ -70,7 +75,10 @@ export function Mailbox({
   const account = accounts.find((item) => item.id === accountId) ?? accounts[0]!;
   const label = search.label ?? "INBOX";
   const q = search.q ?? "";
+  const tab = search.tab ?? "primary";
+  const category = !q && label === "INBOX" ? tab : "";
   const threadId = search.thread;
+  const [drawer, setDrawer] = useState(false);
   const [typed, setTyped] = useState(q);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [compose, setCompose] = useState<ComposeState | null>(null);
@@ -79,7 +87,7 @@ export function Mailbox({
   const key = ["mail", account.id] as const;
 
   useEffect(() => setTyped(q), [q]);
-  useEffect(() => setChecked(new Set()), [label, q, account.id]);
+  useEffect(() => setChecked(new Set()), [label, q, category, account.id]);
 
   const labels = useQuery({
     queryKey: [...key, "labels"],
@@ -89,10 +97,16 @@ export function Mailbox({
   });
 
   const list = useInfiniteQuery({
-    queryKey: [...key, "threads", label, q],
+    queryKey: [...key, "threads", label, q, category],
     queryFn: ({ pageParam }) =>
       mailFetch<MailThreadPage>(
-        `threads?${new URLSearchParams({ accountId: account.id, label, q, pageToken: pageParam })}`,
+        `threads?${new URLSearchParams({
+          accountId: account.id,
+          label,
+          q,
+          category,
+          pageToken: pageParam,
+        })}`,
       ),
     initialPageParam: "",
     getNextPageParam: (page) => page.nextPageToken ?? undefined,
@@ -235,64 +249,56 @@ export function Mailbox({
     </div>
   );
 
+  const toggle = (id: string) =>
+    setChecked((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  const folders = (mobile: boolean) => {
+    const go = (next: MailSearch) => {
+      setDrawer(false);
+      onSearch(next);
+    };
+    return (
+      <FolderNav
+        labels={allLabels}
+        label={q ? null : label}
+        category={tab}
+        accounts={accounts}
+        account={account}
+        showCategories={mobile}
+        onFolder={(id) => go({ label: id })}
+        onCategory={(id) => go({ tab: id })}
+        onAccount={(id) => {
+          setAccountId(id);
+          go({});
+        }}
+        onCompose={() => {
+          setDrawer(false);
+          newMessage();
+        }}
+      />
+    );
+  };
+
   // Libellés connus de la sélection : ceux du dossier affiché.
   const selectionLabels = label === "ALL" || q ? [] : [label];
 
   return (
-    <div className="flex h-full min-h-0 flex-col md:flex-row">
-      <nav
-        aria-label="Dossiers"
-        className="flex shrink-0 gap-1 overflow-x-auto border-b border-border p-2 md:w-52 md:flex-col md:overflow-y-auto md:border-r md:border-b-0"
-      >
-        {account.canWrite && (
-          <Button className="shrink-0 md:mb-2" onClick={newMessage}>
-            <Pencil className="size-4" /> Nouveau message
-          </Button>
-        )}
-        {allLabels.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-current={!q && item.id === label ? "page" : undefined}
-            onClick={() => onSearch({ label: item.id })}
-            className={cn(
-              "flex shrink-0 items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm whitespace-nowrap hover:bg-muted",
-              !q && item.id === label && "bg-muted font-semibold",
-            )}
-          >
-            <span className="truncate">{item.name}</span>
-            {item.unread > 0 && <span className="text-xs tabular-nums">{item.unread}</span>}
-          </button>
-        ))}
-        <div className="shrink-0 space-y-1 md:mt-auto md:pt-4">
-          {accounts.length > 1 ? (
-            <select
-              aria-label="Compte Gmail"
-              value={account.id}
-              onChange={(event) => {
-                setAccountId(event.target.value);
-                onSearch({});
-              }}
-              className="w-full rounded-md border border-border bg-background p-1 text-xs"
-            >
-              {accounts.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.address}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <p className="truncate px-3 text-xs text-muted-foreground">{account.address}</p>
-          )}
-          <a href="/auth/gmail" className="block px-3 text-xs underline underline-offset-2">
-            Ajouter un compte
-          </a>
-        </div>
-      </nav>
+    <div className="relative flex h-full min-h-0">
+      <aside className="hidden w-60 shrink-0 md:block">{folders(false)}</aside>
+      <Sheet open={drawer} onOpenChange={setDrawer}>
+        <SheetContent side="left" className="w-72 p-0" aria-describedby={undefined}>
+          <SheetTitle className="px-6 pt-4 text-xl">Gmail</SheetTitle>
+          <div className="h-[calc(100%-3.5rem)] pb-4">{folders(true)}</div>
+        </SheetContent>
+      </Sheet>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {!account.canWrite && (
-          <p className="border-b border-border bg-muted px-4 py-2 text-xs">
+          <p className="bg-muted px-4 py-2 text-xs">
             Ce compte est connecté en lecture seule.{" "}
             <a href="/auth/gmail" className="font-semibold underline underline-offset-2">
               Reconnecter Gmail
@@ -302,33 +308,36 @@ export function Mailbox({
         )}
         <form
           role="search"
-          className="flex items-center gap-2 border-b border-border p-2"
+          className="m-2 flex h-12 shrink-0 items-center gap-1 rounded-full bg-muted px-2 focus-within:ring-1 focus-within:ring-ring"
           onSubmit={(event) => {
             event.preventDefault();
             onSearch({ label, q: typed.trim() || undefined });
           }}
         >
-          <Input
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="rounded-full md:hidden"
+            aria-label="Ouvrir les dossiers"
+            onClick={() => setDrawer(true)}
+          >
+            <PanelLeft className="size-5" />
+          </Button>
+          <Search className="mx-2 hidden size-4 shrink-0 md:block" />
+          <input
             ref={searchRef}
             type="search"
             aria-label="Rechercher dans les messages"
-            placeholder="Rechercher (from:, to:, has:attachment…)"
+            placeholder="Rechercher dans les messages"
+            className="min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm"
             value={typed}
             onChange={(event) => {
               setTyped(event.target.value);
               if (!event.target.value && q) onSearch({ label });
             }}
           />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            title="Actualiser"
-            aria-label="Actualiser"
-            onClick={() => void refresh()}
-          >
-            <RefreshCw className={cn("size-4", list.isFetching && "animate-spin")} />
-          </Button>
+          <LetterAvatar name={account.address} size={32} shape="circle" title={account.address} />
         </form>
 
         {threadId ? (
@@ -362,9 +371,9 @@ export function Mailbox({
             )}
           </div>
         ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {account.canWrite && threads.length > 0 && (
-              <div className="flex items-center gap-2 border-b border-border px-4 py-1">
+          <>
+            <div className="flex min-h-10 items-center gap-2 border-b border-border px-4">
+              {account.canWrite && (
                 <Checkbox
                   aria-label="Tout sélectionner"
                   checked={checked.size > 0 && checked.size === Math.min(threads.length, 50)}
@@ -372,107 +381,179 @@ export function Mailbox({
                     setChecked(new Set(value ? threads.slice(0, 50).map((t) => t.id) : []))
                   }
                 />
-                {checked.size > 0 && (
-                  <>
-                    <span className="text-xs">{checked.size} sélectionné(s)</span>
-                    {actions(
-                      [...checked],
-                      selectionLabels,
-                      threads.some((t) => checked.has(t.id) && t.unread),
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-            {list.isPending && <p className="p-4 text-sm text-muted-foreground">Chargement…</p>}
-            {list.error && (
-              <div role="alert" className="space-y-2 p-4 text-sm">
-                <p className="text-destructive">{list.error.message}</p>
-                <Button size="sm" variant="outline" onClick={() => void list.refetch()}>
-                  Réessayer
-                </Button>{" "}
-                <a href="/auth/gmail" className="underline underline-offset-2">
-                  Reconnecter Gmail
-                </a>
-              </div>
-            )}
-            {list.isSuccess && threads.length === 0 && (
-              <p className="p-4 text-sm text-muted-foreground">Aucune conversation ici.</p>
-            )}
-            <ul>
-              {threads.map((thread) => (
-                <li
-                  key={thread.id}
-                  className={cn(
-                    "flex items-center gap-2 border-b border-border px-4 hover:bg-muted",
-                    thread.unread && "font-semibold",
-                  )}
+              )}
+              {checked.size > 0 ? (
+                actions(
+                  [...checked],
+                  selectionLabels,
+                  threads.some((t) => checked.has(t.id) && t.unread),
+                )
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  title="Actualiser"
+                  aria-label="Actualiser"
+                  onClick={() => void refresh()}
                 >
-                  {account.canWrite && (
-                    <>
-                      <Checkbox
-                        aria-label={`Sélectionner ${thread.subject}`}
-                        checked={checked.has(thread.id)}
-                        onCheckedChange={() =>
-                          setChecked((current) => {
-                            const next = new Set(current);
-                            if (!next.delete(thread.id)) next.add(thread.id);
-                            return next;
-                          })
-                        }
+                  <RefreshCw className={cn("size-4", list.isFetching && "animate-spin")} />
+                </Button>
+              )}
+              <span className="ml-auto text-xs tabular-nums text-muted-foreground">
+                {checked.size > 0
+                  ? `${checked.size} sélectionné(s)`
+                  : threads.length > 0 && `${threads.length}${list.hasNextPage ? "+" : ""}`}
+              </span>
+            </div>
+            {category && (
+              <div role="tablist" className="hidden border-b border-border md:flex">
+                {CATEGORIES.map((entry) => (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={category === entry.id}
+                    onClick={() => onSearch({ tab: entry.id })}
+                    className={cn(
+                      "flex h-12 max-w-56 flex-1 items-center gap-3 border-b-2 border-transparent px-4 text-sm hover:bg-muted",
+                      category === entry.id && "border-primary font-semibold text-primary",
+                    )}
+                  >
+                    <entry.icon className="size-4 shrink-0" />
+                    <span className="truncate">{entry.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="min-h-0 flex-1 overflow-y-auto pb-24 md:pb-0">
+              {list.isPending && <p className="p-4 text-sm text-muted-foreground">Chargement…</p>}
+              {list.error && (
+                <div role="alert" className="space-y-2 p-4 text-sm">
+                  <p className="text-destructive">{list.error.message}</p>
+                  <Button size="sm" variant="outline" onClick={() => void list.refetch()}>
+                    Réessayer
+                  </Button>{" "}
+                  <a href="/auth/gmail" className="underline underline-offset-2">
+                    Reconnecter Gmail
+                  </a>
+                </div>
+              )}
+              {list.isSuccess && threads.length === 0 && (
+                <p className="p-4 text-sm text-muted-foreground">Aucune conversation ici.</p>
+              )}
+              <ul>
+                {threads.map((thread) => {
+                  const selected = checked.has(thread.id);
+                  const star = account.canWrite && (
+                    <button
+                      type="button"
+                      aria-label={thread.starred ? "Ne plus suivre" : "Suivre"}
+                      aria-pressed={thread.starred}
+                      className="p-1"
+                      onClick={() => void act(thread.starred ? "unstar" : "star", [thread.id])}
+                    >
+                      <Star
+                        className={cn(
+                          "size-4",
+                          thread.starred ? "text-warning" : "text-muted-foreground opacity-50",
+                        )}
                       />
+                    </button>
+                  );
+                  return (
+                    <li
+                      key={thread.id}
+                      className={cn(
+                        "flex items-start gap-3 border-b border-border px-4 hover:bg-muted md:items-center",
+                        thread.unread ? "font-semibold" : "bg-muted/40",
+                        selected && "bg-primary/10",
+                      )}
+                    >
+                      {/* Téléphone : toucher la pastille sélectionne, comme dans Gmail. */}
                       <button
                         type="button"
-                        aria-label={thread.starred ? "Ne plus suivre" : "Suivre"}
-                        aria-pressed={thread.starred}
-                        className="p-1"
-                        onClick={() => void act(thread.starred ? "unstar" : "star", [thread.id])}
+                        className="mt-3 shrink-0 md:hidden"
+                        aria-label={`Sélectionner ${thread.subject}`}
+                        aria-pressed={selected}
+                        disabled={!account.canWrite}
+                        onClick={() => toggle(thread.id)}
                       >
-                        <Star
-                          className={cn(
-                            "size-4",
-                            thread.starred ? "text-warning" : "text-muted-foreground opacity-40",
-                          )}
-                        />
+                        {selected ? (
+                          <span className="grid size-10 place-items-center rounded-full bg-primary text-primary-foreground">
+                            ✓
+                          </span>
+                        ) : (
+                          <LetterAvatar name={thread.participants} size={40} shape="circle" />
+                        )}
                       </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => open(thread)}
-                    className="grid min-w-0 flex-1 grid-cols-[1fr_auto] gap-x-3 py-2 text-left text-sm lg:grid-cols-[12rem_1fr_auto]"
-                  >
-                    <span className="truncate">
-                      {thread.unread && <span className="sr-only">Non lu : </span>}
-                      {thread.participants}
-                      {thread.count > 1 && (
-                        <span className="ml-1 text-xs text-muted-foreground">{thread.count}</span>
+                      {account.canWrite && (
+                        <div className="hidden items-center gap-2 md:flex">
+                          <Checkbox
+                            aria-label={`Sélectionner ${thread.subject}`}
+                            checked={selected}
+                            onCheckedChange={() => toggle(thread.id)}
+                          />
+                          {star}
+                        </div>
                       )}
-                    </span>
-                    <span className="order-3 col-span-2 truncate lg:order-none lg:col-span-1">
-                      {thread.draft && <span className="mr-1 text-destructive">Brouillon</span>}
-                      {thread.subject}
-                      <span className="font-normal text-muted-foreground"> · {thread.snippet}</span>
-                    </span>
-                    <time className="text-xs tabular-nums">{listDate(thread.date)}</time>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {list.hasNextPage && (
-              <div className="p-4 text-center">
-                <Button
-                  variant="outline"
-                  disabled={list.isFetchingNextPage}
-                  onClick={() => void list.fetchNextPage()}
-                >
-                  {list.isFetchingNextPage ? "Chargement…" : "Messages plus anciens"}
-                </Button>
-              </div>
-            )}
-          </div>
+                      <button
+                        type="button"
+                        onClick={() => open(thread)}
+                        className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-3 py-3 text-left text-sm md:grid-cols-[11rem_minmax(0,1fr)_auto] md:py-2"
+                      >
+                        <span className="truncate">
+                          {thread.unread && <span className="sr-only">Non lu : </span>}
+                          {thread.participants}
+                          {thread.count > 1 && (
+                            <span className="ml-1 text-xs text-muted-foreground">
+                              {thread.count}
+                            </span>
+                          )}
+                        </span>
+                        <span className="col-span-2 row-start-2 truncate md:col-span-1 md:col-start-2 md:row-start-1">
+                          {thread.draft && <span className="mr-1 text-destructive">Brouillon</span>}
+                          {thread.subject}
+                          <span className="hidden font-normal text-muted-foreground md:inline">
+                            {" "}
+                            - {thread.snippet}
+                          </span>
+                        </span>
+                        <span className="col-span-2 truncate font-normal text-muted-foreground md:hidden">
+                          {thread.snippet}
+                        </span>
+                        <time className="col-start-2 row-start-1 text-xs tabular-nums md:col-start-3">
+                          {listDate(thread.date)}
+                        </time>
+                      </button>
+                      <div className="self-end pb-2 md:hidden">{star}</div>
+                    </li>
+                  );
+                })}
+              </ul>
+              {list.hasNextPage && (
+                <div className="p-4 text-center">
+                  <Button
+                    variant="outline"
+                    disabled={list.isFetchingNextPage}
+                    onClick={() => void list.fetchNextPage()}
+                  >
+                    {list.isFetchingNextPage ? "Chargement…" : "Messages plus anciens"}
+                  </Button>
+                </div>
+              )}
+            </div>
+          </>
         )}
       </div>
+
+      {account.canWrite && !threadId && (
+        <Button
+          className="absolute right-4 bottom-4 h-14 rounded-2xl px-6 shadow-lg md:hidden"
+          onClick={newMessage}
+        >
+          <Pencil className="size-5" /> Nouveau message
+        </Button>
+      )}
 
       {compose && (
         <Compose

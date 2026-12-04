@@ -1,4 +1,4 @@
-// frontend/components/mail/provider-logos.tsx
+// frontend/components/mailbox/provider-logos.tsx
 
 import type { SVGProps } from "react";
 import type { MailProvider } from "@shared/types/email-types";
