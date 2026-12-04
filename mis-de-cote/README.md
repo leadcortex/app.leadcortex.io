@@ -121,3 +121,9 @@ libellés) est dans `frontend/routes/app/emails/`, `frontend/components/mail/` (
 `frontend/components/mailbox/`),
 `frontend/hooks/use-gmail-*.ts` et `frontend/lib/mail/`. La page actuelle est la boîte
 Gmail réelle (`frontend/components/mailbox/`).
+
+## Barre mobile en haut
+
+L’option « Barre en haut » recouvrait l’en-tête. Le réglage d’origine est dans
+`frontend/components/settings/panels/DisplayPanel.barre-en-haut.tsx` ; pour la remettre,
+reprendre aussi `readMobileNavSide` dans `frontend/lib/core/layout-prefs.ts`.

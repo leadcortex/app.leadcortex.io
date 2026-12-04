@@ -8,11 +8,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import {
   useSidebarSide,
   writeSidebarSide,
-  useMobileNavSide,
-  writeMobileNavSide,
   useMobileNavLayout,
   type SidebarSide,
-  type MobileNavSide,
 } from "@/lib/core/layout-prefs";
 import { readPeoplePreferences, summarizePeople } from "@/lib/section-display/preferences";
 import { readCompanyPreferences, summarizeCompanies } from "@/lib/companies/preferences";
@@ -41,21 +38,6 @@ const SIDEBAR_SIDES: { value: SidebarSide; label: string; hint: string }[] = [
     hint: "Assistant IA à gauche",
   },
 ];
-
-const MOBILE_NAV_SIDES: { value: MobileNavSide; label: string; hint: string }[] = [
-  { value: "bottom", label: "Barre en bas", hint: "Par défaut, à portée de pouce" },
-  { value: "top", label: "Barre en haut", hint: "Sous la barre d'état du téléphone" },
-];
-
-function MobileNavPreview({ side }: { side: MobileNavSide }) {
-  const label = MOBILE_NAV_SIDES.find((s) => s.value === side)?.label.toLowerCase() ?? "";
-  return (
-    <PhoneFrame label={`Aperçu mobile : ${label}`}>
-      <PhoneSkeleton />
-      <PhoneNavBar y={side === "top" ? NAV_Y_TOP : NAV_Y_BOTTOM} />
-    </PhoneFrame>
-  );
-}
 
 function DesktopSidebarPreview({ side }: { side: SidebarSide }) {
   const W = 240;
@@ -228,7 +210,6 @@ function SelectorCard({
 function GlobalDisplayBlock({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
   const isMobile = useIsMobile();
   const sidebarSide = useSidebarSide();
-  const mobileNavSide = useMobileNavSide();
   const mobileNavLayout = useMobileNavLayout();
 
   const handleSidebarSideChange = (next: SidebarSide) => {
@@ -238,16 +219,6 @@ function GlobalDisplayBlock({ onOpenMobileNav }: { onOpenMobileNav: () => void }
       next === "left"
         ? "Barre déplacée à gauche"
         : "Barre déplacée à droite · assistant IA à gauche",
-    );
-  };
-
-  const handleMobileNavSideChange = (next: MobileNavSide) => {
-    if (next === mobileNavSide) return;
-    writeMobileNavSide(next);
-    toast.success(
-      next === "bottom"
-        ? "Barre mobile repositionnée en bas"
-        : "Barre mobile repositionnée en haut",
     );
   };
 
@@ -264,24 +235,6 @@ function GlobalDisplayBlock({ onOpenMobileNav }: { onOpenMobileNav: () => void }
               onDrilldown={onOpenMobileNav}
             />
           </SectionList>
-
-          <SettingsCard title="Position">
-            <div className="grid grid-cols-2 gap-3">
-              {MOBILE_NAV_SIDES.map((s) => (
-                <SelectorCard
-                  key={s.value}
-                  active={mobileNavSide === s.value}
-                  onClick={() => handleMobileNavSideChange(s.value)}
-                  label={s.label}
-                  hint={s.hint}
-                >
-                  <div className="mx-auto w-full max-w-[112px]">
-                    <MobileNavPreview side={s.value} />
-                  </div>
-                </SelectorCard>
-              ))}
-            </div>
-          </SettingsCard>
         </PanelGroup>
       )}
 

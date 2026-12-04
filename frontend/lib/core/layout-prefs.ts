@@ -70,13 +70,8 @@ export const MOBILE_NAV_SIDE_EVENT = "lc:layout-mobile-nav-side";
 
 const DEFAULT_MOBILE_NAV_SIDE: MobileNavSide = "bottom";
 
+// Barre en haut mise de côté (elle recouvrait l’en-tête) : un ancien réglage est ignoré.
 export function readMobileNavSide(): MobileNavSide {
-  if (typeof window === "undefined") return DEFAULT_MOBILE_NAV_SIDE;
-  try {
-    const raw = window.localStorage.getItem(MOBILE_NAV_SIDE_KEY);
-    if (raw === "top" || raw === "bottom") return raw;
-  } catch {
-  }
   return DEFAULT_MOBILE_NAV_SIDE;
 }
 

@@ -1,7 +1,7 @@
 // frontend/components/mobile/mobile-top-bar.tsx
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { CornerDownLeft, Search as SearchIcon, X } from "@/components/icons";
 
 import { useDebounce } from "@/hooks/use-debounce";
@@ -34,7 +34,8 @@ export function MobileTopBar() {
   const store = useAppStore();
   const { header, accountSide } = useMobileNavLayout();
   const headerPage = NAV_CATALOG.find((p) => p.key === header);
-  const unread = header === "emails" ? store.emails.filter((e) => e.unread).length : 0;
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const headerActive = Boolean(headerPage && pathname.startsWith(headerPage.to));
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -195,17 +196,13 @@ export function MobileTopBar() {
             type="button"
             onClick={() => navigate({ to: headerPage.to as "/app" })}
             aria-label={`Ouvrir ${headerPage.label}`}
-            className="relative grid size-11 shrink-0 place-items-center rounded-full transition-colors active:bg-surface"
+            aria-current={headerActive ? "page" : undefined}
+            className={cn(
+              "relative grid size-11 shrink-0 place-items-center rounded-full transition-colors active:bg-surface",
+              headerActive && "bg-primary/15 text-primary",
+            )}
           >
             <headerPage.icon className="size-5" strokeWidth={1.75} />
-            {unread > 0 && (
-              <span
-                aria-hidden
-                className="pointer-events-none absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold leading-none tabular-nums text-primary-foreground"
-              >
-                {unread > 99 ? "99+" : unread}
-              </span>
-            )}
           </button>
         )}
 

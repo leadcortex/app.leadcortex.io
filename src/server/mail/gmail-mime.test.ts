@@ -12,7 +12,7 @@ import {
 } from "./gmail-mime.server";
 import { buildRawMessage } from "./gmail-mailbox.server";
 import { buildMailPrompt } from "./mail-ai.server";
-import { isPerson, photosByEmail } from "./mail-people.server";
+import { isPerson, photosByEmail, senderKind } from "./mail-people.server";
 
 const b64 = (value: string, encoding: BufferEncoding = "utf8") =>
   Buffer.from(value, encoding).toString("base64url");
@@ -99,6 +99,14 @@ describe("avatars", () => {
     expect(isPerson({ name: "", email: "paul@gmail.com" })).toBe(true);
     expect(isPerson({ name: "LinkedIn", email: "notifications-noreply@linkedin.com" })).toBe(false);
     expect(isPerson({ name: "Render", email: "support@render.com" })).toBe(false);
+  });
+
+  test("donne le domaine du logo aux entreprises seulement", () => {
+    expect(senderKind({ name: "LinkedIn", email: "news@em.linkedin.com" }).domain).toBe(
+      "linkedin.com",
+    );
+    expect(senderKind({ name: "", email: "info@shop.exemple.co.uk" }).domain).toBe("exemple.co.uk");
+    expect(senderKind({ name: "", email: "paul@gmail.com" }).domain).toBeNull();
   });
 
   test("ignore les photos par défaut", () => {

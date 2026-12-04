@@ -3,16 +3,19 @@
 
 import { useState } from "react";
 import { LetterAvatar } from "@/components/ui/letter-avatar";
+import { CompanyLogo } from "@/components/company-logo";
 
 export function SenderAvatar({
   name,
   photo,
   person,
+  domain,
   size = 40,
 }: {
   name: string;
   photo?: string | null;
   person: boolean;
+  domain?: string | null;
   size?: number;
 }) {
   const [broken, setBroken] = useState<string | null>(null);
@@ -30,7 +33,11 @@ export function SenderAvatar({
       />
     );
   }
-  if (!person) return <LetterAvatar name={name} size={size} shape="circle" />;
+  if (!person) {
+    const letter = <LetterAvatar name={name} size={size} shape="circle" />;
+    if (!domain) return letter;
+    return <CompanyLogo name={name} domain={domain} size={size} rounded="full" fallback={letter} />;
+  }
   return (
     <svg
       viewBox="0 0 40 40"

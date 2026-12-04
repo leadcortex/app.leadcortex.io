@@ -12,7 +12,7 @@ const NAV_GROUPS: { label: string; items: number }[] = [
 ];
 
 const CONTAINER_STYLE_MOBILE = {
-  paddingBottom: "calc(var(--pen-nav-h, 76px) + 0.5rem)",
+  paddingBottom: "var(--pen-nav-h, 68px)",
 } as const;
 
 export function AppShellSkeleton({
@@ -24,7 +24,7 @@ export function AppShellSkeleton({
 }) {
   if (variant === "workflow") {
     return (
-      <div className="flex h-dvh flex-col overflow-hidden bg-muted/40 p-2 gap-2 text-sm text-foreground pb-[calc(var(--pen-nav-h,76px)+0.5rem)] md:pb-0">
+      <div className="flex h-dvh flex-col overflow-hidden bg-muted/40 p-2 gap-2 text-sm text-foreground pb-[var(--pen-nav-h,68px)] md:pb-0">
         <TopBarSkeleton />
         <div className="flex-1 min-h-0 overflow-hidden rounded-2xl border border-border/70 bg-background shadow-sm">
           {children}
@@ -34,7 +34,7 @@ export function AppShellSkeleton({
   }
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-muted/40 p-2 gap-2 text-sm text-foreground pb-[calc(var(--pen-nav-h,76px)+0.5rem)] md:pb-0">
+    <div className="flex h-dvh overflow-hidden bg-muted/40 p-2 gap-2 text-sm text-foreground pb-[var(--pen-nav-h,68px)] md:pb-0">
       <SidebarSkeleton />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
         <TopBarSkeleton />
@@ -52,7 +52,7 @@ export function AppShellSkeleton({
 
 export function AppShellSkeletonFullBleed({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-dvh overflow-hidden bg-muted/40 p-2 gap-2 text-sm text-foreground pb-[calc(var(--pen-nav-h,76px)+0.5rem)] md:pb-0">
+    <div className="flex h-dvh overflow-hidden bg-muted/40 p-2 gap-2 text-sm text-foreground pb-[var(--pen-nav-h,68px)] md:pb-0">
       <SidebarSkeleton />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
         <TopBarSkeleton />

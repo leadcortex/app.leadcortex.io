@@ -10,7 +10,7 @@ import { getCurrentUser } from "../auth/session.server";
 import { isSameOriginRequest, readLimitedBody } from "../http/web.server";
 import { withUser } from "../db/with-user.server";
 import { getAccessToken, GMAIL_SCOPE, json } from "./gmail.server";
-import { isPerson, loadPhotos } from "./mail-people.server";
+import { loadPhotos, senderKind } from "./mail-people.server";
 import { askMailAi, buildMailPrompt, type MailAiTask } from "./mail-ai.server";
 import {
   cleanHtml,
@@ -237,7 +237,7 @@ function summarize(id: string, messages: GmailMessage[], me: string): MailThread
   return {
     id,
     participants: [...names].join(", "),
-    sender: { ...sender, person: isPerson(sender) },
+    sender: senderKind(sender),
     subject: header(messages[0]!.payload, "Subject") || "(Sans objet)",
     snippet: htmlToText(last.snippet ?? "").replace(/&#39;/g, "'"),
     date: messageDate(last),
@@ -375,8 +375,6 @@ function replyFields(message: GmailMessage, me: string, text: string, timeZone: 
   };
 }
 
-const withKind = (address: MailAddress) => ({ ...address, person: isPerson(address) });
-
 async function toMessage(
   gmail: Gmail,
   message: GmailMessage,
@@ -388,7 +386,7 @@ async function toMessage(
   const draftId = draftIds.get(message.id);
   return {
     id: message.id,
-    from: withKind(parseAddressList(header(part, "From"))[0] ?? { name: "", email: "" }),
+    from: senderKind(parseAddressList(header(part, "From"))[0] ?? { name: "", email: "" }),
     to: parseAddressList(header(part, "To")),
     cc: parseAddressList(header(part, "Cc")),
     subject: header(part, "Subject") || "(Sans objet)",

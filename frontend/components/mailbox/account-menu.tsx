@@ -41,6 +41,7 @@ export function AccountMenu({
   onSelect: (id: string) => void;
   children: ReactNode;
 }) {
+  const blocked = usePhotos(current).data?.contactsBlocked;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
@@ -57,6 +58,12 @@ export function AccountMenu({
             {account.id === current && <CheckCircle2 className="size-4 text-primary" />}
           </DropdownMenuItem>
         ))}
+        {blocked && (
+          <p className="px-2 py-1 text-xs text-muted-foreground">
+            Photos des contacts refusées par Google : activez la People API, puis reconnectez le
+            compte.
+          </p>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Ajouter un compte</DropdownMenuLabel>
         <DropdownMenuItem asChild className="gap-3">

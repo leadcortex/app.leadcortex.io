@@ -47,7 +47,8 @@ export function photosByEmail(people: Person[]): Record<string, string> {
   return photos;
 }
 
-async function listPeople(path: string, key: string, token: string): Promise<Person[]> {
+/** null : Google a refusé la liste. */
+async function listPeople(path: string, key: string, token: string): Promise<Person[] | null> {
   const all: Person[] = [];
   let page = "";
   for (let i = 0; i < MAX_PAGES; i++) {
@@ -55,7 +56,7 @@ async function listPeople(path: string, key: string, token: string): Promise<Per
       `${PEOPLE}/${path}&pageSize=1000${page ? `&pageToken=${encodeURIComponent(page)}` : ""}`,
       token,
     );
-    if (!result) break;
+    if (!result) return i === 0 ? null : all;
     all.push(...((result[key] as Person[] | undefined) ?? []));
     page = typeof result.nextPageToken === "string" ? result.nextPageToken : "";
     if (!page) break;
@@ -77,9 +78,11 @@ export async function loadPhotos(accountId: string, token: string): Promise<Mail
   ]);
   const photos: MailPhotos = {
     me: profile?.picture?.startsWith("https://") ? profile.picture : null,
-    contacts: photosByEmail([...others, ...contacts]),
+    contacts: photosByEmail([...(others ?? []), ...(contacts ?? [])]),
+    contactsBlocked: others === null && contacts === null,
   };
-  cache.set(accountId, { until: Date.now() + TTL, photos });
+  // Un refus n’est pas gardé : la photo arrive dès que Google est réglé.
+  if (!photos.contactsBlocked) cache.set(accountId, { until: Date.now() + TTL, photos });
   return photos;
 }
 
@@ -87,6 +90,18 @@ const ROBOT =
   /^(no-?reply|do-?not-?reply|ne-?pas-?repondre|info|contact|hello|bonjour|team|equipe|support|help|news|newsletter|notifications?|alerts?|billing|facturation|sales|marketing|admin|service|security|jobs|updates?|mailer|account)s?([-+._].*)?$|noreply|notification/i;
 const PERSONAL_DOMAINS =
   /@(gmail|googlemail|outlook|hotmail|live|msn|yahoo|icloud|me|orange|wanadoo|free|sfr|laposte|proton|protonmail|gmx|aol)\.[a-z.]+$/i;
+
+/** notifications.linkedin.com → linkedin.com (et mail.exemple.co.uk → exemple.co.uk). */
+export function senderKind(address: MailAddress) {
+  const person = isPerson(address);
+  const labels = address.email.toLowerCase().split("@")[1]?.split(".") ?? [];
+  const keep = (labels.at(-2)?.length ?? 9) <= 3 && labels.at(-1)?.length === 2 ? 3 : 2;
+  const domain =
+    person || PERSONAL_DOMAINS.test(address.email) || labels.length < 2
+      ? null
+      : labels.slice(-keep).join(".");
+  return { ...address, person, domain };
+}
 
 /** Devine si l'expéditeur est une personne (silhouette) ou une entreprise (lettre). */
 export function isPerson({ name, email }: MailAddress): boolean {

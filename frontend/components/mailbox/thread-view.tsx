@@ -6,9 +6,9 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/state/store";
 import { Button } from "@/components/ui/button";
-import { FileKindIcon, getFileKind } from "@/components/ai-assistant/file-type-icons";
 import { usePhotos } from "./account-menu";
 import { SenderAvatar } from "./sender-avatar";
+import { AttachmentStrip } from "./attachment-strip";
 import { cn } from "@/lib/core/utils";
 import type { MailAddress, MailMessage, MailThread } from "@shared/types/mail-types";
 import type { ComposeState } from "./compose";
@@ -18,11 +18,6 @@ const name = (address: MailAddress) => address.name || address.email;
 
 const fullDate = (value: string) =>
   new Date(value).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
-
-const fileSize = (bytes: number) =>
-  bytes > 1024 * 1024
-    ? `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} Mo`
-    : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
 
 /**
  * Le HTML reçu vit dans un cadre sans script. La politique ci-dessous coupe tout
@@ -94,6 +89,7 @@ function Message({
         <SenderAvatar
           name={name(message.from)}
           person={message.from.person}
+          domain={message.from.domain}
           photo={photos.data?.contacts[message.from.email.toLowerCase()]}
         />
         <div className="min-w-0 flex-1">
@@ -150,28 +146,21 @@ function Message({
             <p className="whitespace-pre-wrap break-words text-sm">{message.text}</p>
           )}
 
-          {message.attachments.length > 0 && (
-            <ul className="flex flex-wrap gap-2">
-              {message.attachments.map((file) => (
-                <li key={file.id}>
-                  <a
-                    className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted"
-                    href={`/api/mail/attachment?${new URLSearchParams({
-                      accountId,
-                      messageId: message.id,
-                      attachmentId: file.id,
-                      name: file.name,
-                    })}`}
-                    download={file.name}
-                  >
-                    <FileKindIcon kind={getFileKind(file.name)} name={file.name} size={24} />
-                    <span className="max-w-48 truncate">{file.name}</span>
-                    <span className="text-muted-foreground">{fileSize(file.size)}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
+          <AttachmentStrip
+            files={message.attachments}
+            resolve={async (id) => {
+              const file = message.attachments.find((item) => item.id === id);
+              const response = await fetch(
+                `/api/mail/attachment?${new URLSearchParams({
+                  accountId,
+                  messageId: message.id,
+                  attachmentId: id,
+                  name: file?.name ?? "",
+                })}`,
+              );
+              return response.ok ? response.blob() : null;
+            }}
+          />
 
           {canWrite && (
             <div className="flex flex-wrap gap-2">

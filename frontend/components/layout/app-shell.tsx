@@ -213,7 +213,7 @@ function AppShellBody({ children }: { children: ReactNode }) {
     <>
       <div
         className={cn(
-          "flex h-dvh overflow-hidden bg-muted/40 text-foreground text-sm p-2 gap-2 pb-[calc(var(--pen-nav-h,76px)+0.5rem)] md:pb-2",
+          "flex h-dvh overflow-hidden bg-muted/40 text-foreground text-sm p-2 gap-2 pb-[var(--pen-nav-h,68px)] md:pb-2",
           isReversed && "flex-row-reverse",
         )}
       >

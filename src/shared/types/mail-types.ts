@@ -7,9 +7,18 @@ export type MailCategory = (typeof MAIL_CATEGORIES)[number];
 
 export type MailAddress = { name: string; email: string };
 
-export type MailPhotos = { me: string | null; contacts: Record<string, string> };
+export type MailPhotos = {
+  me: string | null;
+  contacts: Record<string, string>;
+  /** Google refuse la lecture des contacts (API ou droit manquant). */
+  contactsBlocked: boolean;
+};
 
-export type MailSender = MailAddress & { person: boolean };
+export type MailSender = MailAddress & {
+  person: boolean;
+  /** Domaine dont on peut chercher le logo (entreprises seulement). */
+  domain: string | null;
+};
 
 export type MailAccountSummary = {
   id: string;

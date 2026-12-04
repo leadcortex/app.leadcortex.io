@@ -104,6 +104,8 @@ export type CompanyLogoProps = {
   size?: number;
   className?: string;
   rounded?: "md" | "lg" | "full";
+  /** Affiché à la place de l’image générique quand aucun logo n’existe. */
+  fallback?: React.ReactNode;
 };
 
 export function CompanyLogo({
@@ -113,6 +115,7 @@ export function CompanyLogo({
   size = 28,
   className,
   rounded = "md",
+  fallback,
 }: CompanyLogoProps) {
   const resolvedDomain = domain ? normalizeDomain(domain) : (knownDomainFromName(name) ?? "");
 
@@ -134,6 +137,7 @@ export function CompanyLogo({
   const skipFavicons = !resolvedDomain || noUsableIconCache.has(resolvedDomain);
 
   if (!hasProvidedLogo && (skipFavicons || sourceIndex >= 2)) {
+    if (fallback) return fallback;
     return <NoLogoBadge name={name} size={size} radiusClass={radiusClass} className={className} />;
   }
 

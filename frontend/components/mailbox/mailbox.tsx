@@ -616,6 +616,7 @@ export function Mailbox({
                           <SenderAvatar
                             name={thread.participants}
                             person={thread.sender.person}
+                            domain={thread.sender.domain}
                             photo={photos.data?.contacts[thread.sender.email.toLowerCase()]}
                           />
                         )}
@@ -634,6 +635,7 @@ export function Mailbox({
                         <SenderAvatar
                           name={thread.participants}
                           person={thread.sender.person}
+                          domain={thread.sender.domain}
                           photo={photos.data?.contacts[thread.sender.email.toLowerCase()]}
                           size={24}
                         />

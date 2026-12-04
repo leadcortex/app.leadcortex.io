@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Paperclip, X } from "@/components/icons";
-import { FileKindIcon, getFileKind } from "@/components/ai-assistant/file-type-icons";
+import { Paperclip } from "@/components/icons";
+import { AttachmentStrip, AttachmentViewer } from "./attachment-strip";
 import { cn } from "@/lib/core/utils";
 import { useFileDrop } from "@/hooks/use-file-drop";
 import type { MailDraftFields, MailSendInput } from "@shared/types/mail-types";
@@ -52,6 +52,7 @@ export function Compose({
   const [showCc, setShowCc] = useState(Boolean(state.fields.cc || state.fields.bcc));
   const [busy, setBusy] = useState(false);
   const draftId = useRef(state.draftId);
+  const [viewing, setViewing] = useState<number | null>(null);
   const dirty = JSON.stringify(fields) !== JSON.stringify(state.fields) || files.length > 0;
 
   const set = (key: keyof MailDraftFields) => (event: { target: { value: string } }) =>
@@ -130,6 +131,26 @@ export function Compose({
     </label>
   );
 
+  const stripFiles = files.map((file, index) => ({
+    id: String(index),
+    name: file.name,
+    size: file.size,
+  }));
+  const resolveFile = async (id: string) => files[Number(id)] ?? null;
+
+  // La fenêtre se retire le temps de l’aperçu : modale, elle bloquerait la visionneuse.
+  if (viewing !== null && files[viewing]) {
+    return (
+      <AttachmentViewer
+        files={stripFiles}
+        index={viewing}
+        onIndexChange={setViewing}
+        onClose={() => setViewing(null)}
+        resolve={resolveFile}
+      />
+    );
+  }
+
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && close()}>
       <DialogContent
@@ -149,7 +170,7 @@ export function Compose({
           </DialogTitle>
         </DialogHeader>
         <form
-          className="space-y-3 pt-4 md:space-y-2 md:pt-0"
+          className="min-w-0 space-y-3 pt-4 md:space-y-2 md:pt-0"
           onSubmit={(event) => {
             event.preventDefault();
             void send();
@@ -177,23 +198,12 @@ export function Compose({
               Les pièces jointes d’origine sont reprises.
             </p>
           )}
-          {files.length > 0 && (
-            <ul className="flex flex-wrap gap-2">
-              {files.map((file, index) => (
-                <li key={`${file.name}-${index}`} className="flex items-center gap-1 text-xs">
-                  <FileKindIcon kind={getFileKind(file.name)} name={file.name} size={24} />
-                  {file.name}
-                  <button
-                    type="button"
-                    aria-label={`Retirer ${file.name}`}
-                    onClick={() => setFiles(files.filter((_, i) => i !== index))}
-                  >
-                    <X className="size-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <AttachmentStrip
+            files={stripFiles}
+            resolve={resolveFile}
+            onOpen={setViewing}
+            onRemove={(id) => setFiles(files.filter((_, index) => index !== Number(id)))}
+          />
           <p className="hidden rounded-lg border border-dashed border-border p-3 text-center text-xs text-muted-foreground md:block">
             {drop.isDragging ? "Déposez pour joindre" : "Glissez vos fichiers ici"}
           </p>
