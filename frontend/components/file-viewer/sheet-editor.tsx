@@ -5,7 +5,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Redo2, Undo2 } from "@/components/icons";
 import { cn } from "@/lib/core/utils";
 import { extensionOf } from "@/lib/ai/file-support";
@@ -15,6 +15,10 @@ import type { UndoSink } from "./use-undo-sink";
 
 type Sheet = { name: string; rows: string[][] };
 type Pos = { r: number; c: number };
+
+/** Hauteur de l'en-tête des lettres, et lignes gardées autour de la zone visible. */
+const HEAD_H = 26;
+const OVERSCAN = 12;
 
 const letter = (i: number) => {
   let s = "";
@@ -101,6 +105,37 @@ export function SheetEditor({
   sheetsRef.current = sheets;
   const keyRef = useRef<((e: React.KeyboardEvent) => void) | null>(null);
 
+  // Seules les lignes visibles sont dessinées : un gros fichier reste fluide.
+  const [first, setFirst] = useState(0);
+  const [rowH, setRowH] = useState(33);
+  useLayoutEffect(() => {
+    const h = gridRef.current?.querySelector<HTMLElement>("tr[data-row]")?.offsetHeight;
+    if (h && h !== rowH) setRowH(h);
+  }, [rowH, sheets, active]);
+  useEffect(() => {
+    const g = gridRef.current;
+    if (!g) return;
+    const top = sel.r * rowH;
+    if (top < g.scrollTop) g.scrollTop = top;
+    else if (top + rowH + HEAD_H > g.scrollTop + g.clientHeight)
+      g.scrollTop = top + rowH + HEAD_H - g.clientHeight;
+  }, [sel.r, rowH]);
+  useEffect(() => {
+    if (gridRef.current) gridRef.current.scrollTop = 0;
+    setFirst(0);
+  }, [active]);
+
+  // Largeurs fixes, sinon les colonnes bougent quand les lignes visibles changent.
+  const activeRows = sheets?.[Math.min(active, sheets.length - 1)]?.rows;
+  const widths = useMemo(() => {
+    const sample = activeRows?.slice(0, 300) ?? [];
+    const count = Math.max(1, ...(activeRows ?? []).map((r) => r.length)) + 1;
+    return Array.from({ length: count }, (_, c) => {
+      const longest = sample.reduce((max, r) => Math.max(max, r[c]?.length ?? 0), 0);
+      return Math.min(320, Math.max(110, longest * 8 + 24));
+    });
+  }, [activeRows]);
+
   useEffect(() => {
     let alive = true;
     read(blob, name).then(
@@ -168,6 +203,9 @@ export function SheetEditor({
   const rows = Math.max(sheet.rows.length, 1);
   const cols = Math.max(1, ...sheet.rows.map((r) => r.length));
   const value = (p: Pos) => sheet.rows[p.r]?.[p.c] ?? "";
+  const total = rows + 1;
+  const start = Math.max(0, Math.min(first - OVERSCAN, total - 1));
+  const end = Math.min(total, first + Math.ceil(height / rowH) + OVERSCAN);
 
   const update = (fn: (rows: string[][]) => string[][]) => {
     const copy = sheet.rows.map((r) => [...r]);
@@ -317,19 +355,30 @@ export function SheetEditor({
 
       <div
         ref={gridRef}
+        onScroll={(e) => setFirst(Math.floor(e.currentTarget.scrollTop / rowH))}
         onMouseUp={() => !editing && sink.focus()}
         className="scroll-x-bar min-h-0 flex-1 overflow-auto outline-none"
       >
-        <table className="border-separate border-spacing-0 text-[13px]">
-          <thead className="sticky top-0 z-10">
+        <table
+          className="table-fixed border-separate border-spacing-0 text-[13px]"
+          style={{ width: 44 + widths.reduce((sum, w) => sum + w, 0) }}
+        >
+          <colgroup>
+            <col style={{ width: 44 }} />
+            {widths.map((w, c) => (
+              <col key={c} style={{ width: w }} />
+            ))}
+          </colgroup>
+          <thead className="sticky top-0 z-20">
             <tr>
-              <th className="sticky left-0 z-10 w-11 border-b border-r border-border bg-surface" />
+              <th className="sticky left-0 z-10 border-b border-r border-border bg-surface" />
               {Array.from({ length: cols + 1 }, (_, c) => (
                 <th
                   key={c}
                   className={cn(
-                    "min-w-[110px] border-b border-r border-border bg-surface px-2 py-1 text-center text-[11px] font-medium text-muted-foreground",
-                    c === sel.c && "bg-primary/10 text-foreground",
+                    "border-b border-r border-border bg-surface px-2 py-1 text-center text-[11px] font-medium text-muted-foreground",
+                    c === sel.c &&
+                      "bg-[color-mix(in_oklab,var(--primary)_16%,var(--surface))] text-foreground",
                   )}
                 >
                   {letter(c)}
@@ -338,12 +387,14 @@ export function SheetEditor({
             </tr>
           </thead>
           <tbody>
-            {Array.from({ length: rows + 1 }, (_, r) => (
-              <tr key={r}>
+            {start > 0 && <tr aria-hidden style={{ height: start * rowH }} />}
+            {Array.from({ length: end - start }, (_, i) => start + i).map((r) => (
+              <tr key={r} data-row>
                 <td
                   className={cn(
-                    "sticky left-0 border-b border-r border-border bg-surface px-2 py-1 text-right text-[11px] tabular-nums text-muted-foreground",
-                    r === sel.r && "bg-primary/10 text-foreground",
+                    "sticky left-0 z-[1] border-b border-r border-border bg-surface px-2 py-1 text-right text-[11px] tabular-nums text-muted-foreground",
+                    r === sel.r &&
+                      "bg-[color-mix(in_oklab,var(--primary)_16%,var(--surface))] text-foreground",
                   )}
                 >
                   {r + 1}
@@ -360,8 +411,8 @@ export function SheetEditor({
                       }}
                       onDoubleClick={() => setEditing({ value: v, inFormula: false })}
                       className={cn(
-                        "relative h-8 max-w-[320px] border-b border-r border-border px-2 py-1",
-                        isNumber(v) ? "text-right tabular-nums" : "truncate whitespace-nowrap",
+                        "relative h-8 truncate whitespace-nowrap border-b border-r border-border px-2 py-1",
+                        isNumber(v) && "text-right tabular-nums",
                         r === 0 && "font-semibold",
                         selected && "outline outline-2 -outline-offset-2 outline-primary",
                       )}
@@ -383,6 +434,7 @@ export function SheetEditor({
                 })}
               </tr>
             ))}
+            {end < total && <tr aria-hidden style={{ height: (total - end) * rowH }} />}
           </tbody>
         </table>
       </div>

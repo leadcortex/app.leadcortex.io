@@ -10,6 +10,7 @@ import { ChevronRight, Folder, Loader2 } from "@/components/icons";
 import { cn } from "@/lib/core/utils";
 import { extensionOf, TEXT_EXTENSIONS } from "@/lib/ai/file-support";
 import { highlightLine } from "@/lib/ui/code-highlight";
+import { countFiles, zipTree, type ZipNode } from "@/lib/files/zip-tree";
 import { FileKindIcon, getFileKind } from "@/components/ai-assistant/file-type-icons";
 import { MessageContent } from "@/components/ai-assistant/message-content";
 
@@ -377,9 +378,9 @@ function SheetPreview({ blob, name }: { blob: Blob; name: string }) {
   };
 
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white text-slate-900 shadow-2xl">
-      <table className="border-collapse text-[13px]">
-        <thead>
+    <div className="overflow-clip rounded-lg border border-slate-200 bg-white text-slate-900 shadow-2xl">
+      <table className="border-separate border-spacing-0 text-[13px]">
+        <thead className="sticky top-0 z-[2]">
           <tr>
             <th className="sticky left-0 z-10 w-10 border-b border-r border-slate-200 bg-slate-100" />
             {Array.from({ length: cols }, (_, i) => (
@@ -395,7 +396,7 @@ function SheetPreview({ blob, name }: { blob: Blob; name: string }) {
         <tbody>
           {sheet.rows.map((row, ri) => (
             <tr key={ri} className={cn(ri === 0 && "font-semibold")}>
-              <td className="sticky left-0 border-b border-r border-slate-200 bg-slate-50 px-2 py-1 text-right text-[11px] tabular-nums text-slate-500">
+              <td className="sticky left-0 z-[1] border-b border-r border-slate-200 bg-slate-50 px-2 py-1 text-right text-[11px] tabular-nums text-slate-500">
                 {ri + 1}
               </td>
               {Array.from({ length: cols }, (_, ci) => {
@@ -767,6 +768,75 @@ function ZipPreview({
         ? `${Math.round(b / 1024)} Ko`
         : `${(b / 1024 / 1024).toFixed(1)} Mo`;
 
+  const tree = zipTree(data);
+  // Un seul dossier à la racine : inutile de le faire ouvrir à la main.
+  const openRoot = tree.length === 1;
+
+  const render = (nodes: ZipNode<ZipEntry>[], depth: number) => (
+    <ul className="divide-y divide-border">
+      {nodes.map((node) => {
+        // Les fichiers s'alignent sur l'icône des dossiers, après le chevron.
+        const indent = { paddingLeft: 16 + depth * 20 + (node.file ? 24 : 0) };
+        const entry = node.file;
+        if (!entry) {
+          const count = countFiles(node);
+          return (
+            <li key={node.path}>
+              <details open={openRoot && depth === 0}>
+                <summary
+                  className="flex cursor-pointer list-none items-center gap-2.5 px-4 py-2 text-sm transition-colors hover:bg-secondary/50 [&::-webkit-details-marker]:hidden"
+                  style={indent}
+                >
+                  <ChevronRight className="size-3.5 shrink-0 text-muted-foreground transition-transform [details[open]>summary>&]:rotate-90" />
+                  <Folder className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 truncate font-medium">{node.name}</span>
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                    {count} fichier{count > 1 ? "s" : ""}
+                  </span>
+                </summary>
+                <div className="border-t border-border">{render(node.children, depth + 1)}</div>
+              </details>
+            </li>
+          );
+        }
+        return (
+          <li key={node.path}>
+            <button
+              type="button"
+              disabled={!onOpenEntry || opening !== null}
+              onClick={async () => {
+                setOpening(node.path);
+                try {
+                  onOpenEntry?.(node.name, await entry.open());
+                } finally {
+                  setOpening(null);
+                }
+              }}
+              className="group flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm transition-colors hover:bg-secondary/50 disabled:cursor-default"
+              style={indent}
+            >
+              <FileKindIcon
+                kind={getFileKind(node.name)}
+                name={node.name}
+                size={20}
+                className="shrink-0"
+              />
+              <span className="min-w-0 flex-1 truncate">{node.name}</span>
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                {fmt(entry.size)}
+              </span>
+              {opening === node.path ? (
+                <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
+              ) : (
+                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+              )}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
   return (
     <div className="w-[min(720px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
       <div className="flex items-center gap-3 border-b border-border px-4 py-3">
@@ -778,58 +848,7 @@ function ZipPreview({
           </p>
         </div>
       </div>
-      <ul className="divide-y divide-border">
-        {data.map((e) => {
-          const depth = e.path.replace(/\/$/, "").split("/").length - 1;
-          const label = e.path.replace(/\/$/, "").split("/").pop() ?? e.path;
-          if (e.dir) {
-            return (
-              <li
-                key={e.path}
-                className="flex items-center gap-2.5 px-4 py-2 text-sm text-muted-foreground"
-                style={{ paddingLeft: 16 + depth * 20 }}
-              >
-                <Folder className="size-4 shrink-0" />{" "}
-                <span className="truncate font-medium">{label}</span>
-              </li>
-            );
-          }
-          return (
-            <li key={e.path}>
-              <button
-                type="button"
-                disabled={!onOpenEntry || opening !== null}
-                onClick={async () => {
-                  setOpening(e.path);
-                  try {
-                    onOpenEntry?.(label, await e.open());
-                  } finally {
-                    setOpening(null);
-                  }
-                }}
-                className="group flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm transition-colors hover:bg-secondary/50 disabled:cursor-default"
-                style={{ paddingLeft: 16 + depth * 20 }}
-              >
-                <FileKindIcon
-                  kind={getFileKind(label)}
-                  name={label}
-                  size={20}
-                  className="shrink-0"
-                />
-                <span className="min-w-0 flex-1 truncate">{label}</span>
-                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                  {fmt(e.size)}
-                </span>
-                {opening === e.path ? (
-                  <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
-                ) : (
-                  <ChevronRight className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      {render(tree, 0)}
     </div>
   );
 }
