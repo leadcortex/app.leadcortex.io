@@ -2220,3 +2220,21 @@ html[data-kb-open] .kb-hide {
   gap: calc(6px * var(--notif-scale, 1));
   font-size: calc(13px * var(--notif-scale, 1));
 }
+
+/* Sélection : l'interface (boutons, menus, titres, images) ne se surligne pas, le
+   contenu (textes, tableaux, réponses de l'assistant, champs) reste copiable. */
+@layer base {
+  :where(button, [role="button"], [role="tab"], [role="menu"], [role="menuitem"], [role="option"], nav, header, label, summary, h1, h2, h3, th, img, picture, svg) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  :where(img, svg) {
+    -webkit-user-drag: none;
+  }
+  :where(input, textarea, [contenteditable="true"], pre, code, td, article, article *, .ai-message-assistant *, [data-selectable], [data-selectable] *) {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+}

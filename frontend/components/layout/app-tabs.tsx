@@ -93,6 +93,7 @@ const STATIC_ROUTES: Record<string, TabMeta> = {
   "/app/companies/new": { label: "Nouvelle entreprise", iconKey: "building" },
   "/app/carte": { label: "Carte Lead", iconKey: "map" },
   "/app/lists": { label: "Listes", iconKey: "list" },
+  "/app/agent": { label: "Agent IA", iconKey: "wand" },
   "/app/enrichment": { label: "Enrichissement", iconKey: "wand" },
   "/app/sequences": { label: "Séquences", iconKey: "send" },
   "/app/sequences/new": { label: "Nouvelle séquence", iconKey: "send" },

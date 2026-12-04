@@ -19,6 +19,7 @@ import {
   FileInput,
   GraduationCap,
   Settings,
+  Sparkles,
 } from "@/components/icons";
 import { useAppStore } from "@/lib/state/store";
 import { useIsMobile, useHydrated } from "@/hooks/use-mobile";
@@ -64,6 +65,7 @@ const ALL_GROUPS: NavGroup[] = [
       { to: "/app/people", label: "Prospects", icon: Users },
       { to: "/app/companies", label: "Entreprises", icon: Building2 },
       { to: "/app/carte", label: "Carte Lead", icon: MapFold },
+      { to: "/app/agent", label: "Agent IA", icon: Sparkles },
       { to: "/app/enrichment", label: "Enrichissement", icon: Layers },
     ],
   },
@@ -167,6 +169,18 @@ function AppShellBody({ children }: { children: ReactNode }) {
     for (const g of groups) for (const it of g.items) if (it.badge) map[it.to] = it.badge;
     return map;
   }, [groups]);
+
+  // L'agent prend tout l'écran : ni barre latérale ni barre du bas, seulement son retour.
+  if (pathname.startsWith("/app/agent")) {
+    return (
+      <>
+        <div data-tab-capture className="h-dvh overflow-hidden bg-background text-sm text-foreground">
+          {children}
+        </div>
+        <SettingsModal />
+      </>
+    );
+  }
 
   if (isWorkflowBuilder) {
     if (isMobile) {

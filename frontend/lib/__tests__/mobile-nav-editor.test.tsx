@@ -28,12 +28,12 @@ describe("MobileNavEditorView", () => {
     expect(html).not.toContain('aria-label="Ajouter Emails"');
   });
 
-  it("par défaut : en-tête avec compte, recherche et Emails, sans « Autre » ni ajout", () => {
+  it("par défaut : en-tête avec compte, recherche et Emails, « Autre » pour le reste", () => {
     const html = render(DEFAULT_NAV_LAYOUT.keys);
     expect(html.indexOf('data-top="account"')).toBeLessThan(html.indexOf("Recherche"));
     expect(html.indexOf("Recherche")).toBeLessThan(html.indexOf('data-top="emails"'));
-    expect(html).not.toContain('data-key="other"');
-    expect(html).not.toContain("Ajouter une section");
+    expect(html).toContain('data-key="other"');
+    expect(html).toContain('aria-label="Ajouter Séquences"');
     const reset = html.split("<button").find((b) => b.includes("Rétablir la barre par défaut"))!;
     expect(reset.split(">")[0]).toContain('disabled=""');
   });
@@ -51,7 +51,7 @@ describe("MobileNavEditor", () => {
   it("affiche le réglage enregistré sur l'appareil", () => {
     const stored = { keys: ["emails", "people", "home", "sequences"], header: "carte" };
     vi.stubGlobal("window", {
-      localStorage: { getItem: (k: string) => (k === "lc.layout.mobileNav" ? JSON.stringify(stored) : null) },
+      localStorage: { getItem: (k: string) => (k === "lc.layout.mobileNav.v2" ? JSON.stringify(stored) : null) },
     });
     const html = renderToStaticMarkup(<MobileNavEditor />);
     expect(html).toContain('data-key="emails"');

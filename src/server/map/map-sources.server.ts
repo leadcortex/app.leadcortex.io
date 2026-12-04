@@ -193,6 +193,12 @@ export type RawNearPoint = {
   complements?: { est_entrepreneur_individuel?: boolean | null } | null;
   siege?: RawEtablissement | null;
   matching_etablissements?: RawEtablissement[] | null;
+  dirigeants?: Array<{
+    nom?: string | null;
+    prenoms?: string | null;
+    qualite?: string | null;
+    type_dirigeant?: string | null;
+  }> | null;
 };
 
 const num = (value: unknown): number =>
@@ -201,6 +207,24 @@ const num = (value: unknown): number =>
     : typeof value === "string" && value.trim()
       ? Number(value)
       : NaN;
+
+const titleCase = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/(^|[\s'-])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toUpperCase());
+
+/** Premier dirigeant personne physique (les commissaires aux comptes ne dirigent pas). */
+function directorOf(raw: RawNearPoint): MapPlace["director"] {
+  for (const d of raw.dirigeants ?? []) {
+    const first = d.prenoms?.trim().split(/[\s,]+/)[0] ?? "";
+    const last = d.nom?.replace(/\(.*\)/, "").trim() ?? "";
+    const role = d.qualite?.trim() ?? "";
+    if (d.type_dirigeant !== "personne physique" || !first || !last) continue;
+    if (/commissaire/i.test(role) || /NON.?DIFFUSIBLE/i.test(first + last)) continue;
+    return { name: titleCase(`${first} ${last}`).slice(0, 200), role: role.slice(0, 200) };
+  }
+  return undefined;
+}
 
 /**
  * Fiche affichable sur la carte, ou null. Écarte les entrepreneurs individuels
@@ -234,7 +258,9 @@ export function mapNearPoint(
     labels[code] ??
     (code || "Activité non précisée");
 
+  const director = directorOf(raw);
   return {
+    ...(director ? { director } : {}),
     id: `sirene:${site.siret ?? siren}`,
     siren,
     name,

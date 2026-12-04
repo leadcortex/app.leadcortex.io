@@ -116,6 +116,8 @@ export type MapPlace = {
   category: string;
   createdAt: string | null;
   sourceUrl: string;
+  /** Premier dirigeant publié au registre, s'il y en a un. */
+  director?: { name: string; role: string };
 };
 
 export type MapZone = GeoPoint & { radiusKm: number };

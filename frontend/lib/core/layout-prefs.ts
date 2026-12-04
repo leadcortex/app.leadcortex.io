@@ -119,7 +119,7 @@ export function useMobileNavSide(): MobileNavSide {
  *  Lu une seule fois pour reprendre le choix de l'utilisateur (voir readMobileNavLayout). */
 const HIDE_ACADEMY_MOBILE_KEY = "lc.layout.hideAcademyMobile";
 
-export const MOBILE_NAV_LAYOUT_KEY = "lc.layout.mobileNav";
+export const MOBILE_NAV_LAYOUT_KEY = "lc.layout.mobileNav.v2";
 export const MOBILE_NAV_LAYOUT_EVENT = "lc:layout-mobile-nav";
 
 /** Sections de la barre mobile. Sans réglage enregistré, reprend l'ancien « masquer Academy ». */

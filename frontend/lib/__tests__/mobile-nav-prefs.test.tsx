@@ -15,7 +15,10 @@ function LayoutProbe() {
 describe("useMobileNavLayout", () => {
   it("renvoie le réglage enregistré dès le premier rendu", () => {
     fakeWindow({
-      "lc.layout.mobileNav": JSON.stringify({ keys: ["emails", "people", "home", "sequences"], header: "carte" }),
+      "lc.layout.mobileNav.v2": JSON.stringify({
+        keys: ["emails", "people", "home", "sequences"],
+        header: "carte",
+      }),
     });
     expect(renderToStaticMarkup(<LayoutProbe />)).toBe("<span>emails,people,home,sequences</span>");
   });
@@ -38,13 +41,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("readMobileNavLayout", () => {
   it("reprend l'ancien réglage « masquer Academy » quand rien n'est encore enregistré", () => {
     fakeWindow({ "lc.layout.hideAcademyMobile": "1" });
-    expect(readMobileNavLayout().keys).toEqual([
-      "home",
-      "people",
-      "companies",
-      "sequences",
-      "carte",
-    ]);
+    expect(readMobileNavLayout().keys).toEqual(["home", "people", "agent", "companies", "carte"]);
   });
 
   it("relit ce qui a été enregistré (prioritaire sur l'ancien réglage)", () => {

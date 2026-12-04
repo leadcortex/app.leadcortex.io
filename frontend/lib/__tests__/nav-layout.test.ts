@@ -38,7 +38,7 @@ describe("normalizeLayout", () => {
       "emails",
       "home",
       "people",
-      "companies",
+      "agent",
     ]);
   });
 
@@ -63,7 +63,7 @@ describe("hasBubble", () => {
 describe("modifications", () => {
   const four: MobileNavLayout = {
     ...DEFAULT_NAV_LAYOUT,
-    keys: ["home", "people", "companies", "sequences"],
+    keys: ["home", "people", "agent", "companies"],
   };
 
   it("removeKey retire avec 5 sections mais pas sous 4", () => {
@@ -81,8 +81,8 @@ describe("modifications", () => {
   it("moveKey déplace une section", () => {
     expect(moveKey(DEFAULT_NAV_LAYOUT, 0, 4).keys).toEqual([
       "people",
+      "agent",
       "companies",
-      "sequences",
       "carte",
       "home",
     ]);
@@ -119,10 +119,18 @@ const allTargets = (s: Targets) => [
 ];
 
 describe("buildBar", () => {
-  it("par défaut : accueil à gauche, carte à droite, sans bulle ni « Autre »", () => {
+  it("par défaut : accueil à gauche, agent au centre, le reste sous « Autre »", () => {
     const { bubble, main } = buildBar(DEFAULT_NAV_LAYOUT);
     expect(bubble).toBeNull();
-    expect(main.map((s) => s.key)).toEqual(["home", "people", "companies", "sequences", "carte"]);
+    expect(main.map((s) => s.key)).toEqual([
+      "home",
+      "people",
+      "agent",
+      "companies",
+      "carte",
+      "other",
+    ]);
+    expect(allTargets(main[5]!)).toEqual(["/app/sequences", "/app/enrichment"]);
     expect(DEFAULT_NAV_LAYOUT.header).toBe("emails");
   });
 
@@ -134,7 +142,7 @@ describe("buildBar", () => {
     expect(bubble).toBeNull();
     const other = main[main.length - 1]!;
     expect(other.key).toBe("other");
-    expect(allTargets(other)).toEqual(["/app"]);
+    expect(allTargets(other)).toEqual(["/app/agent", "/app", "/app/enrichment"]);
     expect(isSectionActive(other, "/app")).toBe(true);
     expect(isSectionActive(other, "/app/people")).toBe(false);
     const home = buildBar(DEFAULT_NAV_LAYOUT).main.find((x) => x.key === "home")!;

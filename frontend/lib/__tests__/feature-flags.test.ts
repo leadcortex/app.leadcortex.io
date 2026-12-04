@@ -3,7 +3,7 @@ import { FEATURES, PAUSED_ROUTES, isPausedRoute, pausedFeatureFor } from "@/lib/
 
 describe("pausedFeatureFor", () => {
   it("met en pause les modules hors MVP par défaut", () => {
-    expect(pausedFeatureFor("/app/enrichment")).toBe("Enrichissement");
+    expect(pausedFeatureFor("/app/enrichment")).toBeNull();
     expect(pausedFeatureFor("/app/workflows/abc")).toBe("Workflows");
     expect(pausedFeatureFor("/app/conversations/")).toBe("Conversations");
     expect(PAUSED_ROUTES).toContain("/app/analytics");

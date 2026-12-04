@@ -12,7 +12,6 @@ const on = (value: string | undefined) => value === "true";
 export const FEATURES = {
   academy: on(import.meta.env.VITE_FEATURE_ACADEMY),
   workflows: on(import.meta.env.VITE_FEATURE_WORKFLOWS),
-  enrichment: on(import.meta.env.VITE_FEATURE_ENRICHMENT),
   calls: on(import.meta.env.VITE_FEATURE_CALLS),
   visitors: on(import.meta.env.VITE_FEATURE_VISITORS),
   meetings: on(import.meta.env.VITE_FEATURE_MEETINGS),
@@ -21,6 +20,8 @@ export const FEATURES = {
   leadex: on(import.meta.env.VITE_FEATURE_LEADEX),
   // L'assistant IA fait partie du MVP : actif sauf si VITE_FEATURE_ASSISTANT=false.
   assistant: import.meta.env.VITE_FEATURE_ASSISTANT !== "false",
+  // Enrichissement par les registres publics : de retour, actif par défaut.
+  enrichment: import.meta.env.VITE_FEATURE_ENRICHMENT !== "false",
   hub: on(import.meta.env.VITE_FEATURE_HUB),
   lists: on(import.meta.env.VITE_FEATURE_LISTS),
   saved: on(import.meta.env.VITE_FEATURE_SAVED),

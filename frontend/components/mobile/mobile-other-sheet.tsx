@@ -22,7 +22,7 @@ export function MobileOtherSheet({ open, onOpenChange, section }: MobileOtherShe
   };
 
   return (
-    <MobileSheet open={open} onOpenChange={onOpenChange} title={section.label}>
+    <MobileSheet open={open} onOpenChange={onOpenChange} title={section.label} compact>
       <div className="space-y-6 px-4 py-4">
         {section.groups?.map((group) => (
           <section key={group.label}>
