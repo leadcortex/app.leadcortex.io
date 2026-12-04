@@ -7,6 +7,10 @@ export type MailCategory = (typeof MAIL_CATEGORIES)[number];
 
 export type MailAddress = { name: string; email: string };
 
+export type MailPhotos = { me: string | null; contacts: Record<string, string> };
+
+export type MailSender = MailAddress & { person: boolean };
+
 export type MailAccountSummary = {
   id: string;
   address: string;
@@ -25,6 +29,7 @@ export type MailLabel = {
 export type MailThreadSummary = {
   id: string;
   participants: string;
+  sender: MailSender;
   subject: string;
   snippet: string;
   date: string;
@@ -48,7 +53,7 @@ export type MailDraftFields = {
 
 export type MailMessage = {
   id: string;
-  from: MailAddress;
+  from: MailSender;
   to: MailAddress[];
   cc: MailAddress[];
   subject: string;

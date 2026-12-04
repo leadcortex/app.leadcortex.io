@@ -6,8 +6,9 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/state/store";
 import { Button } from "@/components/ui/button";
-import { Paperclip } from "@/components/icons";
-import { LetterAvatar } from "@/components/ui/letter-avatar";
+import { FileKindIcon, getFileKind } from "@/components/ai-assistant/file-type-icons";
+import { usePhotos } from "./account-menu";
+import { SenderAvatar } from "./sender-avatar";
 import { cn } from "@/lib/core/utils";
 import type { MailAddress, MailMessage, MailThread } from "@shared/types/mail-types";
 import type { ComposeState } from "./compose";
@@ -85,11 +86,16 @@ function Message({
   canWrite: boolean;
 }) {
   const [remoteImages, setRemoteImages] = useState(!spam);
+  const photos = usePhotos(accountId);
   const recipients = [...message.to, ...message.cc].map(name).join(", ");
   return (
     <article className="border-b border-border py-3">
       <div className="flex items-start gap-3">
-        <LetterAvatar name={name(message.from)} size={40} shape="circle" />
+        <SenderAvatar
+          name={name(message.from)}
+          person={message.from.person}
+          photo={photos.data?.contacts[message.from.email.toLowerCase()]}
+        />
         <div className="min-w-0 flex-1">
           <button
             type="button"
@@ -158,7 +164,7 @@ function Message({
                     })}`}
                     download={file.name}
                   >
-                    <Paperclip className="size-4" />
+                    <FileKindIcon kind={getFileKind(file.name)} name={file.name} size={24} />
                     <span className="max-w-48 truncate">{file.name}</span>
                     <span className="text-muted-foreground">{fileSize(file.size)}</span>
                   </a>

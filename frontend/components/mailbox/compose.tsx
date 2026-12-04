@@ -8,6 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Paperclip, X } from "@/components/icons";
+import { FileKindIcon, getFileKind } from "@/components/ai-assistant/file-type-icons";
+import { cn } from "@/lib/core/utils";
+import { useFileDrop } from "@/hooks/use-file-drop";
 import type { MailDraftFields, MailSendInput } from "@shared/types/mail-types";
 import { deleteDraft, saveDraft, sendMessage } from "./mail-api";
 
@@ -16,6 +19,8 @@ export type ComposeState = {
   mode: "new" | "reply" | "forward";
   sourceMessageId?: string;
   draftId?: string;
+  /** Fichiers déposés sur la page avant l’ouverture. */
+  files?: File[];
 };
 
 export const EMPTY_FIELDS: MailDraftFields = { to: "", cc: "", bcc: "", subject: "", body: "" };
@@ -43,7 +48,7 @@ export function Compose({
   onDone: () => void;
 }) {
   const [fields, setFields] = useState(state.fields);
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<File[]>(state.files ?? []);
   const [showCc, setShowCc] = useState(Boolean(state.fields.cc || state.fields.bcc));
   const [busy, setBusy] = useState(false);
   const draftId = useRef(state.draftId);
@@ -102,14 +107,21 @@ export function Compose({
       onClose();
     });
 
-  const addFiles = (list: FileList | null) => {
-    const next = [...files, ...Array.from(list ?? [])];
+  const addFiles = (list: Iterable<File>) => {
+    const next = [...files, ...list];
     if (next.reduce((total, file) => total + file.size, 0) > MAX_FILES_BYTES) {
       toast.error("10 Mo de pièces jointes au maximum.");
       return;
     }
     setFiles(next);
   };
+
+  const drop = useFileDrop({
+    onDrop: addFiles,
+    layer: "dialog",
+    label: "dans le message",
+    track: true,
+  });
 
   const row = (key: "to" | "cc" | "bcc" | "subject", label: string) => (
     <label className="flex items-center gap-2 text-sm">
@@ -120,7 +132,13 @@ export function Compose({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && close()}>
-      <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
+      <DialogContent
+        {...drop.bind}
+        className={cn(
+          "max-h-[90dvh] max-w-2xl overflow-y-auto",
+          drop.isDragging && "ring-2 ring-primary",
+        )}
+      >
         <DialogHeader>
           <DialogTitle>
             {state.mode === "reply"
@@ -131,7 +149,7 @@ export function Compose({
           </DialogTitle>
         </DialogHeader>
         <form
-          className="space-y-2"
+          className="space-y-3 pt-4 md:space-y-2 md:pt-0"
           onSubmit={(event) => {
             event.preventDefault();
             void send();
@@ -163,6 +181,7 @@ export function Compose({
             <ul className="flex flex-wrap gap-2">
               {files.map((file, index) => (
                 <li key={`${file.name}-${index}`} className="flex items-center gap-1 text-xs">
+                  <FileKindIcon kind={getFileKind(file.name)} name={file.name} size={24} />
                   {file.name}
                   <button
                     type="button"
@@ -175,6 +194,9 @@ export function Compose({
               ))}
             </ul>
           )}
+          <p className="hidden rounded-lg border border-dashed border-border p-3 text-center text-xs text-muted-foreground md:block">
+            {drop.isDragging ? "Déposez pour joindre" : "Glissez vos fichiers ici"}
+          </p>
           <div className="flex flex-wrap items-center gap-2 pt-2">
             <Button type="submit" disabled={busy || !(fields.to || fields.cc || fields.bcc)}>
               {busy ? "Patientez…" : "Envoyer"}
@@ -187,7 +209,7 @@ export function Compose({
                 className="sr-only"
                 aria-label="Joindre des fichiers"
                 onChange={(event) => {
-                  addFiles(event.target.files);
+                  addFiles(event.target.files ?? []);
                   event.target.value = "";
                 }}
               />

@@ -6,7 +6,15 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { LetterAvatar } from "@/components/ui/letter-avatar";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useFileDrop } from "@/hooks/use-file-drop";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
@@ -28,6 +36,7 @@ import {
   Star,
   Tag,
   Trash2,
+  X,
   type Icon as IconType,
 } from "@/components/icons";
 import { cn } from "@/lib/core/utils";
@@ -44,6 +53,8 @@ import { mailFetch, postAction } from "./mail-api";
 import { Compose, EMPTY_FIELDS, type ComposeState } from "./compose";
 import { ThreadView } from "./thread-view";
 import { CATEGORIES, FolderNav } from "./folder-nav";
+import { AccountAvatar, AccountMenu, usePhotos } from "./account-menu";
+import { SenderAvatar } from "./sender-avatar";
 
 export type MailSearch = { label?: string; q?: string; tab?: MailCategory; thread?: string };
 
@@ -62,6 +73,8 @@ function listDate(value: string): string {
   );
 }
 
+const ACCOUNT_KEY = "lc.mail.account";
+
 export function Mailbox({
   accounts,
   search,
@@ -71,7 +84,10 @@ export function Mailbox({
   search: MailSearch;
   onSearch: (next: MailSearch) => void;
 }) {
-  const [accountId, setAccountId] = useState(accounts[0]!.id);
+  // Le dernier compte ouvert est repris à la visite suivante.
+  const [accountId, setAccountId] = useState(
+    () => localStorage.getItem(ACCOUNT_KEY) ?? accounts[0]!.id,
+  );
   const account = accounts.find((item) => item.id === accountId) ?? accounts[0]!;
   const label = search.label ?? "INBOX";
   const q = search.q ?? "";
@@ -79,6 +95,9 @@ export function Mailbox({
   const category = !q && label === "INBOX" ? tab : "";
   const threadId = search.thread;
   const [drawer, setDrawer] = useState(false);
+  const isMobile = useIsMobile();
+  const longPress = useRef<{ timer?: number; done: boolean }>({ done: false });
+  const photos = usePhotos(account.id);
   const [typed, setTyped] = useState(q);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [compose, setCompose] = useState<ComposeState | null>(null);
@@ -163,6 +182,13 @@ export function Mailbox({
   };
 
   const newMessage = () => setCompose({ mode: "new", fields: EMPTY_FIELDS });
+
+  // Un fichier déposé sur la boîte ouvre un message avec la pièce jointe.
+  const drop = useFileDrop({
+    onDrop: (files) => setCompose({ mode: "new", fields: EMPTY_FIELDS, files }),
+    enabled: account.canWrite,
+    label: "dans un nouveau message",
+  });
 
   // Raccourcis Gmail.
   useEffect(() => {
@@ -256,6 +282,77 @@ export function Mailbox({
       return next;
     });
 
+  const switchAccount = (id: string) => {
+    localStorage.setItem(ACCOUNT_KEY, id);
+    setAccountId(id);
+    setDrawer(false);
+    onSearch({});
+  };
+
+  const stopPress = () => window.clearTimeout(longPress.current.timer);
+
+  // Téléphone : maintenir sélectionne ; ensuite un simple toucher ajoute ou retire.
+  const touch = (id: string) =>
+    isMobile && account.canWrite
+      ? {
+          onTouchStart: () => {
+            longPress.current.done = false;
+            longPress.current.timer = window.setTimeout(() => {
+              longPress.current.done = true;
+              navigator.vibrate?.(20);
+              toggle(id);
+            }, 450);
+          },
+          onTouchEnd: stopPress,
+          onTouchMove: stopPress,
+          onTouchCancel: stopPress,
+          onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
+          onClickCapture: (event: React.MouseEvent) => {
+            if (!longPress.current.done && checked.size === 0) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (!longPress.current.done) toggle(id);
+            longPress.current.done = false;
+          },
+        }
+      : {};
+
+  // Ordinateur : clic droit, appliqué à la sélection si la ligne en fait partie.
+  const withMenu = (thread: MailThreadSummary, row: React.ReactElement) => {
+    if (isMobile || !account.canWrite) return row;
+    const ids = checked.has(thread.id) ? [...checked] : [thread.id];
+    const entries: Array<[MailAction, string, IconType]> = [
+      label === "TRASH" ? ["untrash", "Restaurer", Inbox] : ["trash", "Supprimer", Trash2],
+      label === "INBOX"
+        ? ["archive", "Archiver", Archive]
+        : ["inbox", "Remettre en boîte de réception", Inbox],
+      thread.unread
+        ? ["read", "Marquer comme lu", MailOpen]
+        : ["unread", "Marquer comme non lu", Mail],
+      thread.starred ? ["unstar", "Ne plus suivre", Star] : ["star", "Suivre", Star],
+      label === "SPAM"
+        ? ["unspam", "Ce n’est pas un spam", Inbox]
+        : ["spam", "Signaler comme spam", AlertTriangle],
+    ];
+    return (
+      <ContextMenu key={thread.id}>
+        <ContextMenuTrigger asChild>{row}</ContextMenuTrigger>
+        <ContextMenuContent className="w-64">
+          <ContextMenuItem onSelect={() => open(thread)}>Ouvrir</ContextMenuItem>
+          <ContextMenuItem onSelect={() => toggle(thread.id)}>
+            {checked.has(thread.id) ? "Désélectionner" : "Sélectionner"}
+          </ContextMenuItem>
+          <ContextMenuSeparator />
+          {entries.map(([action, title, EntryIcon]) => (
+            <ContextMenuItem key={action} className="gap-2" onSelect={() => void act(action, ids)}>
+              <EntryIcon className="size-4" /> {title}
+            </ContextMenuItem>
+          ))}
+        </ContextMenuContent>
+      </ContextMenu>
+    );
+  };
+
   const folders = (mobile: boolean) => {
     const go = (next: MailSearch) => {
       setDrawer(false);
@@ -271,10 +368,7 @@ export function Mailbox({
         showCategories={mobile}
         onFolder={(id) => go({ label: id })}
         onCategory={(id) => go({ tab: id })}
-        onAccount={(id) => {
-          setAccountId(id);
-          go({});
-        }}
+        onAccount={switchAccount}
         onCompose={() => {
           setDrawer(false);
           newMessage();
@@ -287,7 +381,7 @@ export function Mailbox({
   const selectionLabels = label === "ALL" || q ? [] : [label];
 
   return (
-    <div className="relative flex h-full min-h-0">
+    <div {...drop.bind} className="relative flex h-full min-h-0">
       <aside className="hidden w-60 shrink-0 md:block">{folders(false)}</aside>
       <Sheet open={drawer} onOpenChange={setDrawer}>
         <SheetContent side="left" className="w-72 p-0" aria-describedby={undefined}>
@@ -337,7 +431,25 @@ export function Mailbox({
               if (!event.target.value && q) onSearch({ label });
             }}
           />
-          <LetterAvatar name={account.address} size={32} shape="circle" title={account.address} />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="rounded-full md:hidden"
+            aria-label="Actualiser"
+            onClick={() => void refresh()}
+          >
+            <RefreshCw className={cn("size-4", list.isFetching && "animate-spin")} />
+          </Button>
+          <AccountMenu accounts={accounts} current={account.id} onSelect={switchAccount}>
+            <button
+              type="button"
+              className="rounded-full"
+              aria-label={`Compte : ${account.address}`}
+            >
+              <AccountAvatar account={account} size={32} />
+            </button>
+          </AccountMenu>
         </form>
 
         {threadId ? (
@@ -372,7 +484,23 @@ export function Mailbox({
           </div>
         ) : (
           <>
-            <div className="flex min-h-10 items-center gap-2 border-b border-border px-4">
+            <div
+              className={cn(
+                "min-h-10 flex-wrap items-center gap-2 border-b border-border px-4",
+                checked.size > 0 ? "flex" : "hidden md:flex",
+              )}
+            >
+              {checked.size > 0 && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="md:hidden"
+                  aria-label="Annuler la sélection"
+                  onClick={() => setChecked(new Set())}
+                >
+                  <X className="size-4" />
+                </Button>
+              )}
               {account.canWrite && (
                 <Checkbox
                   aria-label="Tout sélectionner"
@@ -460,9 +588,11 @@ export function Mailbox({
                       />
                     </button>
                   );
-                  return (
+                  return withMenu(
+                    thread,
                     <li
                       key={thread.id}
+                      {...touch(thread.id)}
                       className={cn(
                         "flex items-start gap-3 border-b border-border px-4 hover:bg-muted md:items-center",
                         thread.unread ? "font-semibold" : "bg-muted/40",
@@ -483,7 +613,11 @@ export function Mailbox({
                             ✓
                           </span>
                         ) : (
-                          <LetterAvatar name={thread.participants} size={40} shape="circle" />
+                          <SenderAvatar
+                            name={thread.participants}
+                            person={thread.sender.person}
+                            photo={photos.data?.contacts[thread.sender.email.toLowerCase()]}
+                          />
                         )}
                       </button>
                       {account.canWrite && (
@@ -496,6 +630,14 @@ export function Mailbox({
                           {star}
                         </div>
                       )}
+                      <div className="hidden shrink-0 md:block">
+                        <SenderAvatar
+                          name={thread.participants}
+                          person={thread.sender.person}
+                          photo={photos.data?.contacts[thread.sender.email.toLowerCase()]}
+                          size={24}
+                        />
+                      </div>
                       <button
                         type="button"
                         onClick={() => open(thread)}
@@ -526,7 +668,7 @@ export function Mailbox({
                         </time>
                       </button>
                       <div className="self-end pb-2 md:hidden">{star}</div>
-                    </li>
+                    </li>,
                   );
                 })}
               </ul>

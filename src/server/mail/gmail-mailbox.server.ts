@@ -10,6 +10,7 @@ import { getCurrentUser } from "../auth/session.server";
 import { isSameOriginRequest, readLimitedBody } from "../http/web.server";
 import { withUser } from "../db/with-user.server";
 import { getAccessToken, GMAIL_SCOPE, json } from "./gmail.server";
+import { isPerson, loadPhotos } from "./mail-people.server";
 import { askMailAi, buildMailPrompt, type MailAiTask } from "./mail-ai.server";
 import {
   cleanHtml,
@@ -58,6 +59,7 @@ type Gmail = {
   accountId: string;
   address: string;
   canWrite: boolean;
+  token: string;
   call<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T>;
 };
 
@@ -95,6 +97,7 @@ async function openGmail(userId: string, accountId: string | null): Promise<Gmai
     accountId: account.id,
     address: account.address,
     canWrite: account.scopes.includes(GMAIL_SCOPE),
+    token,
     async call<T>(path: string, init: { method?: string; body?: unknown } = {}) {
       let response: Response;
       for (let attempt = 0; ; attempt++) {
@@ -223,10 +226,18 @@ function summarize(id: string, messages: GmailMessage[], me: string): MailThread
         : from.name || from.email.split("@")[0]!,
     );
   }
+  const senders = messages.flatMap((message) =>
+    parseAddressList(header(message.payload, "From")).slice(0, 1),
+  );
+  const sender = [...senders]
+    .reverse()
+    .find((from) => from.email.toLowerCase() !== me.toLowerCase()) ??
+    senders[0] ?? { name: "", email: "" };
   const has = (label: string) => messages.some((message) => message.labelIds?.includes(label));
   return {
     id,
     participants: [...names].join(", "),
+    sender: { ...sender, person: isPerson(sender) },
     subject: header(messages[0]!.payload, "Subject") || "(Sans objet)",
     snippet: htmlToText(last.snippet ?? "").replace(/&#39;/g, "'"),
     date: messageDate(last),
@@ -364,6 +375,8 @@ function replyFields(message: GmailMessage, me: string, text: string, timeZone: 
   };
 }
 
+const withKind = (address: MailAddress) => ({ ...address, person: isPerson(address) });
+
 async function toMessage(
   gmail: Gmail,
   message: GmailMessage,
@@ -375,7 +388,7 @@ async function toMessage(
   const draftId = draftIds.get(message.id);
   return {
     id: message.id,
-    from: parseAddressList(header(part, "From"))[0] ?? { name: "", email: "" },
+    from: withKind(parseAddressList(header(part, "From"))[0] ?? { name: "", email: "" }),
     to: parseAddressList(header(part, "To")),
     cc: parseAddressList(header(part, "Cc")),
     subject: header(part, "Subject") || "(Sans objet)",
@@ -618,7 +631,7 @@ async function download(gmail: Gmail, params: URLSearchParams): Promise<Response
 export async function handleMailboxRequest(request: Request): Promise<Response | null> {
   const url = new URL(request.url);
   const route = `${request.method} ${url.pathname.replace("/api/mail/", "")}`;
-  const reads = ["GET labels", "GET threads", "GET thread", "GET attachment"];
+  const reads = ["GET photos", "GET labels", "GET threads", "GET thread", "GET attachment"];
   const writes = ["POST actions", "POST send", "POST drafts", "DELETE drafts", "POST ai"];
   if (!reads.includes(route) && !writes.includes(route)) return null;
 
@@ -646,6 +659,8 @@ export async function handleMailboxRequest(request: Request): Promise<Response |
     const gmail = await openGmail(user.id, accountId);
 
     switch (route) {
+      case "GET photos":
+        return json(await loadPhotos(gmail.accountId, gmail.token));
       case "GET labels":
         return json({ labels: await listLabels(gmail) });
       case "GET threads":

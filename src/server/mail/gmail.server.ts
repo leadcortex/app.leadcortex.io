@@ -16,6 +16,7 @@ import {
 } from "../http/web.server";
 import { withUser } from "../db/with-user.server";
 import { assertTokenEncryptionKey, decryptToken, encryptToken } from "./token-crypto.server";
+import { CONTACT_SCOPES } from "./mail-people.server";
 import { handleMailboxRequest } from "./gmail-mailbox.server";
 
 const GMAIL_OAUTH_COOKIE = "lc_gmail_oauth_tx";
@@ -88,7 +89,8 @@ function beginGmailOAuth(userId: string): Response {
     client_id: clientId,
     redirect_uri: redirectUri,
     response_type: "code",
-    scope: `openid email profile ${GMAIL_SCOPE}`,
+    // Les contacts servent aux photos ; la boîte marche aussi si on les refuse.
+    scope: ["openid", "email", "profile", GMAIL_SCOPE, ...CONTACT_SCOPES].join(" "),
     state,
     code_challenge: challenge,
     code_challenge_method: "S256",

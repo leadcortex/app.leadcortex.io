@@ -12,6 +12,7 @@ import {
 } from "./gmail-mime.server";
 import { buildRawMessage } from "./gmail-mailbox.server";
 import { buildMailPrompt } from "./mail-ai.server";
+import { isPerson, photosByEmail } from "./mail-people.server";
 
 const b64 = (value: string, encoding: BufferEncoding = "utf8") =>
   Buffer.from(value, encoding).toString("base64url");
@@ -89,6 +90,24 @@ describe("nettoyage du HTML reçu", () => {
   test("ne garde que les liens de désabonnement https ou mailto", () => {
     expect(unsubscribeUrl("<mailto:a@ex.fr>, <https://ex.fr/u>")).toBe("https://ex.fr/u");
     expect(unsubscribeUrl("<javascript:alert(1)>")).toBeNull();
+  });
+});
+
+describe("avatars", () => {
+  test("distingue une personne d’une entreprise", () => {
+    expect(isPerson({ name: "Léa Martin", email: "lea@client.fr" })).toBe(true);
+    expect(isPerson({ name: "", email: "paul@gmail.com" })).toBe(true);
+    expect(isPerson({ name: "LinkedIn", email: "notifications-noreply@linkedin.com" })).toBe(false);
+    expect(isPerson({ name: "Render", email: "support@render.com" })).toBe(false);
+  });
+
+  test("ignore les photos par défaut", () => {
+    expect(
+      photosByEmail([
+        { emailAddresses: [{ value: "A@ex.fr" }], photos: [{ url: "https://p/a" }] },
+        { emailAddresses: [{ value: "b@ex.fr" }], photos: [{ url: "https://p/b", default: true }] },
+      ]),
+    ).toEqual({ "a@ex.fr": "https://p/a" });
   });
 });
 

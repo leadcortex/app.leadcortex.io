@@ -10,6 +10,7 @@ import {
   Info,
   Mail,
   Pencil,
+  Plus,
   Send,
   Star,
   Tag,
@@ -18,6 +19,7 @@ import {
   type Icon,
 } from "@/components/icons";
 import { cn } from "@/lib/core/utils";
+import { AccountAvatar, AccountMenu } from "./account-menu";
 import type { MailAccountSummary, MailCategory, MailLabel } from "@shared/types/mail-types";
 
 export const CATEGORIES: Array<{ id: MailCategory; name: string; icon: Icon }> = [
@@ -127,26 +129,16 @@ export function FolderNav({
           </div>
         ))}
       </div>
-      <div className="space-y-2 pt-4 pl-6">
-        {accounts.length > 1 ? (
-          <select
-            aria-label="Compte Gmail"
-            value={account.id}
-            onChange={(event) => onAccount(event.target.value)}
-            className="w-full rounded-lg border border-border bg-background p-2 text-xs"
-          >
-            {accounts.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.address}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <p className="truncate text-xs text-muted-foreground">{account.address}</p>
-        )}
-        <a href="/auth/gmail" className="block text-xs underline underline-offset-2">
-          Ajouter un compte
-        </a>
+      <div className="mt-2 space-y-3 border-t border-border pt-3 pl-4">
+        <div className="flex items-center gap-2">
+          <AccountAvatar account={account} size={32} />
+          <span className="truncate text-xs text-muted-foreground">{account.address}</span>
+        </div>
+        <AccountMenu accounts={accounts} current={account.id} onSelect={onAccount}>
+          <Button variant="outline" className="w-full rounded-full">
+            <Plus className="size-4" /> Ajouter un compte
+          </Button>
+        </AccountMenu>
       </div>
     </nav>
   );
