@@ -266,7 +266,7 @@ export function LabelManagerDialog({
                 type="button"
                 onClick={handleCreate}
                 disabled={!name.trim()}
-                className="shrink-0 rounded-md bg-foreground px-3 py-1.5 text-xs text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 Créer
               </button>

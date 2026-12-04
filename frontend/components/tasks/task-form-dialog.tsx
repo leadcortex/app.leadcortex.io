@@ -407,7 +407,7 @@ export function TaskFormDialog({
           <button
             type="button"
             onClick={submit}
-            className="rounded-lg bg-foreground px-4 py-2 text-xs text-background transition-opacity hover:opacity-90"
+            className="rounded-lg bg-primary px-4 py-2 text-xs text-primary-foreground transition-opacity hover:opacity-90"
           >
             {mode === "edit" ? "Enregistrer" : "Créer la tâche"}
           </button>

@@ -543,7 +543,7 @@ function PeopleListContent() {
               type="button"
               onClick={() => navigate({ to: "/app/people/new" })}
               aria-label="Ajouter un prospect"
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-foreground text-background shadow-[0_8px_24px_-8px_color-mix(in_oklab,var(--foreground)_45%,transparent)] active:opacity-90"
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_24px_-8px_color-mix(in_oklab,var(--primary)_35%,transparent)] active:opacity-90"
             >
               <Plus className="size-4" strokeWidth={2.2} />
             </button>
@@ -883,7 +883,7 @@ function PeopleListContent() {
             <SettingsMenu prefs={prefs} onChange={updatePrefs} />
             <Link
               to="/app/people/new"
-              className="inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold bg-foreground text-background rounded-xl shadow-[0_8px_24px_-8px_color-mix(in_oklab,var(--foreground)_45%,transparent)] hover:opacity-90 active:translate-y-[1px] transition-all"
+              className="inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-xl shadow-[0_8px_24px_-8px_color-mix(in_oklab,var(--primary)_35%,transparent)] hover:opacity-90 active:translate-y-[1px] transition-all"
             >
               <Plus className="size-4" strokeWidth={2.2} /> Ajouter
             </Link>

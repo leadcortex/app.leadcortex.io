@@ -1122,7 +1122,7 @@ export function LayoutEditor({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm bg-foreground text-background rounded-lg hover:opacity-90 shadow-[0_2px_0_color-mix(in_oklab,var(--foreground)_70%,black)] active:translate-y-[2px] active:shadow-none transition-all"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm bg-primary text-primary-foreground rounded-lg hover:opacity-90 shadow-[0_2px_0_color-mix(in_oklab,var(--primary)_70%,black)] active:translate-y-[2px] active:shadow-none transition-all"
           >
             <Check className="size-3.5" /> Terminé
           </button>

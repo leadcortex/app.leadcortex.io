@@ -196,7 +196,7 @@ export function OtpModal({ open, email, onVerify, onClose, redirectTo }: OtpModa
           <button
             onClick={handleSubmit}
             disabled={verifying}
-            className="flex h-11 w-full items-center justify-center rounded-lg bg-foreground px-4 text-sm font-medium text-background transition-colors duration-150 ease-out hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-60 md:h-10"
+            className="flex h-11 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 md:h-10"
           >
             {verifying ? "Vérification…" : "Vérifier"}
           </button>

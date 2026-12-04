@@ -451,7 +451,7 @@ function CompaniesDetailPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={handleCreateContact}
-              className="inline-flex h-8 items-center gap-2 rounded-lg bg-foreground px-3 text-xs font-medium text-background transition-opacity hover:opacity-90"
+              className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
             >
               <Plus className="size-3.5" />
               <span className="hidden xl:inline">Ajouter un contact</span>

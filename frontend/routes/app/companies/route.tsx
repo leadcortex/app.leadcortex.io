@@ -622,7 +622,7 @@ function CompaniesListContent() {
               type="button"
               onClick={() => navigate({ to: "/app/companies/new" })}
               aria-label="Ajouter une entreprise"
-              className="grid size-11 shrink-0 place-items-center rounded-full bg-foreground text-background shadow-float active:opacity-90"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-float active:opacity-90"
             >
               <Plus className="size-4" strokeWidth={2.2} />
             </button>
@@ -951,7 +951,7 @@ function CompaniesListContent() {
             <SettingsMenu prefs={prefs} onChange={updatePrefs} />
             <Link
               to="/app/companies/new"
-              className="inline-flex items-center gap-2 h-10 px-4 text-sm font-medium bg-foreground text-background rounded-lg shadow-float hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-2 h-10 px-4 text-sm font-medium bg-primary text-primary-foreground rounded-lg shadow-float hover:opacity-90 transition-opacity"
             >
               <Plus className="size-4" /> Ajouter une entreprise
             </Link>

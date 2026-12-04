@@ -627,7 +627,7 @@ function PeopleDetailPage() {
               onClick={() => openCompose()}
               disabled={!lead.email}
               title={!lead.email ? "Aucun email renseigné" : undefined}
-              className="inline-flex h-8 items-center gap-2 rounded-lg bg-foreground px-3 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Send className="size-3.5" />
               <span className="hidden xl:inline">Email</span>
@@ -1336,7 +1336,7 @@ function EmailsTab({ emails, onCompose }: { emails: any[]; onCompose: () => void
       <div className="flex justify-end">
         <button
           onClick={onCompose}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-foreground text-background px-3 py-1.5 text-[11px] hover:opacity-90 transition-opacity"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-1.5 text-[11px] hover:opacity-90 transition-opacity"
         >
           <Send className="size-3.5" /> Nouveau message
         </button>
@@ -1693,7 +1693,7 @@ function ComposeEmailDialog({
           <button
             onClick={submit}
             disabled={!subject.trim() || !lead.email}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-foreground text-background px-4 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-all"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-4 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-all"
           >
             <Send className="size-3.5" /> Ouvrir dans ma messagerie
           </button>
@@ -1755,7 +1755,7 @@ function ScoreEditDialog({
           </button>
           <button
             onClick={submit}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-foreground text-background px-3 py-1.5 text-xs hover:opacity-90 transition-opacity"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-1.5 text-xs hover:opacity-90 transition-opacity"
           >
             <Save className="size-3" /> Enregistrer
           </button>
@@ -1808,7 +1808,7 @@ function NotesEditDialog({
           </button>
           <button
             onClick={() => onSave(draft)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-foreground text-background px-3 py-1.5 text-xs hover:opacity-90 transition-opacity"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-1.5 text-xs hover:opacity-90 transition-opacity"
           >
             <Save className="size-3" /> Enregistrer
           </button>

@@ -113,7 +113,7 @@ export function CallDialog({ open, onOpenChange, lead, onLogged }: CallDialogPro
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-lg bg-foreground px-4 py-2 text-sm text-background hover:opacity-90 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90 disabled:opacity-50"
             >
               <Phone className="size-4" /> Noter l'appel
             </button>

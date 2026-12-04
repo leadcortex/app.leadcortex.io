@@ -118,7 +118,7 @@ function ProductPage() {
           <div className="mt-4 md:mt-8 flex flex-wrap gap-2 md:gap-3">
             <Link
               to="/signup"
-              className="group inline-flex items-center gap-1.5 md:gap-2 rounded-xl bg-foreground text-background px-4 md:px-5 py-2 md:py-3 text-xs md:text-sm font-medium hover:opacity-90 transition-all"
+              className="group inline-flex items-center gap-1.5 md:gap-2 rounded-xl bg-primary text-primary-foreground px-4 md:px-5 py-2 md:py-3 text-xs md:text-sm font-medium hover:opacity-90 transition-all"
             >
               Créer mon workspace
               <ArrowRight className="size-3.5 md:size-4 group-hover:translate-x-0.5 transition-transform" />
@@ -214,7 +214,7 @@ function ProductPage() {
         <div className="mt-4 md:mt-8">
           <Link
             to="/signup"
-            className="group inline-flex items-center gap-1.5 md:gap-2 rounded-xl bg-foreground text-background px-4 md:px-6 py-2.5 md:py-3.5 text-xs md:text-sm font-medium hover:opacity-90 transition-all"
+            className="group inline-flex items-center gap-1.5 md:gap-2 rounded-xl bg-primary text-primary-foreground px-4 md:px-6 py-2.5 md:py-3.5 text-xs md:text-sm font-medium hover:opacity-90 transition-all"
           >
             Créer mon workspace
             <ArrowRight className="size-3.5 md:size-4 group-hover:translate-x-0.5 transition-transform" />

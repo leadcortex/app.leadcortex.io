@@ -110,7 +110,7 @@ function Page() {
           </div>
           <Link
             to="/legal/dpa"
-            className="inline-flex items-center justify-center rounded-xl bg-foreground text-background px-5 py-2.5 text-sm font-medium hover:opacity-90 transition-all shrink-0"
+            className="inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground px-5 py-2.5 text-sm font-medium hover:opacity-90 transition-all shrink-0"
           >
             Consulter le DPA
           </Link>

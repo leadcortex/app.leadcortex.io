@@ -28,7 +28,7 @@ import { toLeadInput, type ParsedLeadInput } from "@shared/domain/lead";
 const buttonClass =
   "px-4 py-2 text-sm border border-border rounded-lg bg-background hover:bg-surface transition-colors disabled:opacity-50";
 const primaryClass =
-  "inline-flex items-center gap-2 px-4 py-2 text-sm bg-foreground text-background rounded-lg hover:opacity-90 disabled:opacity-50 transition-opacity";
+  "inline-flex items-center gap-2 px-4 py-2 text-sm bg-primary text-primary-foreground rounded-lg hover:opacity-90 disabled:opacity-50 transition-opacity";
 
 function readLegacyLeads(): ParsedLeadInput[] {
   try {

@@ -158,7 +158,7 @@ function ErrorLayout({
             {primaryAction && (
               <button
                 onClick={primaryAction.onClick}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-foreground px-6 text-sm font-medium text-background transition-all hover:opacity-90 active:scale-95"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-medium text-primary-foreground transition-all hover:opacity-90 active:scale-95"
               >
                 {primaryAction.icon && <primaryAction.icon className="size-4" />}
                 {primaryAction.label}

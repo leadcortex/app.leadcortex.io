@@ -717,7 +717,7 @@ function AddAccountDialog({
           <button
             onClick={handleSubmit}
             disabled={loading}
-            className="inline-flex h-9 items-center gap-2 rounded-lg bg-foreground px-4 text-sm font-medium text-background hover:opacity-90 disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             {loading ? (
               <>
@@ -749,7 +749,7 @@ function UndoBanner({
       <span className="text-xs">{undo.label}</span>
       <button
         onClick={onUndo}
-        className="rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background transition-opacity hover:opacity-90"
+        className="rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
       >
         Annuler
       </button>
@@ -903,7 +903,7 @@ function EmailsPage() {
         )}
         <a
           href="/auth/gmail"
-          className="inline-flex h-10 items-center justify-center rounded-lg bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90"
+          className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
         >
           {needsReauthorization ? "Reconnecter Gmail" : "Connecter Gmail"}
         </a>
@@ -1596,7 +1596,7 @@ function EmailWorkspace({ source }: { source: EmailSource }) {
             onClick={handleCompose}
             disabled={isGmail}
             title={isGmail ? "Gmail est en lecture seule" : "Nouveau message"}
-            className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-foreground px-3 text-[13px] font-medium text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <PenSquare className="size-3.5" />
             Nouveau message
@@ -2147,7 +2147,7 @@ function EmailWorkspace({ source }: { source: EmailSource }) {
                 setManageOpen(false);
                 setAddAccountOpen(true);
               }}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90"
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
             >
               <Plus className="size-3.5" /> Ajouter un compte
             </button>

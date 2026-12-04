@@ -189,7 +189,7 @@ function CompanyPreview({
           <button
             type="button"
             onClick={() => onAdd(company)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-3 py-1.5 text-xs text-background transition-opacity hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs text-primary-foreground transition-opacity hover:opacity-90"
           >
             <Plus className="size-3.5" /> Ajouter à ma base
           </button>

@@ -640,7 +640,7 @@ function CloseButton({ onClick }: { onClick: () => void }) {
 }
 
 const primaryButton =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-foreground px-4 text-sm font-medium text-background transition-colors duration-150 ease-out hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-40 md:h-10";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40 md:h-10";
 const outlineButton =
   "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors duration-150 ease-out hover:bg-surface/70 md:h-10";
 const ghostButton =
@@ -1018,7 +1018,7 @@ function OtherOption({
               type="button"
               disabled={!custom.trim()}
               onClick={() => choose(custom.trim())}
-              className="h-10 shrink-0 rounded-lg bg-foreground px-3 text-sm font-medium text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-40 md:h-9"
+              className="h-10 shrink-0 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40 md:h-9"
             >
               OK
             </button>

@@ -122,7 +122,7 @@ export function EditRecordDialog({
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-3.5 py-2 text-sm text-background transition-all hover:opacity-90 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm text-primary-foreground transition-all hover:opacity-90 disabled:opacity-50"
             >
               <Save className="size-3.5" /> {saveLabel}
             </button>

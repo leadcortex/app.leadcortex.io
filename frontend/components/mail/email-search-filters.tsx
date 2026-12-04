@@ -336,7 +336,7 @@ export function AdvancedFiltersPopover({
           <button
             type="button"
             onClick={apply}
-            className="rounded-md bg-foreground px-3 py-1.5 text-xs text-background transition-opacity hover:opacity-90"
+            className="rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground transition-opacity hover:opacity-90"
           >
             Appliquer
           </button>

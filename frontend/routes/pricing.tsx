@@ -98,7 +98,7 @@ function PricingCard({ plan, annual, index }: { plan: Plan; annual: boolean; ind
         to="/signup"
         className={`mb-6 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-medium transition-all ${
           isFounder
-            ? "bg-foreground text-background hover:opacity-90"
+            ? "bg-primary text-primary-foreground hover:opacity-90"
             : "border border-border bg-background hover:bg-surface"
         }`}
       >
@@ -514,7 +514,7 @@ function PricingPage() {
         <div className="mt-8">
           <Link
             to="/signup"
-            className="group inline-flex items-center gap-2 rounded-xl bg-foreground px-6 py-3.5 text-sm font-medium text-background transition-all hover:opacity-90"
+            className="group inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-sm font-medium text-primary-foreground transition-all hover:opacity-90"
           >
             Créer mon workspace
             <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />

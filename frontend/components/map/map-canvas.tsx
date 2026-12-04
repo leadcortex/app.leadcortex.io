@@ -100,8 +100,8 @@ function meGeoJson(me: { lat: number; lon: number } | null): FeatureCollection {
 
 /** Fond de carte aux tons de l'app (MapLibre ne lit pas oklch). */
 const PALETTE = {
-  light: { land: "#f9f5ec", water: "#cbdadd", text: "#2b2218", muted: "#7a6c5b", halo: "#fdfaf4" },
-  dark: { land: "#2f261b", water: "#131a1d", text: "#f1e9dd", muted: "#b3a593", halo: "#17110b" },
+  light: { land: "#f7f9f7", water: "#cbdadd", text: "#1b201d", muted: "#66706a", halo: "#fcfdfc" },
+  dark: { land: "#262626", water: "#131a1d", text: "#ededed", muted: "#a6a6a6", halo: "#121212" },
 };
 
 /** Recolore le fond, garde un seul nom par lieu et remplace les noms de pays et de villes. */
@@ -268,7 +268,7 @@ function installLayers(
       source: "lc-points",
       filter: ["has", "point_count"],
       paint: {
-        "circle-color": ["case", [">", ["get", "own"], 0], "#4a3219", "#a96a08"],
+        "circle-color": ["case", [">", ["get", "own"], 0], "#10613d", "#1a8a5a"],
         "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 50, 25],
         "circle-stroke-width": 3,
         "circle-stroke-color": "#ffffff",
@@ -571,14 +571,14 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
   return (
     <div
       className={cn(
-        "relative size-full overflow-hidden bg-[#e9e4da] max-md:[&_.maplibregl-ctrl-top-right]:mt-14 dark:bg-[#131a1d]",
+        "relative size-full overflow-hidden bg-[#e8ebe9] max-md:[&_.maplibregl-ctrl-top-right]:mt-14 dark:bg-[#131a1d]",
         className,
       )}
     >
       <div ref={containerRef} className="absolute inset-0 size-full" />
       {!ready && !failed && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <div className="size-48 animate-pulse rounded-full bg-gradient-to-br from-white/70 to-amber-100/60 shadow-inner dark:from-stone-700/60 dark:to-stone-900/60 motion-reduce:animate-none" />
+          <div className="size-48 animate-pulse rounded-full bg-gradient-to-br from-white/70 to-emerald-100/60 shadow-inner dark:from-neutral-700/60 dark:to-neutral-900/60 motion-reduce:animate-none" />
         </div>
       )}
       {failed && (

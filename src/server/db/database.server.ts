@@ -43,7 +43,8 @@ function connectUrl(cacheKey: string, url: string): Database {
     ssl: sslMode(hostname),
     max: 5,
     idle_timeout: 20,
-    connect_timeout: 10,
+    // Neon en offre gratuite met plusieurs secondes à se réveiller.
+    connect_timeout: 30,
     prepare: false,
   });
   const database = drizzle(client, { schema });

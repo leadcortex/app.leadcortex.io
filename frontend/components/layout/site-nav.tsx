@@ -23,7 +23,7 @@ export function SiteNav() {
           </Link>
           <Link
             to="/signup"
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-foreground text-background px-2.5 py-1.5 text-xs sm:px-3.5 sm:text-sm font-medium hover:opacity-90 transition-opacity"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary text-primary-foreground px-2.5 py-1.5 text-xs sm:px-3.5 sm:text-sm font-medium hover:opacity-90 transition-opacity"
           >
             Essayer gratuitement
           </Link>

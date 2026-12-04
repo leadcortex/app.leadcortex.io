@@ -109,7 +109,7 @@ function AiBox({ onRun, running }: { onRun: (text: string) => void; running: boo
         value={text}
         onChange={(e) => setText(e.target.value)}
         maxLength={300}
-        placeholder="Ex. : agences web à Lyon et Grenoble"
+        placeholder="Recherché un endroit"
         aria-label="Demande à l'IA de chercher sur la carte"
         data-ui-keep-round
         className="h-11 w-full rounded-full border border-border bg-background pl-9 pr-24 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary/60"

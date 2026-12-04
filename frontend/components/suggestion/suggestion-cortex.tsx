@@ -329,7 +329,7 @@ export function SuggestionCortex() {
             onClick={() =>
               openAssistant({ prompt: isFirstRun ? "Comment démarrer ?" : "Que me suggères-tu ?" })
             }
-            className="flex h-9 w-full min-w-0 items-center justify-center gap-2 rounded-lg bg-foreground px-3 text-[13px] font-medium text-background transition-opacity hover:opacity-90"
+            className="flex h-9 w-full min-w-0 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
           >
             <BrandLogoMark size={14} />
             <span className="truncate">Demander à Cortex</span>

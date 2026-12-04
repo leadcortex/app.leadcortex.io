@@ -1555,7 +1555,7 @@ function AssistantPanel({
                   onClick={() => stream.abort()}
                   aria-label="Arrêter la réponse"
                   title=""
-                  className="grid size-8 place-items-center rounded-lg bg-foreground text-background transition-opacity hover:opacity-85"
+                  className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground transition-opacity hover:opacity-85"
                 >
                   <span className="size-2.5 rounded-[2px] bg-current" />
                 </button>
