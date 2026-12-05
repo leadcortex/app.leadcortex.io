@@ -19,7 +19,7 @@ import {
   FileInput,
   GraduationCap,
   Settings,
-  Sparkles,
+  AgentIA,
 } from "@/components/icons";
 import { useAppStore } from "@/lib/state/store";
 import { useIsMobile, useHydrated } from "@/hooks/use-mobile";
@@ -65,7 +65,7 @@ const ALL_GROUPS: NavGroup[] = [
       { to: "/app/people", label: "Prospects", icon: Users },
       { to: "/app/companies", label: "Entreprises", icon: Building2 },
       { to: "/app/carte", label: "Carte Lead", icon: MapFold },
-      { to: "/app/agent", label: "Agent IA", icon: Sparkles },
+      { to: "/app/agent", label: "Agent IA", icon: AgentIA },
       { to: "/app/enrichment", label: "Enrichissement", icon: Layers },
     ],
   },
@@ -171,7 +171,7 @@ function AppShellBody({ children }: { children: ReactNode }) {
   if (pathname.startsWith("/app/agent")) {
     return (
       <>
-        <div data-tab-capture className="h-dvh overflow-hidden bg-background text-sm text-foreground">
+        <div data-tab-capture className="app-decor h-dvh overflow-hidden bg-background text-sm text-foreground">
           {children}
         </div>
         <SettingsModal />
@@ -225,7 +225,7 @@ function AppShellBody({ children }: { children: ReactNode }) {
           <div className={cn("flex-1 flex min-h-0 gap-2", isReversed && "flex-row-reverse")}>
             <main
               data-tab-capture
-              className="flex-1 min-w-0 min-h-0 overflow-hidden rounded-2xl border border-border/70 bg-background shadow-sm"
+              className="app-decor flex-1 min-w-0 min-h-0 overflow-hidden rounded-2xl border border-border/70 bg-background shadow-sm"
             >
               {isFullBleed ? (
                 <div className="h-full min-h-0 max-w-full">{children}</div>

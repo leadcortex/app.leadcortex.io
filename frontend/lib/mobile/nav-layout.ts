@@ -21,7 +21,7 @@ import {
   MoreHorizontal,
   Phone,
   Send,
-  Sparkles,
+  AgentIA,
   Users,
   Workflow,
 } from "@/components/icons";
@@ -42,7 +42,7 @@ const FULL_CATALOG: NavPage[] = [
   { key: "academy", label: "Academy", icon: GraduationCap, to: "/app/academy", group: "Principales" },
   { key: "people", label: "Prospects", icon: Users, to: "/app/people", group: "Principales" },
   { key: "companies", label: "Entreprises", icon: Building2, to: "/app/companies", group: "Principales" },
-  { key: "agent", label: "Agent IA", icon: Sparkles, to: "/app/agent", group: "Principales" },
+  { key: "agent", label: "Agent IA", icon: AgentIA, to: "/app/agent", group: "Principales" },
   { key: "carte", label: "Carte Lead", icon: MapFold, to: "/app/carte", group: "Principales" },
   { key: "home", label: "Accueil", icon: Home, to: "/app", exact: true, group: "Principales" },
   { key: "hub", label: "Hub", icon: LayoutGrid, to: "/app/hub", group: "Principales" },

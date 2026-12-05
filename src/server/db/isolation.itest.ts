@@ -289,6 +289,7 @@ describe("droits des rôles", () => {
         "prospect_activities",
         "companies",
         "company_sirens",
+        "subscriptions",
         "mail_accounts",
         "user_profiles",
         "user_api_keys",
@@ -323,6 +324,7 @@ describe("droits des rôles", () => {
       mail_accounts: { lc_app: crud },
       prospect_activities: { lc_app: crud },
       prospects: { lc_app: crud },
+      subscriptions: { lc_app: ["INSERT", "SELECT", "UPDATE"] },
       user_api_keys: { lc_app: crud },
       user_profiles: { lc_app: ["INSERT", "SELECT", "UPDATE"] },
       users: {

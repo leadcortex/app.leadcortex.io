@@ -13,6 +13,11 @@ import {
 } from "@/components/payment/checkout/payment-method-fields";
 import { CycleSwitch, PlanPicker } from "@/components/payment/checkout/plan-picker";
 import { CustomPlanBuilder } from "@/components/payment/custom-plan-builder";
+import {
+  StripeCheckoutButton,
+  SubscriptionLine,
+  useBillingStatus,
+} from "@/components/payment/stripe-checkout";
 import { TicketPrinter, type PrinterStatus } from "@/components/payment/ticket-printer";
 import { useSettings } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
@@ -223,6 +228,7 @@ export function BillingPage() {
   const [phase, setPhase] = useState<PayPhase>("idle");
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [transferReference] = useState(makeTransferReference);
+  const stripe = useBillingStatus();
 
   useEffect(() => {
     if (!billingReceiptOpen) setReceipt(null);
@@ -313,7 +319,11 @@ export function BillingPage() {
 
   return (
     <div ref={topRef} className="@container mx-auto w-full max-w-lg scroll-mt-4">
-      <Stepper step={step} onBack={() => go((step - 1) as Step)} />
+      {stripe.enabled ? (
+        <SubscriptionLine subscription={stripe.subscription} />
+      ) : (
+        <Stepper step={step} onBack={() => go((step - 1) as Step)} />
+      )}
 
       <form noValidate onSubmit={(e) => void pay(e)} className="mt-6">
         {step === 0 && (
@@ -373,15 +383,20 @@ export function BillingPage() {
 
         {step < 2 && (
           <div className="sticky bottom-0 z-10 -mx-4 mt-8 bg-background/90 px-4 py-3 backdrop-blur md:static md:mx-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
-            <Button
-              type="button"
-              size="lg"
-              disabled={step === 1 && !detailsValid}
-              onClick={() => go((step + 1) as Step)}
-              className="h-12 w-full text-[15px] font-semibold"
-            >
-              Continuer
-            </Button>
+            {stripe.enabled ? (
+              // Carte et adresse sont saisies chez Stripe : nos étapes 2 et 3 restent de côté.
+              <StripeCheckoutButton planId={planId} cycle={cycle} custom={planMode !== "plans"} />
+            ) : (
+              <Button
+                type="button"
+                size="lg"
+                disabled={step === 1 && !detailsValid}
+                onClick={() => go((step + 1) as Step)}
+                className="h-12 w-full text-[15px] font-semibold"
+              >
+                Continuer
+              </Button>
+            )}
           </div>
         )}
       </form>

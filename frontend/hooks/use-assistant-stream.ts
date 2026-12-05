@@ -37,6 +37,8 @@ export type StartOptions = {
   knowledgeContext?: string;
   history?: AssistantMessage[];
   reasoning?: boolean;
+  brand?: string;
+  model?: string;
   onDone?: (fullText: string, usage: Usage | null, reasoning?: AssistantReasoning) => void;
   onError?: (message: string) => void;
 };
@@ -95,6 +97,8 @@ export function useAssistantStream(transport: AssistantTransport = defaultTransp
         knowledgeContext: options.knowledgeContext ?? "",
         history: options.history ?? [],
         reasoning: options.reasoning,
+        brand: options.brand,
+        model: options.model,
         signal: controller.signal,
       };
 

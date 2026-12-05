@@ -18,6 +18,7 @@ import {
   setCompanySiren,
 } from "@server/why-now/why-now.functions";
 import { MAX_AGENT_FILE_CHARS, type AgentCommand } from "@shared/domain/agent";
+import { fileMediaType, sizeRefusal, toBase64 } from "@shared/domain/attachments";
 import type { MapPlace, MapSearchPlan } from "@shared/domain/map";
 import type { SirenCandidate, WhyNowCompany } from "@shared/domain/why-now";
 import type {
@@ -400,27 +401,35 @@ export function useAgent() {
     add({ from: "me", text: instruction, files });
     void busy(async () => {
       try {
-        const readable = files.filter((f) => f.readable);
+        const sent: { name: string; content: string; encoding?: "base64" }[] = [];
+        const unread: string[] = [];
+        let used = 0;
+        for (const f of files) {
+          const type = f.readable ? await fileMediaType(f.file) : null;
+          const name = f.name.slice(0, 200);
+          if (!f.readable || (type && sizeRefusal(type, f.size, used))) {
+            unread.push(f.name);
+          } else if (type) {
+            used += f.size;
+            sent.push({ name, content: toBase64(await f.file.arrayBuffer()), encoding: "base64" });
+          } else {
+            sent.push({ name, content: (await f.file.text()).slice(0, MAX_AGENT_FILE_CHARS) });
+          }
+        }
         const brand = selectedConfig.team.work;
         const plan = await planAgent({
           data: {
             instruction,
             history,
             found: found.current.length,
-            files: await Promise.all(
-              readable.map(async (f) => ({
-                name: f.name.slice(0, 200),
-                content: (await f.file.text()).slice(0, MAX_AGENT_FILE_CHARS),
-              })),
-            ),
+            files: sent,
             brand,
             model: resolveModel(brand, selectedConfig.models?.work?.model).id,
           },
         });
-        const unread = files.filter((f) => !f.readable).map((f) => f.name);
         const notes = [
           plan.note,
-          unread.length ? `Non lus (l'agent ne lit que le texte) : ${unread.join(", ")}.` : null,
+          unread.length ? `Non lus (format ou taille) : ${unread.join(", ")}.` : null,
         ];
         add({
           from: "agent",

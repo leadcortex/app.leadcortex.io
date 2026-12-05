@@ -21,7 +21,7 @@ import {
   LogOut,
   ChevronRight,
   ChevronsUpDown,
-  Sparkles,
+  AgentIA,
   Layers,
 } from "@/components/icons";
 import { toast } from "sonner";
@@ -56,7 +56,7 @@ const GROUPS: Group[] = [
       { to: "/app/people", label: "Prospects", icon: Users },
       { to: "/app/companies", label: "Entreprises", icon: Building2 },
       { to: "/app/carte", label: "Carte Lead", icon: MapFold },
-      { to: "/app/agent", label: "Agent IA", icon: Sparkles },
+      { to: "/app/agent", label: "Agent IA", icon: AgentIA },
       { to: "/app/enrichment", label: "Enrichissement", icon: Layers },
     ],
   },

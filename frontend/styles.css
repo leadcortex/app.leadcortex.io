@@ -2238,3 +2238,30 @@ html[data-kb-open] .kb-hide {
     -webkit-touch-callout: default;
   }
 }
+
+/* Décor en grille : fixe derrière le contenu (seule la page défile), teinté avec --primary.
+   Discret au centre, plus marqué sur les côtés. */
+.app-decor {
+  position: relative;
+  isolation: isolate;
+}
+.app-decor::before,
+.app-decor::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 72% 95% at 50% 50%,
+    color-mix(in oklab, var(--primary) 3%, transparent) 25%,
+    color-mix(in oklab, var(--primary) 9%, transparent) 65%,
+    color-mix(in oklab, var(--primary) 20%, transparent) 100%
+  );
+}
+.app-decor::before {
+  mask: url("/images/app/decor-grid.svg") top center / 88px 88px repeat;
+}
+.app-decor::after {
+  mask: url("/images/app/decor-arcs.svg") center / 100% 100% no-repeat;
+}

@@ -38,6 +38,7 @@ import {
   X,
   GraduationCap,
   MapFold,
+  AgentIA,
 } from "@/components/icons";
 import { toast } from "sonner";
 import { cn } from "@/lib/core/utils";
@@ -60,6 +61,7 @@ const ICONS = {
   building: Building2,
   list: ListChecks,
   wand: Layers,
+  agent: AgentIA,
   send: Send,
   mail: Mail,
   phone: Phone,
@@ -93,7 +95,7 @@ const STATIC_ROUTES: Record<string, TabMeta> = {
   "/app/companies/new": { label: "Nouvelle entreprise", iconKey: "building" },
   "/app/carte": { label: "Carte Lead", iconKey: "map" },
   "/app/lists": { label: "Listes", iconKey: "list" },
-  "/app/agent": { label: "Agent IA", iconKey: "wand" },
+  "/app/agent": { label: "Agent IA", iconKey: "agent" },
   "/app/enrichment": { label: "Enrichissement", iconKey: "wand" },
   "/app/sequences": { label: "Séquences", iconKey: "send" },
   "/app/sequences/new": { label: "Nouvelle séquence", iconKey: "send" },

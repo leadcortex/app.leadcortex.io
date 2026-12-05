@@ -5,6 +5,7 @@
 
 import { z } from "zod";
 
+import { attachedFilesSchema } from "./attachments";
 import { extractPlaces } from "./map";
 
 export const MAX_COMMANDS = 6;
@@ -35,9 +36,7 @@ export const agentRequestSchema = z.strictObject({
     .max(8),
   /** Ce qui est déjà à l'écran, pour comprendre « ajoute-les ». */
   found: z.number().int().min(0).max(10_000),
-  files: z
-    .array(z.object({ name: z.string().max(200), content: z.string().max(MAX_AGENT_FILE_CHARS) }))
-    .max(MAX_AGENT_FILES),
+  files: attachedFilesSchema(MAX_AGENT_FILE_CHARS, MAX_AGENT_FILES),
   brand: z.string().max(20),
   model: z.string().max(60),
 });

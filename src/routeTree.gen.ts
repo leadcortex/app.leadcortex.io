@@ -49,6 +49,9 @@ import { Route as LegalDpaRouteImport } from './../frontend/routes/legal.dpa'
 import { Route as LegalMentionsLegalesRouteImport } from './../frontend/routes/legal.mentions-legales'
 import { Route as LegalPaiementRouteImport } from './../frontend/routes/legal.paiement'
 import { Route as ApiAuthSplatRouteImport } from './../frontend/routes/api/auth/$'
+import { Route as ApiBillingCheckoutRouteImport } from './../frontend/routes/api/billing/checkout'
+import { Route as ApiBillingStatusRouteImport } from './../frontend/routes/api/billing/status'
+import { Route as ApiBillingWebhookRouteImport } from './../frontend/routes/api/billing/webhook'
 import { Route as ApiMailSplatRouteImport } from './../frontend/routes/api/mail/$'
 import { Route as ApiMailAccountsRouteImport } from './../frontend/routes/api/mail/accounts'
 import { Route as AppCompaniesIdRouteImport } from './../frontend/routes/app/companies/$id'
@@ -256,6 +259,21 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBillingCheckoutRoute = ApiBillingCheckoutRouteImport.update({
+  id: '/api/billing/checkout',
+  path: '/api/billing/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingStatusRoute = ApiBillingStatusRouteImport.update({
+  id: '/api/billing/status',
+  path: '/api/billing/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingWebhookRoute = ApiBillingWebhookRouteImport.update({
+  id: '/api/billing/webhook',
+  path: '/api/billing/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMailSplatRoute = ApiMailSplatRouteImport.update({
   id: '/api/mail/$',
   path: '/api/mail/$',
@@ -376,6 +394,9 @@ export interface FileRoutesByFullPath {
   '/legal/paiement': typeof LegalPaiementRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
+  '/api/billing/status': typeof ApiBillingStatusRoute
+  '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/mail/$': typeof ApiMailSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
   '/app/companies/$id': typeof AppCompaniesIdRoute
@@ -430,6 +451,9 @@ export interface FileRoutesByTo {
   '/legal/paiement': typeof LegalPaiementRoute
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
+  '/api/billing/status': typeof ApiBillingStatusRoute
+  '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/mail/$': typeof ApiMailSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
   '/app/companies/$id': typeof AppCompaniesIdRoute
@@ -487,6 +511,9 @@ export interface FileRoutesById {
   '/legal/paiement': typeof LegalPaiementRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
+  '/api/billing/status': typeof ApiBillingStatusRoute
+  '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/mail/$': typeof ApiMailSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
   '/app/companies/$id': typeof AppCompaniesIdRoute
@@ -545,6 +572,9 @@ export interface FileRouteTypes {
     | '/legal/paiement'
     | '/app/'
     | '/api/auth/$'
+    | '/api/billing/checkout'
+    | '/api/billing/status'
+    | '/api/billing/webhook'
     | '/api/mail/$'
     | '/api/mail/accounts'
     | '/app/companies/$id'
@@ -599,6 +629,9 @@ export interface FileRouteTypes {
     | '/legal/paiement'
     | '/app'
     | '/api/auth/$'
+    | '/api/billing/checkout'
+    | '/api/billing/status'
+    | '/api/billing/webhook'
     | '/api/mail/$'
     | '/api/mail/accounts'
     | '/app/companies/$id'
@@ -655,6 +688,9 @@ export interface FileRouteTypes {
     | '/legal/paiement'
     | '/app/'
     | '/api/auth/$'
+    | '/api/billing/checkout'
+    | '/api/billing/status'
+    | '/api/billing/webhook'
     | '/api/mail/$'
     | '/api/mail/accounts'
     | '/app/companies/$id'
@@ -700,6 +736,9 @@ export interface RootRouteChildren {
   LegalMentionsLegalesRoute: typeof LegalMentionsLegalesRoute
   LegalPaiementRoute: typeof LegalPaiementRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiBillingCheckoutRoute: typeof ApiBillingCheckoutRoute
+  ApiBillingStatusRoute: typeof ApiBillingStatusRoute
+  ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
   ApiMailSplatRoute: typeof ApiMailSplatRoute
   ApiMailAccountsRoute: typeof ApiMailAccountsRoute
 }
@@ -972,6 +1011,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/billing/checkout': {
+      id: '/api/billing/checkout'
+      path: '/api/billing/checkout'
+      fullPath: '/api/billing/checkout'
+      preLoaderRoute: typeof ApiBillingCheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/status': {
+      id: '/api/billing/status'
+      path: '/api/billing/status'
+      fullPath: '/api/billing/status'
+      preLoaderRoute: typeof ApiBillingStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/webhook': {
+      id: '/api/billing/webhook'
+      path: '/api/billing/webhook'
+      fullPath: '/api/billing/webhook'
+      preLoaderRoute: typeof ApiBillingWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/mail/$': {
       id: '/api/mail/$'
       path: '/api/mail/$'
@@ -1220,6 +1280,9 @@ const rootRouteChildren: RootRouteChildren = {
   LegalMentionsLegalesRoute: LegalMentionsLegalesRoute,
   LegalPaiementRoute: LegalPaiementRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiBillingCheckoutRoute: ApiBillingCheckoutRoute,
+  ApiBillingStatusRoute: ApiBillingStatusRoute,
+  ApiBillingWebhookRoute: ApiBillingWebhookRoute,
   ApiMailSplatRoute: ApiMailSplatRoute,
   ApiMailAccountsRoute: ApiMailAccountsRoute,
 }

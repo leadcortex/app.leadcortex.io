@@ -11,6 +11,7 @@ import { ModelMenu } from "@/components/ai-assistant/model-menu";
 import type { ModelConfig } from "@/components/ai-assistant/model-selector-types";
 import { fileFamily, sniffIsText } from "@/lib/ai/file-support";
 import { MAX_AGENT_FILES } from "@shared/domain/agent";
+import { fileMediaType, sizeRefusal } from "@shared/domain/attachments";
 
 export type AgentFile = AssistantAttachment & { file: File; readable: boolean };
 
@@ -19,6 +20,7 @@ let fileId = 0;
 async function toAgentFile(file: File): Promise<AgentFile> {
   const isText = await sniffIsText(file).catch(() => false);
   const image = file.type.startsWith("image/");
+  const type = await fileMediaType(file).catch(() => null);
   return {
     id: `agent-file-${++fileId}`,
     name: file.name,
@@ -26,7 +28,9 @@ async function toAgentFile(file: File): Promise<AgentFile> {
     kind: image ? "image" : "document",
     ...(image ? { url: URL.createObjectURL(file) } : {}),
     file,
-    readable: fileFamily(file.name, file.type, isText) === "text",
+    readable:
+      fileFamily(file.name, file.type, isText) === "text" ||
+      (!!type && !sizeRefusal(type, file.size, 0)),
   };
 }
 
@@ -87,7 +91,8 @@ export function AgentComposer({
                     f.id,
                     {
                       label: "Pas encore lu",
-                      reason: "L'agent ne lit que les fichiers texte (CSV, TXT, Markdown…).",
+                      reason:
+                        "L'agent lit le texte, les images (3,5 Mo max) et les PDF (5 Mo max).",
                     },
                   ]),
               )}

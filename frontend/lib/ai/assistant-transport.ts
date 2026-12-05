@@ -25,6 +25,9 @@ export type SendRequest = {
   history: AssistantMessage[];
   /** Mode raisonnement : le modèle réfléchit avant de répondre. */
   reasoning?: boolean;
+  /** Choix du menu des modèles. */
+  brand?: string;
+  model?: string;
   signal: AbortSignal;
 };
 
@@ -157,6 +160,8 @@ export class HttpSSETransport implements AssistantTransport {
           files: req.fileContents,
           knowledgeContext: req.knowledgeContext,
           history: req.history.slice(-6),
+          brand: req.brand,
+          model: req.model,
         }),
         signal: controller.signal,
       });

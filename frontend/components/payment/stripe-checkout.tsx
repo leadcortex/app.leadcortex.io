@@ -1,0 +1,116 @@
+// frontend/components/payment/stripe-checkout.tsx
+// Paiement réel en mode test : n'apparaît que si le serveur a une clé Stripe de test.
+// Sans clé, la page garde son parcours simulé.
+
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+
+import { Loader2 } from "@/components/icons";
+import { PAYMENT_TERMS_HREF } from "@/components/payment/checkout/order-summary";
+import { Button } from "@/components/ui/button";
+import { getPlan, type PlanId } from "@/lib/data/pricing-strategy";
+import { formatDateFr, type Cycle } from "@/lib/payment/order";
+
+export type BillingStatus = {
+  enabled: boolean;
+  subscription: {
+    planId: PlanId;
+    cycle: Cycle;
+    status: string;
+    trialEnd: string | null;
+    periodEnd: string | null;
+  } | null;
+};
+
+export function useBillingStatus(): BillingStatus {
+  const [status, setStatus] = useState<BillingStatus>({ enabled: false, subscription: null });
+  useEffect(() => {
+    fetch("/api/billing/status")
+      .then((response) => (response.ok ? (response.json() as Promise<BillingStatus>) : null))
+      .then((next) => next && setStatus(next))
+      .catch(() => {});
+  }, []);
+  return status;
+}
+
+const STATUS_LABEL: Record<string, string> = {
+  trialing: "essai en cours",
+  active: "actif",
+  past_due: "paiement en retard",
+  canceled: "résilié",
+};
+
+export function SubscriptionLine({ subscription }: Pick<BillingStatus, "subscription">) {
+  if (!subscription) return null;
+  const { planId, cycle, status, trialEnd, periodEnd } = subscription;
+  const end = status === "trialing" ? trialEnd : periodEnd;
+  return (
+    <p role="status" className="rounded-xl border border-border px-4 py-3 text-sm">
+      <span className="font-medium">
+        {getPlan(planId).name} {cycle === "annual" ? "annuel" : "mensuel"}
+      </span>
+      <span className="text-muted-foreground">
+        {` · ${STATUS_LABEL[status] ?? "en attente"}`}
+        {end && status !== "canceled" ? ` jusqu'au ${formatDateFr(new Date(end))}` : ""}
+      </span>
+    </p>
+  );
+}
+
+export function StripeCheckoutButton({
+  planId,
+  cycle,
+  custom,
+}: {
+  planId: PlanId;
+  cycle: Cycle;
+  /** Le forfait sur mesure n'est pas encore vendu par Stripe. */
+  custom: boolean;
+}) {
+  const [opening, setOpening] = useState(false);
+
+  const open = async () => {
+    setOpening(true);
+    try {
+      const response = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planId, cycle }),
+      });
+      const body = (await response.json()) as { url?: string; error?: string };
+      if (!body.url) throw new Error(body.error);
+      window.location.assign(body.url);
+    } catch (error) {
+      setOpening(false);
+      toast.error((error as Error).message || "La page de paiement ne s'ouvre pas.");
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <Button
+        type="button"
+        size="lg"
+        disabled={custom || opening}
+        onClick={() => void open()}
+        className="h-12 w-full text-[15px] font-semibold"
+      >
+        {opening && <Loader2 className="size-4 animate-spin" />}
+        Payer avec Stripe (test)
+      </Button>
+      <p className="text-center text-xs text-muted-foreground">
+        {custom ? (
+          "Le forfait sur mesure n'est pas encore proposé au paiement."
+        ) : (
+          <>
+            En continuant, vous acceptez les{" "}
+            <a href={PAYMENT_TERMS_HREF} target="_blank" className="underline">
+              conditions de paiement
+            </a>
+            .
+          </>
+        )}
+      </p>
+    </div>
+  );
+}

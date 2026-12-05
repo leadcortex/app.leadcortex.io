@@ -9,7 +9,7 @@
         fill: #cd8789;
       }
       .st2 {
-        fill: #8ccf8e;
+        fill: #7ed19a;
       }
       .st3 {
         fill: #ffa7a9;
@@ -33,7 +33,7 @@
         fill: #ebedea;
       }
       .st10 {
-        fill: #90d48d;
+        fill: #7ed79c;
       }
       .st11 {
         fill: #475967;
@@ -60,13 +60,13 @@
         fill: #cecece;
       }
       .st19 {
-        fill: #6ba966;
+        fill: #57ac76;
       }
       .st20 {
-        fill: #f4fff5;
+        fill: #f4fff7;
       }
       .st21 {
-        fill: #7cb07d;
+        fill: #71b286;
       }
       .st22 {
         fill: #e5e5e5;
@@ -81,7 +81,7 @@
         fill: #465a65;
       }
       .st26 {
-        fill: #8ece8d;
+        fill: #7fd09a;
       }
       .st27 {
         fill: #273238;
@@ -99,7 +99,7 @@
         fill: #253336;
       }
       .st32 {
-        fill: #81b881;
+        fill: #75ba8c;
       }
       .st33 {
         fill: #ffeb73;
@@ -108,7 +108,7 @@
         fill: #2c363f;
       }
       .st35 {
-        fill: #7cb878;
+        fill: #6bba86;
       }
       .st36 {
         fill: #efefef;
@@ -120,7 +120,7 @@
         fill: #a3aeb2;
       }
       .st39 {
-        fill: #4b8a49;
+        fill: #358c58;
       }
       .st40 {
         fill: #fff0f1;
@@ -132,22 +132,22 @@
         fill: #32434a;
       }
       .st43 {
-        fill: #5aa258;
+        fill: #42a569;
       }
       .st44 {
         fill: #8f9da0;
       }
       .st45 {
-        fill: #549c50;
+        fill: #389f62;
       }
       .st46 {
-        fill: #6cc769;
+        fill: #4aca7f;
       }
       .st47 {
         fill: #c3b9b8;
       }
       .st48 {
-        fill: #b5dcb4;
+        fill: #adddbc;
       }
       .st49 {
         fill: #e6e6e6;

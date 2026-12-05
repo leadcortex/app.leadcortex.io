@@ -1,0 +1,10 @@
+# Dossiers exclus des recherches de Claude Code (Grep/Glob). N'affecte pas git.
+public/icons/
+public/images/
+public/illustrations/
+public/videos/
+.recuperation/
+backend/academy/bin/
+package-lock.json
+bun.lock
+*.patch

@@ -273,6 +273,25 @@ export const companySirens = pgTable(
   ],
 );
 
+// Abonnements Stripe : écrits par le webhook seulement (id = abonnement Stripe).
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: text("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    planId: varchar("plan_id", { length: 16 }).notNull(),
+    cycle: varchar("cycle", { length: 8 }).notNull(),
+    status: varchar("status", { length: 32 }).notNull(),
+    customerId: text("customer_id").notNull(),
+    trialEnd: timestamp("trial_end", { withTimezone: true, mode: "date" }),
+    periodEnd: timestamp("period_end", { withTimezone: true, mode: "date" }),
+    eventAt: timestamp("event_at", { withTimezone: true, mode: "date" }).notNull(),
+  },
+  (table) => [index("subscriptions_user_idx").on(table.userId)],
+);
+
 export const userProfiles = pgTable("user_profiles", {
   userId: uuid("user_id")
     .primaryKey()

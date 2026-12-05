@@ -11,36 +11,20 @@ import {
   type AgentRequest,
 } from "../../shared/domain/agent";
 import {
-  ASSISTANT_PROVIDERS,
+  canProviderRead,
+  chooseModel,
   loadUserData,
   providerErrorMessage,
-  serverKey,
+  readFiles,
   streamReply,
   type ChatMessage,
   type ResolvedKey,
 } from "../assistant/assistant.server";
 import { getCurrentUser } from "../auth/session.server";
 import { isSameOriginRequest } from "../http/web.server";
-import type { OnboardingProvider } from "../onboarding/onboarding.server";
 import { consumeAiQuota } from "../security/ai-quota.server";
 import { logServerError } from "../security/log-error.server";
 import { readJsonObject } from "../map/map.server";
-
-const BRAND_PROVIDERS: Record<string, OnboardingProvider> = {
-  claude: "Anthropic",
-  chatgpt: "OpenAI",
-  gemini: "Google Gemini",
-  mistral: "Mistral AI",
-  groq: "Groq",
-  deepseek: "DeepSeek",
-  perplexity: "Perplexity",
-};
-
-/** Identifiant du menu des modèles → identifiant attendu par le fournisseur. */
-export function apiModelId(brand: string, id: string): string {
-  if (!/^[\w.-]+$/.test(id)) return "";
-  return brand === "claude" ? `claude-${id.replace(/\./g, "-")}` : id;
-}
 
 const SYSTEM = [
   "Tu es l'agent de LeadCortex, un outil de prospection B2B. Tu agis avec des commandes que l'application exécute.",
@@ -64,9 +48,9 @@ const SYSTEM = [
 function buildAgentMessages(input: AgentRequest): ChatMessage[] {
   const history: ChatMessage[] = [...input.history];
   while (history[0]?.role === "assistant") history.shift();
-  const parts = [input.instruction, `(Entreprises trouvées à l'écran : ${input.found}.)`];
-  for (const file of input.files) parts.push(`Fichier joint « ${file.name} » :\n${file.content}`);
-  return [...history, { role: "user", content: parts.join("\n\n") }];
+  const { texts, attachments } = readFiles(input.files);
+  const parts = [input.instruction, `(Entreprises trouvées à l'écran : ${input.found}.)`, ...texts];
+  return [...history, { role: "user", content: parts.join("\n\n"), attachments }];
 }
 
 async function ask(key: ResolvedKey, model: string, input: AgentRequest, signal: AbortSignal) {
@@ -105,27 +89,30 @@ export async function planAgentForRequest(
   if (!user) throw new Error("Authentification requise.");
 
   const { keys } = await loadUserData(user.id);
-  const wanted = BRAND_PROVIDERS[input.brand];
-  const chosen = keys.find((k) => k.provider === wanted);
-  const key = chosen ?? keys[0] ?? serverKey();
-  if (!key) {
+  const choice = chooseModel(keys, input.brand, input.model);
+  if (!choice) {
     return fallback(input, "Sans clé IA. Ajoutez-en une dans Paramètres → Capacités → Clés API.");
   }
   if ((await consumeAiQuota(user.id)) !== null) {
     return fallback(input, "Quota IA atteint pour le moment.");
   }
 
-  const standard = ASSISTANT_PROVIDERS[key.provider].model;
-  const picked = (chosen && apiModelId(input.brand, input.model)) || standard;
+  const { key, picked, standard, missing } = choice;
   const signal = AbortSignal.timeout(60_000);
-  const missingKey =
-    wanted && !chosen ? `Pas de clé ${wanted} : réponse avec votre clé ${key.provider}.` : null;
+  const missingKey = missing
+    ? `Pas de clé ${missing} : réponse avec votre clé ${key.provider}.`
+    : null;
+  const unread = readFiles(input.files)
+    .attachments.filter((a) => !canProviderRead(key.provider, a.mediaType))
+    .map((a) => a.name);
+  const unreadNote = unread.length ? `Non lus par ${key.provider} : ${unread.join(", ")}.` : null;
   let failure: unknown;
   // Le modèle choisi d'abord ; s'il est refusé par le fournisseur, son modèle standard.
   for (const model of new Set([picked, standard])) {
     try {
       const plan = await ask(key, model, input, signal);
-      const note = model === picked ? missingKey : `${picked} indisponible avec votre clé.`;
+      const modelNote = model === picked ? missingKey : `${picked} indisponible avec votre clé.`;
+      const note = [modelNote, unreadNote].filter(Boolean).join("\n") || null;
       return { ...plan, model, note };
     } catch (error) {
       failure = error;

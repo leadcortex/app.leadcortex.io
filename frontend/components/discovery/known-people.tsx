@@ -465,7 +465,7 @@ function PersonPreview({
     return (
       <div className="relative isolate h-full min-h-0 w-full overflow-hidden">
         <img
-          src="/images/app/people.webp"
+          src="/images/app/prospects-empty.svg"
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover opacity-[0.12] md:opacity-20"

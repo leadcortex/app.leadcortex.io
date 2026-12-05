@@ -13,9 +13,15 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import { streamText } from "ai";
+import { streamText, type ModelMessage } from "ai";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+
+import {
+  attachedFilesSchema,
+  sniffMediaType,
+  type MediaType,
+} from "../../shared/domain/attachments";
 
 import { getCurrentUser } from "../auth/session.server";
 import { openSecret } from "../crypto/secret-box.server";
@@ -26,7 +32,8 @@ import { ONBOARDING_PROVIDERS, type OnboardingProvider } from "../onboarding/onb
 import { consumeAiQuota } from "../security/ai-quota.server";
 import { PROSPECTING_INSTRUCTIONS } from "./prospecting-instructions";
 
-const MAX_BODY_BYTES = 400_000;
+// Texte (400 Ko) + images et PDF en base64 (MAX_ATTACHMENTS_BYTES × 4/3).
+const MAX_BODY_BYTES = 11_500_000;
 const MAX_OUTPUT_TOKENS = 4_000;
 
 type ProviderConfig =
@@ -82,22 +89,21 @@ const AssistantRequest = z.object({
     .max(12)
     .optional()
     .default([]),
-  files: z
-    .array(
-      z.object({
-        name: Text(200),
-        content: Text(120_000),
-        encoding: z.literal("base64").optional(),
-      }),
-    )
-    .max(5)
-    .optional()
-    .default([]),
+  files: attachedFilesSchema(120_000).optional().default([]),
+  /** Choix du menu des modèles. */
+  brand: Text(20).optional().default(""),
+  model: Text(60).optional().default(""),
 });
 
 export type AssistantRequest = z.infer<typeof AssistantRequest>;
 
-export type ChatMessage = { role: "user" | "assistant"; content: string };
+export type Attachment = { name: string; mediaType: MediaType; data: string };
+
+export type ChatMessage = {
+  role: "user" | "assistant";
+  content: string;
+  attachments?: Attachment[];
+};
 
 export type ResolvedKey = { provider: OnboardingProvider; apiKey: string };
 
@@ -162,16 +168,88 @@ export function buildMessages(req: AssistantRequest): ChatMessage[] {
   // Le premier message doit venir de l'utilisateur.
   while (history[0]?.role === "assistant") history.shift();
 
-  const parts = [req.prompt.trim()];
-  for (const file of req.files) {
-    if (file.encoding === "base64") {
-      parts.push(`(Fichier joint « ${file.name} » : format non lu par l'assistant.)`);
-    } else {
-      parts.push(`Fichier joint « ${file.name} » :\n${file.content}`);
-    }
-  }
+  const { texts, attachments } = readFiles(req.files);
+  const prompt = req.prompt.trim() || (req.files.length ? "Analyse les fichiers joints." : "");
+  const parts = [prompt, ...texts];
   if (req.knowledgeContext.trim()) parts.push(`Contexte fourni :\n${req.knowledgeContext}`);
-  return [...history, { role: "user", content: parts.filter(Boolean).join("\n\n") }];
+  const content = parts.filter(Boolean).join("\n\n");
+  return [...history, { role: "user", content, attachments }];
+}
+
+/** Sépare les fichiers joints : texte à mettre dans le message, images et PDF à part. */
+export function readFiles(files: AssistantRequest["files"]) {
+  const texts: string[] = [];
+  const attachments: Attachment[] = [];
+  for (const file of files) {
+    if (file.encoding !== "base64") {
+      texts.push(`Fichier joint « ${file.name} » :\n${file.content}`);
+      continue;
+    }
+    const mediaType = sniffMediaType(file.content);
+    if (mediaType) attachments.push({ name: file.name, mediaType, data: file.content });
+    else texts.push(`(Fichier joint « ${file.name} » : format non lu par l'assistant.)`);
+  }
+  return { texts, attachments };
+}
+
+// shortcut: Gemini lit les PDF par son API native seulement, pas par l'API compatible OpenAI.
+const READS: Partial<Record<OnboardingProvider, ("image" | "pdf")[]>> = {
+  Anthropic: ["image", "pdf"],
+  OpenAI: ["image", "pdf"],
+  "Google Gemini": ["image"],
+  "Mistral AI": ["image"],
+  Perplexity: ["image"],
+};
+
+export function canProviderRead(provider: OnboardingProvider, mediaType: MediaType): boolean {
+  return !!READS[provider]?.includes(mediaType === "application/pdf" ? "pdf" : "image");
+}
+
+/** Texte du message, avec la mention des pièces que ce fournisseur ne lit pas. */
+function splitAttachments(provider: OnboardingProvider, message: ChatMessage) {
+  const all = message.attachments ?? [];
+  const read = all.filter((a) => canProviderRead(provider, a.mediaType));
+  const unread = all
+    .filter((a) => !read.includes(a))
+    .map((a) => `(Fichier joint « ${a.name} » : format non lu par ce modèle.)`);
+  return { read, text: [message.content, ...unread].join("\n\n") };
+}
+
+function toAnthropicMessage(message: ChatMessage): Anthropic.Beta.BetaMessageParam {
+  const { read, text } = splitAttachments("Anthropic", message);
+  if (!read.length) return { role: message.role, content: text };
+  return {
+    role: message.role,
+    content: [
+      ...read.map(({ name, mediaType, data }): Anthropic.Beta.BetaContentBlockParam =>
+        mediaType === "application/pdf"
+          ? {
+              type: "document",
+              title: name,
+              source: { type: "base64", media_type: mediaType, data },
+            }
+          : { type: "image", source: { type: "base64", media_type: mediaType, data } },
+      ),
+      { type: "text", text },
+    ],
+  };
+}
+
+function toModelMessage(provider: OnboardingProvider, message: ChatMessage): ModelMessage {
+  const { read, text } = splitAttachments(provider, message);
+  if (message.role === "assistant" || !read.length) return { role: message.role, content: text };
+  return {
+    role: "user",
+    content: [
+      { type: "text", text },
+      ...read.map((a) => ({
+        type: "file" as const,
+        mediaType: a.mediaType,
+        data: a.data,
+        filename: a.name,
+      })),
+    ],
+  };
 }
 
 export async function loadUserData(
@@ -222,7 +300,7 @@ async function* streamAnthropic(
       fallbacks: "default",
       output_config: { effort: "low" },
       system,
-      messages,
+      messages: messages.map(toAnthropicMessage),
     },
     { signal },
   );
@@ -252,11 +330,16 @@ async function* streamOpenAiCompatible(
   const result = streamText({
     model: provider(config.model),
     system,
-    messages,
+    messages: messages.map((message) => toModelMessage(key.provider, message)),
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     abortSignal: signal,
+    onError: () => {},
   });
-  for await (const delta of result.textStream) yield delta;
+  // textStream avale les erreurs (clé refusée, modèle inconnu) : on lit le flux complet.
+  for await (const part of result.fullStream) {
+    if (part.type === "text-delta") yield part.text;
+    else if (part.type === "error") throw part.error;
+  }
 }
 
 export function streamReply(
@@ -271,6 +354,62 @@ export function streamReply(
   return config.kind === "anthropic"
     ? streamAnthropic(key, config.model, system, messages, signal)
     : streamOpenAiCompatible(key, config, system, messages, signal);
+}
+
+const BRAND_PROVIDERS: Record<string, OnboardingProvider> = {
+  claude: "Anthropic",
+  chatgpt: "OpenAI",
+  gemini: "Google Gemini",
+  mistral: "Mistral AI",
+  groq: "Groq",
+  deepseek: "DeepSeek",
+  perplexity: "Perplexity",
+};
+
+/** Identifiant du menu des modèles → identifiant attendu par le fournisseur. */
+export function apiModelId(brand: string, id: string): string {
+  if (!/^[\w.-]+$/.test(id)) return "";
+  return brand === "claude" ? `claude-${id.replace(/\./g, "-")}` : id;
+}
+
+/** Clé et modèle pour le choix du menu ; null : aucune clé nulle part. */
+export function chooseModel(
+  keys: ResolvedKey[],
+  brand: string,
+  id: string,
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  const wanted = BRAND_PROVIDERS[brand];
+  const chosen = keys.find((k) => k.provider === wanted);
+  const key = chosen ?? keys[0] ?? serverKey(env);
+  if (!key) return null;
+  const standard = ASSISTANT_PROVIDERS[key.provider].model;
+  const picked = (chosen && apiModelId(brand, id)) || standard;
+  return { key, picked, standard, missing: wanted && !chosen ? wanted : null };
+}
+
+export type ModelChoice = NonNullable<ReturnType<typeof chooseModel>>;
+
+/** Le modèle choisi d'abord ; s'il échoue avant d'écrire, le modèle standard du fournisseur. */
+export async function* replyDeltas(
+  { key, picked, standard }: ModelChoice,
+  system: string,
+  messages: ChatMessage[],
+  signal: AbortSignal,
+): AsyncGenerator<string> {
+  let sent = false;
+  try {
+    for await (const delta of streamReply(key, system, messages, signal, picked)) {
+      if (!delta) continue;
+      sent = true;
+      yield delta;
+    }
+    return;
+  } catch (error) {
+    if (sent || signal.aborted || picked === standard) throw error;
+  }
+  yield* streamReply(key, system, messages, signal, standard);
+  yield `\n\n_${picked} indisponible avec votre clé : réponse avec ${standard}._`;
 }
 
 const encoder = new TextEncoder();
@@ -321,7 +460,8 @@ export async function handleAssistantRequest(request: Request): Promise<Response
   const raw = await readLimitedBody(request, MAX_BODY_BYTES);
   if (raw === null) return json(413, "Message trop long.");
   const input = parseAssistantRequest(raw);
-  if (!input || !input.prompt.trim()) return json(400, "Message invalide.");
+  if (!input || (!input.prompt.trim() && !input.files.length))
+    return json(400, "Message invalide.");
 
   const retryAfter = await consumeAiQuota(user.id);
   if (retryAfter !== null) {
@@ -330,20 +470,20 @@ export async function handleAssistantRequest(request: Request): Promise<Response
     });
   }
 
-  const { key: userKey, profile } = await loadUserData(user.id);
-  const key = userKey ?? serverKey();
+  const { keys, profile } = await loadUserData(user.id);
+  const choice = chooseModel(keys, input.brand, input.model);
   const system = buildSystemPrompt(profile, input.context);
   const messages = buildMessages(input);
 
   return sseResponse(async (send) => {
-    if (!key) {
+    if (!choice) {
       send({ delta: NO_KEY_MESSAGE });
       send({ done: true });
       return;
     }
     let sent = false;
     try {
-      for await (const delta of streamReply(key, system, messages, request.signal)) {
+      for await (const delta of replyDeltas(choice, system, messages, request.signal)) {
         if (!delta) continue;
         sent = true;
         send({ delta });
@@ -352,8 +492,8 @@ export async function handleAssistantRequest(request: Request): Promise<Response
     } catch (error) {
       if (request.signal.aborted) return;
       const name = error instanceof Error ? error.name : typeof error;
-      console.error(`[assistant] échec ${key.provider} : ${name}`);
-      const message = providerErrorMessage(key.provider, error);
+      console.error(`[assistant] échec ${choice.key.provider} : ${name}`);
+      const message = providerErrorMessage(choice.key.provider, error);
       if (sent) send({ error: message, retryable: false });
       else {
         send({ delta: message });

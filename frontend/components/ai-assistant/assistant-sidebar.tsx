@@ -85,6 +85,7 @@ import { loadOnboarding, saveOnboarding } from "@/lib/ai/assistant-onboarding";
 import { loadAssistantKnowledgeContext } from "@/lib/ai/knowledge-library";
 import { canModelRead, fileFamily, sniffIsText } from "@/lib/ai/file-support";
 import { needsReasoning } from "@/lib/ai/needs-reasoning";
+import { base64Bytes, fileMediaType, sizeRefusal, toBase64 } from "@shared/domain/attachments";
 import { demoFileBlob } from "@/lib/files/demo-files";
 import { FileViewer, type EditedFile, type ViewerFile } from "@/components/file-viewer/file-viewer";
 import type { Shape } from "@/components/file-viewer/annotations";
@@ -123,16 +124,6 @@ function startsInScrollable(target: EventTarget | null, stop: Element | null): b
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
-}
-
-function arrayBufferToBase64(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  const chunkSize = 0x8000;
-  let binary = "";
-  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
-  }
-  return btoa(binary);
 }
 
 export function AssistantSidebar() {
@@ -886,6 +877,8 @@ function AssistantPanel({
           }),
         knowledgeContext: knowledgeContext ?? lastKnowledgeContext.current,
         history: messages.slice(-6),
+        brand: selectedConfig.team.work,
+        model: resolveModel(selectedConfig.team.work, selectedConfig.models?.work?.model).id,
         // Réflexion déclenchée seule quand la demande le demande (analyse, plan, code…).
         reasoning: needsReasoning(prompt, atts.filter((a) => a.kind !== "context").length),
         onDone: (fullText, _usage, reasoning) => {
@@ -905,7 +898,7 @@ function AssistantPanel({
         },
       });
     },
-    [ctx, messages, stream],
+    [ctx, messages, selectedConfig, stream],
   );
 
   const send = async (text?: string) => {
@@ -962,7 +955,19 @@ function AssistantPanel({
             continue;
           }
         } else {
-          content = arrayBufferToBase64(await file.arrayBuffer());
+          // Image ou PDF : envoyé s'il tient dans les limites. Autre format : le nom suffit.
+          const type = await fileMediaType(file);
+          const used = fileContents.reduce(
+            (total, f) => total + (f.encoding ? base64Bytes(f.content) : 0),
+            0,
+          );
+          const refusal = type && sizeRefusal(type, file.size, used);
+          if (refusal) {
+            remaining.push(attachment);
+            unreadable[attachment.id] = refusal;
+            continue;
+          }
+          content = type ? toBase64(await file.arrayBuffer()) : "";
           encoding = "base64";
         }
 
@@ -1335,7 +1340,9 @@ function AssistantPanel({
                       )}
                     >
                       {m.role === "user" ? (
-                        <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{m.text}</p>
+                        <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                          {m.text}
+                        </p>
                       ) : (
                         <MessageContent text={m.text} />
                       )}
@@ -1474,7 +1481,9 @@ function AssistantPanel({
           "border-t border-border",
           // Sur téléphone, le panneau couvre la barre du bas : on ne garde que la
           // marge de sécurité de l'écran (barre d'accueil iPhone / gestes Android).
-          mobile ? "kb-safe-bottom px-2.5 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]" : "p-3",
+          mobile
+            ? "kb-safe-bottom px-2.5 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]"
+            : "p-3",
         )}
       >
         <div className="rounded-xl border border-border bg-background transition-colors focus-within:border-primary/50">
