@@ -52,10 +52,6 @@ export function MobileNavMenuProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useMobileNavOpenKey() {
-  return useContext(MobileNavMenuContext).openKey;
-}
-
 type Placement = { top: number; left: number; width: number; direction: "up" | "down" };
 
 const MARGIN = 8;
