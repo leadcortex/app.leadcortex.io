@@ -113,6 +113,9 @@ export function MobileBottomNav() {
               />
             )
           }
+          lensItems={main.map((section) => (
+            <section.icon key={section.key} tone="strong" style={NAV_ICON_STYLE} />
+          ))}
           items={main.map((section) => (
             <MobileNavSectionButton
               key={section.key}
