@@ -106,21 +106,15 @@ function CompanyPreview({
 }) {
   if (!company) {
     return (
-      <div className="relative isolate h-full w-full overflow-hidden">
+      <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-3 p-4 md:p-6">
         <img
-          src="/images/app/companies.webp"
+          src="/images/dashboard/illustration-entreprises.svg"
           alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover opacity-[0.12] md:opacity-20"
+          className="min-h-0 w-full max-w-sm flex-1 object-contain md:max-h-96"
         />
-        <div className="relative z-10 grid h-full place-items-center bg-background/50 p-6 backdrop-blur-[1px]">
-          <div className="max-w-xs text-center">
-            <Sparkles className="mx-auto size-8 text-muted-foreground/40" />
-            <p className="mt-3 text-sm text-muted-foreground">
-              Recherchez une entreprise ou choisissez-en une dans la liste.
-            </p>
-          </div>
-        </div>
+        <p className="max-w-xs text-center text-sm text-muted-foreground">
+          Recherchez une entreprise ou choisissez-en une dans la liste.
+        </p>
       </div>
     );
   }
@@ -228,7 +222,8 @@ function Stat({ icon: Icon, label, value }: { icon: typeof MapPin; label: string
   );
 }
 
-export function KnownCompaniesExplorer() {
+/** preselect : la page est vide et affiche déjà la même illustration, on montre donc une fiche. */
+export function KnownCompaniesExplorer({ preselect = false }: { preselect?: boolean }) {
   const { addCompany, addActivity } = useAppStore();
 
   const [query, setQuery] = useState("");
@@ -290,12 +285,6 @@ export function KnownCompaniesExplorer() {
     }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [query]);
-
-  useEffect(() => {
-    if (results.length > 0 && !results.some((r) => r.id === selectedId)) {
-      setSelectedId(results[0].id);
-    }
-  }, [results, selectedId]);
 
   const computeDropdownStyle = useCallback(() => {
     if (!inputRef.current) return;
@@ -389,7 +378,8 @@ export function KnownCompaniesExplorer() {
 
   const visible = showAll ? results : results.slice(0, INITIAL_VISIBLE);
   const hiddenCount = Math.max(0, results.length - INITIAL_VISIBLE);
-  const selected = results.find((r) => r.id === selectedId) ?? null;
+  const selected =
+    results.find((r) => r.id === selectedId) ?? (preselect ? results[0] : null) ?? null;
 
   const handleAdd = (c: CompanyResult) => {
     const domain =
@@ -467,7 +457,7 @@ export function KnownCompaniesExplorer() {
               <CompanyRow
                 key={c.id}
                 company={c}
-                active={selectedId === c.id}
+                active={selected?.id === c.id}
                 onClick={() => setSelectedId(c.id)}
               />
             ))}
@@ -572,7 +562,7 @@ export function KnownCompaniesExplorer() {
                   }}
                   className={cn(
                     "flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors",
-                    selectedId === c.id ? "bg-primary/10" : "hover:bg-surface",
+                    selected?.id === c.id ? "bg-primary/10" : "hover:bg-surface",
                   )}
                 >
                   <CompanyAvatar name={c.name} domain={c.domain} size={24} shape="rounded" />

@@ -929,7 +929,7 @@ function CompaniesListContent() {
 
         {!prefs.hideKnownCompanies && (
           <div className="pb-6 mt-8">
-            <KnownCompaniesExplorer />
+            <KnownCompaniesExplorer preselect={!hasItems} />
           </div>
         )}
 
@@ -1230,7 +1230,7 @@ function CompaniesListContent() {
           </button>
         </div>
 
-        {!prefs.hideKnownCompanies && <KnownCompaniesExplorer />}
+        {!prefs.hideKnownCompanies && <KnownCompaniesExplorer preselect={!hasItems} />}
       </div>
 
       {selectedIds.size > 0 && (

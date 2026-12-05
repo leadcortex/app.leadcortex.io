@@ -80,19 +80,6 @@ body:has(.lc-page) {
   width: 100%;
   position: relative;
 }
-.lc-page::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: url('/images/site/decor/pattern.png');
-  background-size: cover;
-  background-position: top center;
-  background-attachment: fixed;
-  background-repeat: no-repeat;
-  opacity: 0.4;
-  pointer-events: none;
-  z-index: 0;
-}
 .lc-page > * {
   position: relative;
   z-index: 1;

@@ -2239,8 +2239,8 @@ html[data-kb-open] .kb-hide {
   }
 }
 
-/* Décor en grille : fixe derrière le contenu (seule la page défile), teinté avec --primary.
-   Discret au centre, plus marqué sur les côtés. */
+/* Décor : courbes en haut à gauche et en bas à droite, fixes derrière le contenu, teintées
+   avec --primary. Chaque moitié reste collée à son coin, quel que soit le format d'écran. */
 .app-decor {
   position: relative;
   isolation: isolate;
@@ -2252,16 +2252,29 @@ html[data-kb-open] .kb-hide {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(
-    ellipse 72% 95% at 50% 50%,
-    color-mix(in oklab, var(--primary) 3%, transparent) 25%,
-    color-mix(in oklab, var(--primary) 9%, transparent) 65%,
-    color-mix(in oklab, var(--primary) 20%, transparent) 100%
-  );
+  background-color: var(--primary);
+  opacity: 0.35;
 }
 .app-decor::before {
-  mask: url("/images/app/decor-grid.svg") top center / 88px 88px repeat;
+  mask: url("/images/app/decor-fond.svg") left top / cover no-repeat;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 .app-decor::after {
-  mask: url("/images/app/decor-arcs.svg") center / 100% 100% no-repeat;
+  mask: url("/images/app/decor-fond.svg") right bottom / cover no-repeat;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+/* Page d'accueil : la page entière défile, le décor reste sur l'écran. */
+.lc-page.app-decor::before,
+.lc-page.app-decor::after {
+  position: fixed;
+  opacity: 0.5;
+}
+/* Mobile : les courbes passent sous le texte, on les efface davantage. */
+@media (max-width: 767px) {
+  .app-decor::before,
+  .app-decor::after,
+  .lc-page.app-decor::before,
+  .lc-page.app-decor::after {
+    opacity: 0.2;
+  }
 }

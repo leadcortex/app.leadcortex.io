@@ -39,7 +39,7 @@ function Divider() {
 
 function LandingPage() {
   return (
-    <div className="lc-page text-foreground">
+    <div className="lc-page app-decor text-foreground">
       <LandingNav />
       <main>
         <LandingHero />

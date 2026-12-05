@@ -71,23 +71,34 @@ const GROUPS: Group[] = [
 
 export function AppSidebar({ badges = {} }: { badges?: Record<string, string> }) {
   const pathname = useRouterState({ select: (r) => r.location.pathname });
-  const [collapsed, setCollapsed] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [narrow, setNarrow] = useState(false);
+  const [openedWhileNarrow, setOpenedWhileNarrow] = useState(false);
+  const collapsed = narrow ? !openedWhileNarrow : saved;
   const { openSettings } = useSettings();
 
   useEffect(() => {
     try {
-      setCollapsed(window.localStorage.getItem(COLLAPSE_STORAGE_KEY) === "1");
+      setSaved(window.localStorage.getItem(COLLAPSE_STORAGE_KEY) === "1");
     } catch {}
+    // En pixels CSS : une fenêtre réduite comme un zoom fort passent sous le seuil.
+    const query = window.matchMedia("(max-width: 1199px)");
+    const sync = () => {
+      setNarrow(query.matches);
+      setOpenedWhileNarrow(false);
+    };
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
   }, []);
 
   const toggle = () => {
-    setCollapsed((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(COLLAPSE_STORAGE_KEY, next ? "1" : "0");
-      } catch {}
-      return next;
-    });
+    // Rouvrir sur écran étroit reste temporaire : la préférence grand écran n'est pas touchée.
+    if (narrow) return setOpenedWhileNarrow((v) => !v);
+    setSaved(!saved);
+    try {
+      window.localStorage.setItem(COLLAPSE_STORAGE_KEY, saved ? "0" : "1");
+    } catch {}
   };
 
   const isActive = (item: Item) =>

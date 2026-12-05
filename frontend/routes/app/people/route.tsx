@@ -860,7 +860,7 @@ function PeopleListContent() {
 
         {!prefs.hideKnownPeople && (
           <div className="px-3 pb-6 mt-3">
-            <KnownPeopleExplorer />
+            <KnownPeopleExplorer preselect={!hasItems} />
           </div>
         )}
 
@@ -1204,7 +1204,7 @@ function PeopleListContent() {
           </button>
         </div>
 
-        {!prefs.hideKnownPeople && <KnownPeopleExplorer />}
+        {!prefs.hideKnownPeople && <KnownPeopleExplorer preselect={!hasItems} />}
       </div>
 
       {selectedIds.size > 0 && (

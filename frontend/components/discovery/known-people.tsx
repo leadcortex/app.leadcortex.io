@@ -463,21 +463,15 @@ function PersonPreview({
 }) {
   if (!person) {
     return (
-      <div className="relative isolate h-full min-h-0 w-full overflow-hidden">
+      <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-3 p-4 md:p-6">
         <img
           src="/images/app/prospects-empty.svg"
           alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover opacity-[0.12] md:opacity-20"
+          className="min-h-0 w-full max-w-sm flex-1 object-contain md:max-h-96"
         />
-        <div className="relative z-10 grid h-full place-items-center bg-background/50 p-6 backdrop-blur-[1px]">
-          <div className="max-w-xs text-center">
-            <Sparkles className="mx-auto size-8 text-muted-foreground/40" />
-            <p className="mt-3 text-sm text-muted-foreground">
-              Sélectionnez un décideur pour voir son aperçu.
-            </p>
-          </div>
-        </div>
+        <p className="max-w-xs text-center text-sm text-muted-foreground">
+          Sélectionnez un décideur pour voir son aperçu.
+        </p>
       </div>
     );
   }
@@ -617,7 +611,8 @@ function Stat({
   );
 }
 
-export function KnownPeopleExplorer() {
+/** preselect : la page est vide et affiche déjà la même illustration, on montre donc une fiche. */
+export function KnownPeopleExplorer({ preselect = false }: { preselect?: boolean }) {
   const { addLead, addActivity } = useAppStore();
   const isMobile = useIsMobile();
 
@@ -759,7 +754,8 @@ export function KnownPeopleExplorer() {
 
   const visible = showAll ? filtered : filtered.slice(0, INITIAL_VISIBLE);
   const hiddenCount = Math.max(0, filtered.length - INITIAL_VISIBLE);
-  const selected = KNOWN_PEOPLE.find((p) => p.id === selectedId) ?? null;
+  const selected =
+    KNOWN_PEOPLE.find((p) => p.id === selectedId) ?? (preselect ? KNOWN_PEOPLE[0] : null) ?? null;
 
   const handleAdd = (p: KnownPerson) => {
     try {
@@ -828,7 +824,7 @@ export function KnownPeopleExplorer() {
               <PersonRow
                 key={p.id}
                 person={p}
-                active={selectedId === p.id}
+                active={selected?.id === p.id}
                 onClick={() => setSelectedId(p.id)}
               />
             ))}
