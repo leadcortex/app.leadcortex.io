@@ -1,18 +1,35 @@
 // frontend/components/layout/mobile-bottom-nav.tsx
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type ComponentProps } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { buildBar } from "@/lib/mobile/nav-layout";
+import { isSectionActive, type MobileNavSection } from "@/lib/mobile/nav-tree";
 import {
   MobileNavMenuProvider,
   MobileNavSectionButton,
+  useMobileNavOpenKey,
 } from "@/components/layout/mobile-nav-menu";
 import { MobileNavBarView, NAV_ICON_STYLE } from "@/components/layout/mobile-nav-bar-view";
 import { useMobileNavSide, useMobileNavLayout } from "@/lib/core/layout-prefs";
 import { useAppStore } from "@/lib/state/store";
 import { cn } from "@/lib/core/utils";
 
-const BADGE_SOURCES: Record<string, "emails" | "tasks" | "meetings"> = {
-};
+/** Place la pastille : menu ouvert d'abord, sinon la section de la page. */
+function ActiveBar({
+  sections,
+  ...props
+}: Omit<ComponentProps<typeof MobileNavBarView>, "activeIndex"> & {
+  sections: MobileNavSection[];
+}) {
+  const openKey = useMobileNavOpenKey();
+  const pathname = useRouterState({ select: (r) => r.location.pathname });
+  const openIndex = sections.findIndex((s) => s.key === openKey);
+  const activeIndex =
+    openIndex >= 0 ? openIndex : sections.findIndex((s) => isSectionActive(s, pathname));
+  return <MobileNavBarView {...props} activeIndex={activeIndex} />;
+}
+
+const BADGE_SOURCES: Record<string, "emails" | "tasks" | "meetings"> = {};
 
 export function MobileBottomNav() {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -81,7 +98,8 @@ export function MobileBottomNav() {
             : { paddingBottom: "calc(0.5rem + env(safe-area-inset-bottom))" }
         }
       >
-        <MobileNavBarView
+        <ActiveBar
+          sections={main}
           bubbleLabel={bubble?.label}
           bubble={
             bubble && (
