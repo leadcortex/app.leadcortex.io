@@ -33,6 +33,7 @@ import {
 } from "../assistant/assistant.server";
 import { getCurrentUser } from "../auth/session.server";
 import { isSameOriginRequest } from "../http/web.server";
+import { assertPaidAccess } from "../billing/access.server";
 import { consumeAiQuota } from "../security/ai-quota.server";
 import { logServerError } from "../security/log-error.server";
 import { getRateLimitStorage } from "../security/rate-limit.server";
@@ -59,6 +60,7 @@ async function requireUser(request: Request, post = true) {
 
 /** Limite les appels aux services publics : 40 par minute et par compte. */
 async function assertMapQuota(userId: string): Promise<void> {
+  await assertPaidAccess(userId);
   const result = await getRateLimitStorage().consume(`map:${userId}`, MAP_RULE);
   if (!result.allowed) throw new Error("Trop de recherches d'affilée. Réessaie dans un moment.");
 }

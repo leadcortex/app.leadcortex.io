@@ -11,8 +11,10 @@ describe("applySecurityHeaders", () => {
     const headers = new Headers();
     applySecurityHeaders(headers);
     expect(headers.get("content-security-policy")).toBe(
-      "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+      "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
     );
+    expect(headers.get("x-frame-options")).toBe("SAMEORIGIN");
+    expect(headers.get("permissions-policy")).toContain("camera=()");
     expect(headers.get("x-content-type-options")).toBe("nosniff");
     expect(headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
   });
@@ -32,7 +34,7 @@ describe("applySecurityHeaders", () => {
     vi.stubEnv("NODE_ENV", "production");
     const production = new Headers();
     applySecurityHeaders(production);
-    expect(production.get("strict-transport-security")).toBe("max-age=31536000");
+    expect(production.get("strict-transport-security")).toBe("max-age=31536000; includeSubDomains");
   });
 });
 

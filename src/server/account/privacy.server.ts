@@ -4,6 +4,7 @@ import { eq, getTableColumns } from "drizzle-orm";
 import { z } from "zod";
 
 import { getCurrentUser, listSignInMethods } from "../auth/session.server";
+import { cancelSubscriptionsNow } from "../billing/stripe.server";
 import {
   companies,
   companySirens,
@@ -94,6 +95,8 @@ export async function exportUserDataForRequest(request: Request): Promise<string
 
 export async function deleteAccountForRequest(request: Request): Promise<{ deleted: true }> {
   const user = await requireUser(request, true);
+  // Résilier chez Stripe d'abord : si Stripe échoue, l'erreur part et rien n'est supprimé.
+  await cancelSubscriptionsNow(user.id);
   await deleteUserAccount(user.id);
   return { deleted: true };
 }

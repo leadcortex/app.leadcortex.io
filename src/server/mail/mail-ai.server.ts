@@ -3,6 +3,7 @@
 // le texte revient à l'écran, l'utilisateur relit et envoie.
 
 import { loadUserData, serverKey, streamReply } from "../assistant/assistant.server";
+import { PaymentRequiredError } from "../billing/access.server";
 import { consumeAiQuota } from "../security/ai-quota.server";
 
 export type MailAiTask = "summary" | "reply";
@@ -34,7 +35,12 @@ export async function askMailAi(
   prompt: string,
   signal: AbortSignal,
 ): Promise<{ text: string } | { error: string; status: number }> {
-  if ((await consumeAiQuota(userId)) !== null) {
+  const retryAfter = await consumeAiQuota(userId).catch((error: unknown) => {
+    if (error instanceof PaymentRequiredError) return error;
+    throw error;
+  });
+  if (retryAfter instanceof PaymentRequiredError) return { error: retryAfter.message, status: 402 };
+  if (retryAfter !== null) {
     return { error: "Trop de demandes d’affilée. Réessayez dans un moment.", status: 429 };
   }
   const { key: userKey } = await loadUserData(userId);

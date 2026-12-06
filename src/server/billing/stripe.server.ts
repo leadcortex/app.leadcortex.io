@@ -1,13 +1,14 @@
 // src/server/billing/stripe.server.ts
 //
-// Abonnements Stripe, en mode TEST seulement : page de paiement hébergée par
-// Stripe, puis webhook signé qui tient la table subscriptions à jour.
+// Abonnements Stripe : page de paiement hébergée par Stripe, puis webhook signé
+// qui tient la table subscriptions à jour (seule source de l'accès payant, voir
+// access.server.ts). Portail client Stripe pour gérer ou résilier ; la
+// suppression de compte résilie d'abord chez Stripe.
 // L'API est appelée par fetch : un appel et une signature, sans dépendance.
-// shortcut: supprimer un compte ne résilie pas l'abonnement chez Stripe ;
-// à ajouter avant d'accepter de vraies clés.
+// Clés réelles (sk_live_) acceptées seulement en production.
 
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { desc, eq, lte } from "drizzle-orm";
+import { and, desc, eq, lte, notInArray } from "drizzle-orm";
 import { z } from "zod";
 
 import { getPlan } from "../../../frontend/lib/data/pricing-strategy";
@@ -22,6 +23,8 @@ const TRIAL_DAYS = 7;
 const SIGNATURE_TOLERANCE_S = 300;
 /** Tant qu'un abonnement a un de ces états, on n'en ouvre pas un second. */
 const ONGOING = ["trialing", "active", "past_due"];
+/** États définitifs chez Stripe : un événement en retard ne les rouvre pas. */
+const FINAL = ["canceled", "incomplete_expired"];
 
 const planId = z.enum(["starter", "founder", "studio"]);
 const cycle = z.enum(["monthly", "annual"]);
@@ -29,7 +32,36 @@ const checkoutBody = z.object({ planId, cycle });
 
 export function stripeKey(env: NodeJS.ProcessEnv = process.env): string | null {
   const key = env.STRIPE_SECRET_KEY?.trim();
-  return key && /^(sk|rk)_test_/.test(key) ? key : null;
+  if (!key) return null;
+  if (/^(sk|rk)_test_/.test(key)) return key;
+  return /^(sk|rk)_live_/.test(key) && env.NODE_ENV === "production" ? key : null;
+}
+
+const isLiveKey = (key: string) => /^(sk|rk)_live_/.test(key);
+
+async function stripeApi(
+  key: string,
+  method: "POST" | "DELETE",
+  path: string,
+  body?: URLSearchParams,
+): Promise<{ url?: string }> {
+  const response = await fetch(`https://api.stripe.com/v1/${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${key}` },
+    body,
+    signal: AbortSignal.timeout(20_000),
+  });
+  const data = (await response.json().catch(() => ({}))) as {
+    url?: string;
+    error?: { code?: string };
+  };
+  if (!response.ok) {
+    // Code Stripe seulement : le message peut contenir l'e-mail du client.
+    throw Object.assign(new Error(`Stripe ${response.status}`), {
+      code: data.error?.code ?? response.status,
+    });
+  }
+  return data;
 }
 
 export function checkoutParams(
@@ -48,6 +80,7 @@ export function checkoutParams(
     mode: "subscription",
     locale: "fr",
     customer_email: user.email,
+    client_reference_id: user.id,
     "line_items[0][quantity]": "1",
     [`${item}[currency]`]: "eur",
     [`${item}[unit_amount]`]: String(Math.round(price * 100)),
@@ -88,7 +121,7 @@ const subscriptionEvent = z.object({
     "customer.subscription.updated",
     "customer.subscription.deleted",
   ]),
-  livemode: z.literal(false),
+  livemode: z.boolean(),
   created: z.number().int(),
   data: z.object({
     object: z.object({
@@ -106,9 +139,10 @@ const subscriptionEvent = z.object({
 
 const date = (value: number | null | undefined) => (value ? new Date(value * 1000) : null);
 
-export function subscriptionFromEvent(event: unknown) {
+/** `live` : mode de la clé serveur ; un événement de l'autre mode est ignoré. */
+export function subscriptionFromEvent(event: unknown, live = false) {
   const parsed = subscriptionEvent.safeParse(event);
-  if (!parsed.success) return null;
+  if (!parsed.success || parsed.data.livemode !== live) return null;
   const sub = parsed.data.data.object;
   return {
     id: sub.id,
@@ -164,7 +198,7 @@ export async function handleCheckout(request: Request): Promise<Response> {
   const user = await getCurrentUser(request);
   if (!user) return refuse(401, "Authentification requise.");
   const key = stripeKey();
-  if (!key) return refuse(503, "Le paiement de test n'est pas configuré.");
+  if (!key) return refuse(503, "Le paiement n'est pas configuré.");
 
   const raw = await readLimitedBody(request, 1_000);
   let input;
@@ -181,21 +215,26 @@ export async function handleCheckout(request: Request): Promise<Response> {
     if (rows.some((r) => ONGOING.includes(r.status))) {
       return refuse(409, "Tu as déjà un abonnement en cours.");
     }
-    const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}` },
-      body: checkoutParams(input.planId, input.cycle, user, appUrl().origin, rows.length === 0),
-      signal: AbortSignal.timeout(20_000),
-    });
-    const session = (await response.json()) as { url?: string; error?: { message?: string } };
-    if (!response.ok || !session.url) {
-      throw new Error(`Stripe ${response.status} : ${session.error?.message}`);
+    const params = checkoutParams(input.planId, input.cycle, user, appUrl().origin, !rows.length);
+    // Même client Stripe pour un même compte : le lien vient de notre base, pas du navigateur.
+    const customer = rows.find((r) => r.customerId)?.customerId;
+    if (customer) {
+      params.delete("customer_email");
+      params.set("customer", customer);
     }
+    const session = await stripeApi(key, "POST", "checkout/sessions", params);
+    if (!session.url) throw new Error("Stripe sans url");
     return json(200, { url: session.url });
   } catch (error) {
     logServerError("paiement", error);
     return refuse(502, "La page de paiement ne s'ouvre pas. Réessaie dans un instant.");
   }
+}
+
+/** Clé étrangère absente (code Postgres 23503), éventuellement enveloppée par Drizzle. */
+function isMissingUser(error: unknown): boolean {
+  const code = (e: unknown) => (e as { code?: unknown } | null)?.code;
+  return code(error) === "23503" || code((error as { cause?: unknown } | null)?.cause) === "23503";
 }
 
 /** Appelé par Stripe, sans session : seule la signature fait foi. */
@@ -213,24 +252,117 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
   } catch {
     return refuse(400, "Message illisible.");
   }
-  const row = subscriptionFromEvent(event);
+  const key = stripeKey();
+  const row = subscriptionFromEvent(event, key ? isLiveKey(key) : false);
   if (!row) return json(200, { ignored: true });
   try {
     await withUser(row.userId, (tx) =>
       tx
         .insert(subscriptions)
         .values(row)
-        // Stripe ne garantit pas l'ordre : un événement plus ancien n'écrase rien.
+        // Stripe ne garantit pas l'ordre : un événement plus ancien n'écrase rien,
+        // et un rejouage réécrit les mêmes valeurs (idempotent sans table d'événements).
         .onConflictDoUpdate({
           target: subscriptions.id,
           set: row,
-          setWhere: lte(subscriptions.eventAt, row.eventAt),
+          setWhere: and(
+            lte(subscriptions.eventAt, row.eventAt),
+            notInArray(subscriptions.status, FINAL),
+          ),
         }),
     );
   } catch (error) {
+    if (isMissingUser(error)) {
+      // Compte supprimé (abonnement résilié juste avant) : rien à garder, Stripe ne doit pas réessayer.
+      console.warn("[webhook-stripe] événement pour un compte supprimé : ignoré");
+      return json(200, { ignored: true });
+    }
     logServerError("webhook-stripe", error);
     // 500 : Stripe renverra l'événement plus tard.
     return refuse(500, "Enregistrement impossible.");
   }
   return json(200, { received: true });
+}
+
+const portalBody = z.object({ action: z.enum(["manage", "cancel"]) });
+
+export function portalParams(
+  sub: { id: string; customerId: string },
+  action: z.infer<typeof portalBody>["action"],
+  origin: string,
+): URLSearchParams {
+  const back = `${origin}/app/settings/billing`;
+  const params = new URLSearchParams({ customer: sub.customerId, return_url: back, locale: "fr" });
+  if (action === "cancel") {
+    // Ouvre directement la page « Annuler l'abonnement » du portail.
+    params.set("flow_data[type]", "subscription_cancel");
+    params.set("flow_data[subscription_cancel][subscription]", sub.id);
+    params.set("flow_data[after_completion][type]", "redirect");
+    params.set("flow_data[after_completion][redirect][return_url]", back);
+  }
+  return params;
+}
+
+/** Portail client Stripe : gérer le paiement ou résilier (bouton de résiliation). */
+export async function handlePortal(request: Request): Promise<Response> {
+  if (!isSameOriginRequest(request)) return refuse(403, "Origine de requête invalide.");
+  const user = await getCurrentUser(request);
+  if (!user) return refuse(401, "Authentification requise.");
+  const key = stripeKey();
+  if (!key) return refuse(503, "Le paiement n'est pas configuré.");
+
+  const raw = await readLimitedBody(request, 200);
+  let input;
+  try {
+    input = portalBody.parse(JSON.parse(raw ?? ""));
+  } catch {
+    return refuse(400, "Demande invalide.");
+  }
+  const limit = await getRateLimitStorage().consume(`billing:${user.id}`, { window: 60, max: 10 });
+  if (!limit.allowed) return refuse(429, "Trop d'essais. Réessaie dans une minute.");
+
+  try {
+    const rows = await userSubscriptions(user.id);
+    const current = rows.find((r) => ONGOING.includes(r.status));
+    const target = current ?? rows[0];
+    if (!target) return refuse(404, "Aucun abonnement.");
+    if (input.action === "cancel" && !current) {
+      return refuse(409, "Aucun abonnement en cours à résilier.");
+    }
+    const session = await stripeApi(
+      key,
+      "POST",
+      "billing_portal/sessions",
+      portalParams(target, input.action, appUrl().origin),
+    );
+    if (!session.url) throw new Error("Stripe sans url");
+    return json(200, { url: session.url });
+  } catch (error) {
+    logServerError("portail-stripe", error);
+    return refuse(502, "Le portail de paiement ne s'ouvre pas. Réessaie dans un instant.");
+  }
+}
+
+export const CANCEL_FAILED_MESSAGE =
+  "La résiliation de votre abonnement a échoué : le compte n'a pas été supprimé. Réessayez dans un instant.";
+
+/**
+ * Avant une suppression de compte : résilie tout de suite chaque abonnement non
+ * terminé. Lève une erreur si Stripe échoue (le compte ne doit pas être supprimé).
+ */
+export async function cancelSubscriptionsNow(userId: string): Promise<void> {
+  const open = (await userSubscriptions(userId)).filter((r) => !FINAL.includes(r.status));
+  if (!open.length) return;
+  const key = stripeKey();
+  if (!key) throw new Error(CANCEL_FAILED_MESSAGE);
+  for (const sub of open) {
+    try {
+      await stripeApi(key, "DELETE", `subscriptions/${encodeURIComponent(sub.id)}`);
+    } catch (error) {
+      // Déjà supprimé chez Stripe : rien à résilier.
+      if ((error as { code?: unknown }).code === "resource_missing") continue;
+      logServerError("resiliation-stripe", error);
+      throw new Error(CANCEL_FAILED_MESSAGE);
+    }
+  }
 }

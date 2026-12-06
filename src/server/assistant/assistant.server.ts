@@ -29,6 +29,7 @@ import { userApiKeys, userProfiles } from "../db/auth-schema";
 import { withUser } from "../db/with-user.server";
 import { isSameOriginRequest, readLimitedBody } from "../http/web.server";
 import { ONBOARDING_PROVIDERS, type OnboardingProvider } from "../onboarding/onboarding.server";
+import { PaymentRequiredError } from "../billing/access.server";
 import { consumeAiQuota } from "../security/ai-quota.server";
 import { PROSPECTING_INSTRUCTIONS } from "./prospecting-instructions";
 
@@ -463,7 +464,13 @@ export async function handleAssistantRequest(request: Request): Promise<Response
   if (!input || (!input.prompt.trim() && !input.files.length))
     return json(400, "Message invalide.");
 
-  const retryAfter = await consumeAiQuota(user.id);
+  let retryAfter: number | null;
+  try {
+    retryAfter = await consumeAiQuota(user.id);
+  } catch (error) {
+    if (error instanceof PaymentRequiredError) return json(402, error.message);
+    throw error;
+  }
   if (retryAfter !== null) {
     return json(429, "Trop de messages d'affilée. Réessaie dans un moment.", {
       "Retry-After": String(retryAfter),

@@ -26,7 +26,7 @@ export const exportMyData = createServerFn({ method: "POST" }).handler(async () 
   exportUserDataForRequest(getRequest()),
 );
 
-// Branchée par l'agent paiement : résilier Stripe avant d'appeler celle-ci.
+// Résilie d'abord l'abonnement Stripe (immédiatement), puis supprime les données.
 export const deleteMyAccount = createServerFn({ method: "POST" })
   .validator((data: unknown) => parseDeleteAccount(data))
   .handler(async () => deleteAccountForRequest(getRequest()));

@@ -31,6 +31,8 @@ describe("Stripe en test", () => {
     );
     expect(stripeKey({ STRIPE_SECRET_KEY: "sk_live_abc" } as NodeJS.ProcessEnv)).toBeNull();
     expect(stripeKey({} as NodeJS.ProcessEnv)).toBeNull();
+    const prod = { STRIPE_SECRET_KEY: "sk_live_abc", NODE_ENV: "production" } as NodeJS.ProcessEnv;
+    expect(stripeKey(prod)).toBe("sk_live_abc");
   });
 
   it("calcule le prix côté serveur, avec l'essai de 7 jours une seule fois", () => {
@@ -66,6 +68,8 @@ describe("Stripe en test", () => {
       periodEnd: new Date(1_800_600_000_000),
     });
     expect(subscriptionFromEvent(event({ livemode: true }))).toBeNull();
+    expect(subscriptionFromEvent(event({ livemode: true }), true)).not.toBeNull();
+    expect(subscriptionFromEvent(event(), true)).toBeNull();
     expect(subscriptionFromEvent(event({ type: "invoice.paid" }))).toBeNull();
     expect(subscriptionFromEvent({ nimporte: "quoi" })).toBeNull();
   });

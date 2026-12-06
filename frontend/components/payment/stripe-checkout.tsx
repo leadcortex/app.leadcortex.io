@@ -1,5 +1,5 @@
 // frontend/components/payment/stripe-checkout.tsx
-// Paiement réel en mode test : n'apparaît que si le serveur a une clé Stripe de test.
+// Paiement Stripe : n'apparaît que si le serveur a une clé Stripe.
 // Sans clé, la page garde son parcours simulé.
 
 import { useEffect, useState } from "react";
@@ -44,16 +44,55 @@ export function SubscriptionLine({ subscription }: Pick<BillingStatus, "subscrip
   if (!subscription) return null;
   const { planId, cycle, status, trialEnd, periodEnd } = subscription;
   const end = status === "trialing" ? trialEnd : periodEnd;
+  const ongoing = ["trialing", "active", "past_due"].includes(status);
   return (
-    <p role="status" className="rounded-xl border border-border px-4 py-3 text-sm">
-      <span className="font-medium">
-        {getPlan(planId).name} {cycle === "annual" ? "annuel" : "mensuel"}
-      </span>
-      <span className="text-muted-foreground">
-        {` · ${STATUS_LABEL[status] ?? "en attente"}`}
-        {end && status !== "canceled" ? ` jusqu'au ${formatDateFr(new Date(end))}` : ""}
-      </span>
-    </p>
+    <div className="space-y-2">
+      <p role="status" className="rounded-xl border border-border px-4 py-3 text-sm">
+        <span className="font-medium">
+          {getPlan(planId).name} {cycle === "annual" ? "annuel" : "mensuel"}
+        </span>
+        <span className="text-muted-foreground">
+          {` · ${STATUS_LABEL[status] ?? "en attente"}`}
+          {end && status !== "canceled" ? ` jusqu'au ${formatDateFr(new Date(end))}` : ""}
+        </span>
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <PortalButton action="manage" label="Gérer le paiement" />
+        {ongoing && <PortalButton action="cancel" label="Résilier l'abonnement" />}
+      </div>
+    </div>
+  );
+}
+
+/** Portail client Stripe ; « cancel » ouvre directement la page de résiliation. */
+function PortalButton({ action, label }: { action: "manage" | "cancel"; label: string }) {
+  const [opening, setOpening] = useState(false);
+  const open = async () => {
+    setOpening(true);
+    try {
+      const response = await fetch("/api/billing/portal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const body = (await response.json()) as { url?: string; error?: string };
+      if (!body.url) throw new Error(body.error);
+      window.location.assign(body.url);
+    } catch (error) {
+      setOpening(false);
+      toast.error((error as Error).message || "Le portail de paiement ne s'ouvre pas.");
+    }
+  };
+  return (
+    <Button
+      type="button"
+      variant={action === "cancel" ? "ghost" : "outline"}
+      disabled={opening}
+      onClick={() => void open()}
+    >
+      {opening && <Loader2 className="size-4 animate-spin" />}
+      {label}
+    </Button>
   );
 }
 
@@ -96,7 +135,7 @@ export function StripeCheckoutButton({
         className="h-12 w-full text-[15px] font-semibold"
       >
         {opening && <Loader2 className="size-4 animate-spin" />}
-        Payer avec Stripe (test)
+        Payer avec Stripe
       </Button>
       <p className="text-center text-xs text-muted-foreground">
         {custom ? (
