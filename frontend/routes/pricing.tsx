@@ -163,7 +163,7 @@ function BillingToggle({ annual, onChange }: { annual: boolean; onChange: (v: bo
         >
           <Calendar className="size-3.5" />
           Annuel
-          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+          <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
             jusqu'à -35 %
           </span>
         </button>

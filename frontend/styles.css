@@ -2278,3 +2278,15 @@ html[data-kb-open] .kb-hide {
     opacity: 0.2;
   }
 }
+
+/* Mobile : les petits textes (9 à 11 px) montent à 11-12 px pour rester lisibles.
+   Hors couche Tailwind, donc prioritaire sur les classes text-[Npx]. */
+@media (max-width: 767px) {
+  .text-\[9px\] {
+    font-size: 11px;
+  }
+  .text-\[10px\],
+  .text-\[11px\] {
+    font-size: 12px;
+  }
+}
