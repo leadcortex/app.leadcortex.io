@@ -6,6 +6,7 @@ import { ProspectAvatarBadge } from "@/components/people/people-shared";
 import { cn } from "@/lib/core/utils";
 import type { CardContextBind } from "@/components/people/people-cards";
 import { useDragRangeSelection } from "@/hooks/use-drag-range-selection";
+import { MobilePager, usePagedList } from "@/components/common/mobile-pager";
 
 export type MobileNotificationStackProps = {
   leads: any[];
@@ -25,9 +26,10 @@ export function MobileNotificationStack({
   tablesInOwnContainer,
 }: MobileNotificationStackProps) {
   const rangeRootRef = useRef<HTMLDivElement>(null);
+  const paged = usePagedList(leads);
   const rangeHandlers = useDragRangeSelection({
     rootRef: rangeRootRef,
-    items: leads,
+    items: paged.pageItems,
     selectedIds,
     onSelectRow,
   });
@@ -36,7 +38,7 @@ export function MobileNotificationStack({
     <div className="px-3 pb-2 pt-2">
       <div ref={rangeRootRef} {...rangeHandlers} className="relative">
         <div className="space-y-2">
-          {leads.map((lead, index) => (
+          {paged.pageItems.map((lead, index) => (
             <div
               key={lead.id}
               data-range-index={index}
@@ -52,6 +54,7 @@ export function MobileNotificationStack({
           ))}
         </div>
       </div>
+      <MobilePager {...paged} />
     </div>
   );
 }

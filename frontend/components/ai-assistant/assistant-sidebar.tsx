@@ -905,6 +905,29 @@ function AssistantPanel({
     const value = (text ?? input).trim();
     if (preparingSend || isStreaming) return;
     if (!value && attachments.length === 0) return;
+    // Phrase de démonstration : affiche le questionnaire sans appeler l'IA.
+    if (/^test questionnaire$/i.test(value) && attachments.length === 0) {
+      const now = Date.now();
+      const demo = {
+        questions: [
+          { q: "Quel est ton objectif ?", options: ["Trouver des prospects", "Écrire un e-mail", "Préparer un appel"] },
+          { q: "Quel ton préfères-tu ?", options: ["Direct", "Chaleureux", "Formel"] },
+          { q: "Quels canaux ?", options: ["E-mail", "LinkedIn", "Téléphone"], multiple: true },
+        ],
+      };
+      setMessages((current) => [
+        ...current,
+        { id: nextId(), role: "user", text: value, createdAt: now },
+        {
+          id: nextId(),
+          role: "agent",
+          text: "Voici un exemple de questionnaire :\n```questionnaire\n" + JSON.stringify(demo) + "\n```",
+          createdAt: now + 1,
+        },
+      ]);
+      setInput("");
+      return;
+    }
     setPreparingSend(true);
 
     try {

@@ -7,6 +7,7 @@ import { cn } from "@/lib/core/utils";
 import { intentLabels } from "@/lib/companies/preferences";
 import type { CardContextBind } from "@/components/companies/companies-cards";
 import { useDragRangeSelection } from "@/hooks/use-drag-range-selection";
+import { MobilePager, usePagedList } from "@/components/common/mobile-pager";
 
 export type MobileCompanyStackProps = {
   companies: any[];
@@ -26,9 +27,10 @@ export function MobileCompanyStack({
   tablesInOwnContainer,
 }: MobileCompanyStackProps) {
   const rangeRootRef = useRef<HTMLDivElement>(null);
+  const paged = usePagedList(companies);
   const rangeHandlers = useDragRangeSelection({
     rootRef: rangeRootRef,
-    items: companies,
+    items: paged.pageItems,
     selectedIds,
     onSelectRow,
   });
@@ -41,7 +43,7 @@ export function MobileCompanyStack({
         className="relative"
       >
         <div className="space-y-2">
-          {companies.map((company, index) => (
+          {paged.pageItems.map((company, index) => (
             <div
               key={company.id}
               data-range-index={index}
@@ -57,6 +59,7 @@ export function MobileCompanyStack({
           ))}
         </div>
       </div>
+      <MobilePager {...paged} />
     </div>
   );
 }
