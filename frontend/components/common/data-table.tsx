@@ -1055,7 +1055,7 @@ function DataTable<T extends object>({
             <button
               onClick={() => goToPage(currentPage - 1)}
               disabled={currentPage === 1}
-              className="grid size-7 place-items-center rounded-md hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="grid size-9 md:size-7 place-items-center rounded-md hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -1078,7 +1078,7 @@ function DataTable<T extends object>({
                   key={p}
                   onClick={() => goToPage(p)}
                   className={cn(
-                    "grid size-7 place-items-center rounded-md text-[11px] font-medium transition-colors",
+                    "grid size-9 md:size-7 place-items-center rounded-md text-xs font-medium transition-colors",
                     currentPage === p
                       ? "bg-primary text-primary-foreground shadow-[0_1px_0_color-mix(in_oklab,var(--primary)_60%,black)]"
                       : "hover:bg-surface text-muted-foreground",
@@ -1092,7 +1092,7 @@ function DataTable<T extends object>({
             <button
               onClick={() => goToPage(currentPage + 1)}
               disabled={currentPage === totalPages}
-              className="grid size-7 place-items-center rounded-md hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="grid size-9 md:size-7 place-items-center rounded-md hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
               <ChevronRight className="size-4" />
             </button>

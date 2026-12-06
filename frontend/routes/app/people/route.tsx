@@ -1128,7 +1128,7 @@ function PeopleListContent() {
                     stickyHeader={true}
                     compact={prefs.density === "compact"}
                     comfortable={prefs.density === "comfortable"}
-                    pageSize={prefs.pageSize}
+                    pageSize={isMobile ? 10 : prefs.pageSize}
                     showPagination={true}
                     forceVisibleScrollbar
                     disableHorizontalScroll={false}

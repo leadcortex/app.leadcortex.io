@@ -1190,7 +1190,7 @@ function CompaniesListContent() {
                     stickyHeader
                     compact={prefs.density === "compact"}
                     comfortable={prefs.density === "comfortable"}
-                    pageSize={prefs.pageSize}
+                    pageSize={isMobile ? 10 : prefs.pageSize}
                     showPagination
                     forceVisibleScrollbar
                     disableHorizontalScroll={false}

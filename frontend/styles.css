@@ -2290,3 +2290,29 @@ html[data-kb-open] .kb-hide {
     font-size: 12px;
   }
 }
+
+/* Interface à plat : plus d'ombres portées ni de relief (boutons, cartes, menus, notifications).
+   Les anneaux de focus et les cases à cocher gardent leur rendu. */
+:root,
+.dark {
+  --shadow-card: 0 0 #0000;
+  --shadow-node: 0 0 #0000;
+  --shadow-node-hover: 0 0 #0000;
+  --shadow-float: 0 0 #0000;
+}
+*:not([role="checkbox"]):not(input[type="checkbox"]) {
+  --tw-shadow: 0 0 #0000 !important;
+  --tw-shadow-colored: 0 0 #0000 !important;
+}
+.table-tactile,
+.payment-card:hover,
+.email-composer-shell,
+.dark .email-composer-shell {
+  box-shadow: none;
+}
+.payment-card:hover {
+  transform: none;
+}
+.toaster.toaster [data-sonner-toast] {
+  box-shadow: none;
+}
