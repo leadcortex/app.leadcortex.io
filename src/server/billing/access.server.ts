@@ -5,12 +5,13 @@
 // Règle : accès si un abonnement est « trialing », « active » ou « past_due »
 // (Stripe relance la carte ; réglez le dashboard pour résilier après les
 // relances) ET que sa fin de période n'est pas dépassée de plus de 3 jours
-// (garde-fou si un webhook se perd).
+// (garde-fou si un webhook se perd). Ou un accès offert en cours (complimentary.server.ts).
 
 import { eq } from "drizzle-orm";
 
 import { subscriptions } from "../db/auth-schema";
 import { withUser } from "../db/with-user.server";
+import { complimentaryUntil } from "./complimentary.server";
 import { stripeKey } from "./stripe.server";
 
 export const PAID_STATUSES = ["trialing", "active", "past_due"];
@@ -35,8 +36,12 @@ export function grantsAccess(row: Row, now = Date.now()): boolean {
 }
 
 export async function hasPaidAccess(userId: string): Promise<boolean> {
-  // Sans Stripe configuré : ouvert en dev/test, fermé en production.
-  if (!stripeKey()) return process.env.NODE_ENV !== "production";
+  // Sans Stripe configuré : ouvert en dev/test, fermé en production (sauf accès offert).
+  const key = stripeKey();
+  if (!key && process.env.NODE_ENV !== "production") return true;
+  // Accès offert par l'admin : ouvert, avec ou sans Stripe.
+  if (await complimentaryUntil(userId)) return true;
+  if (!key) return false;
   const rows = await withUser(userId, (tx) =>
     tx
       .select({

@@ -20,6 +20,8 @@ export type BillingStatus = {
     trialEnd: string | null;
     periodEnd: string | null;
   } | null;
+  /** Fin d'un accès offert par l'admin, en cours ; null sinon. */
+  complimentaryUntil?: string | null;
 };
 
 export function useBillingStatus(): BillingStatus {
@@ -39,6 +41,19 @@ const STATUS_LABEL: Record<string, string> = {
   past_due: "paiement en retard",
   canceled: "résilié",
 };
+
+/** Accès offert : « sans fin » est stocké au 31/12/9999. */
+export function ComplimentaryLine({ until }: { until: string }) {
+  const end = new Date(until);
+  return (
+    <p role="status" className="rounded-xl border border-border px-4 py-3 text-sm">
+      <span className="font-medium">Accès offert</span>
+      {end.getUTCFullYear() < 9999 && (
+        <span className="text-muted-foreground">{` jusqu'au ${formatDateFr(end)}`}</span>
+      )}
+    </p>
+  );
+}
 
 export function SubscriptionLine({ subscription }: Pick<BillingStatus, "subscription">) {
   if (!subscription) return null;

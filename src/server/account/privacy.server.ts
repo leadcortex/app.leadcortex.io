@@ -8,6 +8,7 @@ import { cancelSubscriptionsNow } from "../billing/stripe.server";
 import {
   companies,
   companySirens,
+  complimentaryAccess,
   mailAccounts,
   prospectActivities,
   prospects,
@@ -52,6 +53,15 @@ export async function exportUserData(userId: string) {
       .from(userApiKeys)
       .where(eq(userApiKeys.userId, userId)),
     subscriptions: await tx.select().from(subscriptions).where(eq(subscriptions.userId, userId)),
+    // Sans granted_by : identifiant de l'admin, non lisible par lc_app.
+    complimentaryAccess: await tx
+      .select({
+        until: complimentaryAccess.until,
+        reason: complimentaryAccess.reason,
+        createdAt: complimentaryAccess.createdAt,
+      })
+      .from(complimentaryAccess)
+      .where(eq(complimentaryAccess.userId, userId)),
   }));
   // Hors transaction : auth_accounts n'est lisible que par le module d'authentification.
   const signInMethods = await listSignInMethods(userId);

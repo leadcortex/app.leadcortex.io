@@ -134,6 +134,8 @@ export const adminAuditLog = pgTable(
     sessionId: uuid("session_id"),
     action: varchar("action", { length: 64 }).notNull(),
     ipAddress: varchar("ip_address", { length: 64 }),
+    // Cible et paramètres de l'action (ex. e-mail du compte et durée offerte).
+    detail: varchar("detail", { length: 300 }),
     createdAt: createdAt(),
   },
   (table) => [index("admin_audit_log_actor_created_idx").on(table.actorId, table.createdAt)],
@@ -325,6 +327,18 @@ export const subscriptions = pgTable(
   },
   (table) => [index("subscriptions_user_idx").on(table.userId)],
 );
+
+// Accès offert par l'admin, sans Stripe. Écrit seulement par le chemin admin (rôle lc_auth) ;
+// lc_app lit sa propre ligne. « Sans fin » = 9999-12-31 : une seule règle partout, until > now().
+export const complimentaryAccess = pgTable("complimentary_access", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  until: timestamp("until", { withTimezone: true, mode: "date" }).notNull(),
+  reason: varchar("reason", { length: 200 }),
+  grantedBy: uuid("granted_by").notNull(),
+  createdAt: createdAt(),
+});
 
 export const userProfiles = pgTable(
   "user_profiles",

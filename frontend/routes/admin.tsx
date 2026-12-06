@@ -11,7 +11,15 @@ import {
   useSubmitLock,
 } from "@/components/auth/auth-form";
 import { betterAuthClient } from "@/lib/auth/better-auth-client";
-import { adminStepUp, getAdminOverview, getAdminStatus } from "@server/auth/admin.functions";
+import {
+  adminStepUp,
+  getAdminOverview,
+  getAdminStatus,
+  grantComplimentaryAccess,
+  listComplimentaryAccess,
+  revokeComplimentaryAccess,
+} from "@server/auth/admin.functions";
+import { formatDateFr } from "@/lib/payment/order";
 
 // Espace admin minimal. Les 4 portes sont vérifiées côté serveur ; un non-admin reçoit une page 404.
 export const Route = createFileRoute("/admin")({
@@ -157,6 +165,130 @@ function Overview() {
         <AuthError message={error} />
         <AuthSubmit disabled={busy}>Afficher les chiffres</AuthSubmit>
       </form>
+      <ComplimentaryAccess />
     </AuthShell>
+  );
+}
+
+type Offered = { email: string; until: Date; reason: string | null };
+
+const DURATIONS = [
+  ["1m", "1 mois"],
+  ["3m", "3 mois"],
+  ["1y", "1 an"],
+  ["forever", "Sans fin"],
+] as const;
+
+/** Accès offert sans Stripe : offrir (ou prolonger), lister, retirer. */
+function ComplimentaryAccess() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [duration, setDuration] = useState<(typeof DURATIONS)[number][0]>("1m");
+  const [reason, setReason] = useState("");
+  const [rows, setRows] = useState<Offered[] | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { busy, run } = useSubmitLock();
+
+  const act = (work: () => Promise<string | null>) => {
+    setError(null);
+    setMessage(null);
+    run(async () => {
+      try {
+        setMessage(await work());
+        setRows(await listComplimentaryAccess());
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : "Session admin expirée.");
+        await router.invalidate();
+      }
+    });
+  };
+
+  const grant = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    act(async () => {
+      const { message } = await grantComplimentaryAccess({ data: { email, duration, reason } });
+      setEmail("");
+      setReason("");
+      return message;
+    });
+  };
+
+  return (
+    <div className="mt-10 space-y-4">
+      <h2 className="text-sm font-medium">Accès offerts</h2>
+      <form onSubmit={grant} className="space-y-4" noValidate>
+        <AuthField
+          label="E-mail du compte"
+          type="email"
+          name="email"
+          value={email}
+          onChange={setEmail}
+        />
+        <label className="block text-[13px] font-medium">
+          Durée
+          <select
+            value={duration}
+            onChange={(e) => setDuration(e.target.value as typeof duration)}
+            className="mt-2 flex h-11 w-full rounded-lg border border-input bg-background px-3 text-base md:h-10 md:text-sm"
+          >
+            {DURATIONS.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <AuthField
+          label="Raison (facultatif)"
+          type="text"
+          name="reason"
+          value={reason}
+          onChange={setReason}
+        />
+        {message && <p className="text-sm">{message}</p>}
+        <AuthError message={error} />
+        <AuthSubmit disabled={busy || !email.trim()}>Offrir</AuthSubmit>
+      </form>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => act(async () => null)}
+        className="text-[13px] font-medium text-primary hover:underline"
+      >
+        Afficher les accès offerts
+      </button>
+      {rows && rows.length === 0 && (
+        <p className="text-sm text-muted-foreground">Aucun accès offert en cours.</p>
+      )}
+      {rows && rows.length > 0 && (
+        <ul className="space-y-2 text-sm">
+          {rows.map((row) => (
+            <li key={row.email} className="flex items-center justify-between gap-3">
+              <span className="min-w-0 break-all">
+                {row.email} ·{" "}
+                {new Date(row.until).getUTCFullYear() < 9999
+                  ? `jusqu'au ${formatDateFr(new Date(row.until))}`
+                  : "sans fin"}
+                {row.reason && <span className="text-muted-foreground"> · {row.reason}</span>}
+              </span>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  act(async () => {
+                    await revokeComplimentaryAccess({ data: { email: row.email } });
+                    return null;
+                  })
+                }
+                className="shrink-0 text-[13px] font-medium text-destructive hover:underline"
+              >
+                Retirer
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

@@ -148,6 +148,20 @@
       "when": 1796559351229,
       "tag": "0020_admin_journal_horodatage",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796563350568,
+      "tag": "0021_acces_offert",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796563354866,
+      "tag": "0022_acces_offert_droits_rls",
+      "breakpoints": true
     }
   ]
 }

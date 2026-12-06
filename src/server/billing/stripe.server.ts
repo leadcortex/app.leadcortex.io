@@ -15,6 +15,7 @@ import { getPlan } from "../../../frontend/lib/data/pricing-strategy";
 import { getCurrentUser } from "../auth/session.server";
 import { subscriptions } from "../db/auth-schema";
 import { withUser } from "../db/with-user.server";
+import { complimentaryUntil } from "./complimentary.server";
 import { appUrl, isSameOriginRequest, readLimitedBody } from "../http/web.server";
 import { logServerError } from "../security/log-error.server";
 import { getRateLimitStorage } from "../security/rate-limit.server";
@@ -173,7 +174,13 @@ const userSubscriptions = (userId: string) =>
 export async function handleBillingStatus(request: Request): Promise<Response> {
   const user = await getCurrentUser(request);
   if (!user) return refuse(401, "Authentification requise.");
-  if (!stripeKey()) return json(200, { enabled: false, subscription: null });
+  // Accès offert en cours : affiché, et le parcours de paiement n'est pas proposé.
+  const complimentary = await complimentaryUntil(user.id).catch((error: unknown) => {
+    logServerError("acces-offert", error);
+    return null;
+  });
+  const reply = (body: object) => json(200, { ...body, complimentaryUntil: complimentary });
+  if (!stripeKey()) return reply({ enabled: false, subscription: null });
   try {
     const rows = await userSubscriptions(user.id);
     const row = rows.find((r) => ONGOING.includes(r.status)) ?? rows[0];
@@ -186,10 +193,10 @@ export async function handleBillingStatus(request: Request): Promise<Response> {
           periodEnd: row.periodEnd,
         }
       : null;
-    return json(200, { enabled: true, subscription });
+    return reply({ enabled: true, subscription });
   } catch (error) {
     logServerError("abonnement", error);
-    return json(200, { enabled: true, subscription: null });
+    return reply({ enabled: true, subscription: null });
   }
 }
 
@@ -215,6 +222,7 @@ export async function handleCheckout(request: Request): Promise<Response> {
     if (rows.some((r) => ONGOING.includes(r.status))) {
       return refuse(409, "Tu as déjà un abonnement en cours.");
     }
+    if (await complimentaryUntil(user.id)) return refuse(409, "Tu as un accès offert en cours.");
     const params = checkoutParams(input.planId, input.cycle, user, appUrl().origin, !rows.length);
     // Même client Stripe pour un même compte : le lien vient de notre base, pas du navigateur.
     const customer = rows.find((r) => r.customerId)?.customerId;

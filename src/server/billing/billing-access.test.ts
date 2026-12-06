@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   rows: [] as Array<Record<string, unknown>>,
   deleted: [] as string[],
+  offered: null as Date | null,
 }));
 
 vi.mock("../db/with-user.server", () => {
@@ -28,6 +29,7 @@ vi.mock("../db/with-user.server", () => {
   };
   return { withUser: (_id: string, work: (t: unknown) => unknown) => work(tx) };
 });
+vi.mock("./complimentary.server", () => ({ complimentaryUntil: async () => mocks.offered }));
 vi.mock("../auth/session.server", () => ({
   getCurrentUser: async () => ({ id: USER, email: "a@b.test" }),
   listSignInMethods: async () => [],
@@ -67,6 +69,7 @@ const fetchMock = vi.fn();
 beforeEach(() => {
   mocks.rows = [];
   mocks.deleted = [];
+  mocks.offered = null;
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_faux");
@@ -101,6 +104,13 @@ describe("garde d'abonnement", () => {
     vi.stubEnv("NODE_ENV", "production");
     await expect(hasPaidAccess(USER)).resolves.toBe(false);
     vi.stubEnv("NODE_ENV", "development");
+    await expect(hasPaidAccess(USER)).resolves.toBe(true);
+  });
+
+  it("accès offert en cours : ouvert, même en production sans Stripe", async () => {
+    vi.stubEnv("STRIPE_SECRET_KEY", "");
+    vi.stubEnv("NODE_ENV", "production");
+    mocks.offered = new Date(Date.now() + DAY);
     await expect(hasPaidAccess(USER)).resolves.toBe(true);
   });
 });

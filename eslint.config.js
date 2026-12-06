@@ -18,6 +18,8 @@ const databaseAccessFiles = [
   "src/server/db/with-user.server.ts",
   "src/server/auth/better-auth.server.ts",
   "src/server/auth/session.server.ts",
+  // Accès offert : écriture par lc_auth, appelée seulement par admin.server.ts (runAdminAction).
+  "src/server/billing/complimentary.server.ts",
   "**/*.itest.ts",
 ];
 

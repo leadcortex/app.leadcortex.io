@@ -9,13 +9,18 @@ import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 
 import { hashPassword } from "better-auth/crypto";
 
-import { adminAuditLog, users } from "../db/auth-schema";
+import { hasPaidAccess } from "../billing/access.server";
+import { handleBillingStatus } from "../billing/stripe.server";
+import { adminAuditLog, complimentaryAccess, users } from "../db/auth-schema";
 import { getAuthDatabase } from "../db/database.server";
 import { withUser } from "../db/with-user.server";
 import {
   adminStepUpForRequest,
   getAdminOverviewForRequest,
   getAdminStatusForRequest,
+  grantComplimentaryForRequest,
+  listComplimentaryForRequest,
+  revokeComplimentaryForRequest,
 } from "./admin.server";
 import { getBetterAuth, handleBetterAuthRequest } from "./better-auth.server";
 
@@ -293,4 +298,174 @@ test("export RGPD : moyens de connexion sans jeton ni mot de passe", async () =>
     { provider: "credential", createdAt: expect.any(Date), updatedAt: expect.any(Date) },
   ]);
   expect(JSON.stringify(data)).not.toContain("password");
+});
+
+// --- Accès offert ---
+
+/** Accès payant vu comme en production sans Stripe : seul un accès offert ouvre. */
+async function paidInProduction(userId: string): Promise<boolean> {
+  const env = process.env.NODE_ENV;
+  vi.stubEnv("STRIPE_SECRET_KEY", "");
+  vi.stubEnv("NODE_ENV", "production");
+  try {
+    return await hasPaidAccess(userId);
+  } finally {
+    vi.stubEnv("NODE_ENV", env);
+  }
+}
+
+async function billingStatus(cookie: string) {
+  const response = await handleBillingStatus(
+    new Request(new URL("/api/billing/status", origin()), { headers: { cookie } }),
+  );
+  return (await response.json()) as { complimentaryUntil: string | null };
+}
+
+const offeredRow = (userId: string) =>
+  getAuthDatabase()
+    .select({ until: complimentaryAccess.until })
+    .from(complimentaryAccess)
+    .where(eq(complimentaryAccess.userId, userId));
+
+test("accès offert : un non-admin ne peut ni offrir, ni lister, ni retirer, ni écrire en base", async () => {
+  const intruder = await account("offre-intrus");
+  const other = await account("offre-autre");
+  vi.stubEnv("ADMIN_EMAILS", `autre-${run}@test.localhost`);
+  const grant = { email: intruder.email, duration: "forever" };
+  expect(await refused(grantComplimentaryForRequest(adminRequest(intruder.cookie), grant))).toBe(
+    true,
+  );
+  expect(await refused(listComplimentaryForRequest(adminRequest(intruder.cookie)))).toBe(true);
+  expect(
+    await refused(
+      revokeComplimentaryForRequest(adminRequest(intruder.cookie), { email: other.email }),
+    ),
+  ).toBe(true);
+
+  // Directement sous lc_app : ni écriture, ni lecture de la ligne d'un autre.
+  const values = { until: new Date("9999-12-31"), grantedBy: intruder.id };
+  await expect(
+    withUser(intruder.id, (tx) =>
+      tx.insert(complimentaryAccess).values({ userId: intruder.id, ...values }),
+    ),
+  ).rejects.toThrow();
+  await getAuthDatabase()
+    .insert(complimentaryAccess)
+    .values({ userId: other.id, ...values });
+  const seen = await withUser(intruder.id, (tx) =>
+    tx
+      .select({ until: complimentaryAccess.until })
+      .from(complimentaryAccess)
+      .where(eq(complimentaryAccess.userId, other.id)),
+  );
+  expect(seen).toEqual([]);
+  await expect(
+    withUser(other.id, (tx) =>
+      tx.update(complimentaryAccess).set({ until: new Date("9999-12-31") }),
+    ),
+  ).rejects.toThrow();
+  await expect(
+    withUser(other.id, (tx) =>
+      tx.delete(complimentaryAccess).where(eq(complimentaryAccess.userId, other.id)),
+    ),
+  ).rejects.toThrow();
+  // granted_by (identifiant de l'admin) n'est pas lisible par le titulaire.
+  await expect(
+    withUser(other.id, (tx) =>
+      tx.select({ by: complimentaryAccess.grantedBy }).from(complimentaryAccess),
+    ),
+  ).rejects.toThrow();
+  expect(await paidInProduction(intruder.id)).toBe(false);
+  expect(await paidInProduction(other.id)).toBe(true);
+});
+
+test("accès offert : offrir, prolonger, expirer, retirer, journal, export, suppression", async () => {
+  const admin = await account("offre-admin");
+  const target = await account("offre-cible");
+  vi.stubEnv("ADMIN_EMAILS", admin.email);
+  const { cookie, totpURI } = await enableTwoFactor(admin.cookie);
+  await adminStepUpForRequest(adminRequest(cookie), { code: totp(totpURI) });
+  const request = () => adminRequest(cookie);
+
+  expect(await paidInProduction(target.id)).toBe(false);
+  expect((await billingStatus(target.cookie)).complimentaryUntil).toBeNull();
+
+  // Entrées validées après les portes.
+  await expect(
+    grantComplimentaryForRequest(request(), { email: target.email, duration: "10y" }),
+  ).rejects.toThrow("Données invalides.");
+
+  const granted = await grantComplimentaryForRequest(request(), {
+    email: target.email.toUpperCase(),
+    duration: "1m",
+    reason: "Testeur",
+  });
+  // Compte inexistant : même réponse, aucune ligne.
+  const missing = await grantComplimentaryForRequest(request(), {
+    email: `absent-${run}@test.localhost`,
+    duration: "1y",
+  });
+  expect(missing).toEqual(granted);
+  expect(await paidInProduction(target.id)).toBe(true);
+  const until = (await billingStatus(target.cookie)).complimentaryUntil;
+  expect(new Date(until!).getTime()).toBeGreaterThan(Date.now() + 27 * 86_400_000);
+
+  const listed = await listComplimentaryForRequest(request());
+  expect(listed).toContainEqual({
+    email: target.email,
+    until: expect.any(Date),
+    reason: "Testeur",
+  });
+
+  // Prolonger = ré-offrir : la date est remplacée.
+  await grantComplimentaryForRequest(request(), { email: target.email, duration: "forever" });
+  expect((await offeredRow(target.id))[0]!.until.getUTCFullYear()).toBe(9999);
+
+  const { exportUserData } = await import("../account/privacy.server");
+  const exported = await exportUserData(target.id);
+  expect(exported.complimentaryAccess).toEqual([
+    { until: expect.any(Date), reason: null, createdAt: expect.any(Date) },
+  ]);
+
+  // Expiré : fermé, et le statut ne l'affiche plus.
+  await getAuthDatabase()
+    .update(complimentaryAccess)
+    .set({ until: new Date(Date.now() - 1000) })
+    .where(eq(complimentaryAccess.userId, target.id));
+  expect(await paidInProduction(target.id)).toBe(false);
+  expect((await billingStatus(target.cookie)).complimentaryUntil).toBeNull();
+  expect((await listComplimentaryForRequest(request())).map((row) => row.email)).not.toContain(
+    target.email,
+  );
+
+  // Retirer : fermé.
+  await grantComplimentaryForRequest(request(), { email: target.email, duration: "3m" });
+  expect(await paidInProduction(target.id)).toBe(true);
+  await revokeComplimentaryForRequest(request(), { email: target.email });
+  expect(await paidInProduction(target.id)).toBe(false);
+  expect(await offeredRow(target.id)).toEqual([]);
+
+  // Journal : e-mail ciblé et durée.
+  const journal = await withUser(admin.id, (tx) =>
+    tx
+      .select({ action: adminAuditLog.action, detail: adminAuditLog.detail })
+      .from(adminAuditLog)
+      .where(eq(adminAuditLog.actorId, admin.id)),
+  );
+  expect(journal).toEqual(
+    expect.arrayContaining([
+      { action: "admin.access.grant", detail: `${target.email} 1m` },
+      { action: "admin.access.grant", detail: `absent-${run}@test.localhost 1y` },
+      { action: "admin.access.grant", detail: `${target.email} forever` },
+      { action: "admin.access.revoke", detail: target.email },
+      { action: "admin.access.list", detail: null },
+    ]),
+  );
+  expect(journal.some((row) => row.detail?.includes("10y"))).toBe(false);
+
+  // Suppression du compte : la ligne part avec lui.
+  await grantComplimentaryForRequest(request(), { email: target.email, duration: "1y" });
+  const { deleteUserAccount } = await import("../account/privacy.server");
+  await deleteUserAccount(target.id);
+  expect(await offeredRow(target.id)).toEqual([]);
 });

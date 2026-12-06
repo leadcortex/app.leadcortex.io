@@ -4,6 +4,13 @@ import { notFound } from "@tanstack/react-router";
 import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import {
+  grantComplimentary,
+  listComplimentary,
+  parseGrant,
+  parseRevoke,
+  revokeComplimentary,
+} from "../billing/complimentary.server";
 import { adminAuditLog } from "../db/auth-schema";
 import { withUser } from "../db/with-user.server";
 import { isSameOriginRequest } from "../http/web.server";
@@ -46,13 +53,14 @@ function hidden(): never {
   throw notFound();
 }
 
-async function audit(context: AdminContext, action: string): Promise<void> {
+async function audit(context: AdminContext, action: string, detail?: string): Promise<void> {
   await withUser(context.userId, (tx) =>
     tx.insert(adminAuditLog).values({
       actorId: context.userId,
       sessionId: context.sessionId,
       action,
       ipAddress: context.ip,
+      detail,
     }),
   );
 }
@@ -154,18 +162,58 @@ export async function adminStepUpForRequest(
   return { ok: true };
 }
 
-/** Toute action admin sensible passe par ici : 4 portes, puis journal, puis l'action. */
-export async function runAdminAction<T>(
+/**
+ * Toute action admin sensible passe par ici : 4 portes, puis lecture des entrées
+ * (après les portes : un non-admin ne voit que le 404), journal, puis l'action.
+ */
+export async function runAdminAction<T, I = undefined>(
   request: Request,
   action: string,
-  work: () => Promise<T>,
+  work: (input: I, context: AdminContext) => Promise<T>,
+  prepare?: () => { input: I; detail: string },
 ): Promise<T> {
   if (!isSameOriginRequest(request)) hidden();
   const context = await requireAdmin(request, "recent");
-  await audit(context, action);
-  return work();
+  const prepared = prepare?.();
+  await audit(context, action, prepared?.detail);
+  return work(prepared?.input as I, context);
 }
 
 export async function getAdminOverviewForRequest(request: Request) {
   return runAdminAction(request, "admin.overview", async () => ({ users: await countUsers() }));
+}
+
+export async function grantComplimentaryForRequest(request: Request, data: unknown) {
+  return runAdminAction(
+    request,
+    "admin.access.grant",
+    async (input, context) => {
+      await grantComplimentary(input, context.userId);
+      // Neutre : ne dit pas si le compte existe.
+      return { message: "Demande traitée : si ce compte existe, son accès est offert." };
+    },
+    () => {
+      const input = parseGrant(data);
+      return { input, detail: `${input.email} ${input.duration}` };
+    },
+  );
+}
+
+export async function revokeComplimentaryForRequest(request: Request, data: unknown) {
+  return runAdminAction(
+    request,
+    "admin.access.revoke",
+    async ({ email }) => {
+      await revokeComplimentary(email);
+      return { ok: true as const };
+    },
+    () => {
+      const input = parseRevoke(data);
+      return { input, detail: input.email };
+    },
+  );
+}
+
+export async function listComplimentaryForRequest(request: Request) {
+  return runAdminAction(request, "admin.access.list", () => listComplimentary());
 }
