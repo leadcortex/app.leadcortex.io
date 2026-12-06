@@ -48,3 +48,15 @@ describe("ruleBasedCommands", () => {
     expect(types("bonjour")).toEqual([]);
   });
 });
+
+describe("questions de l'agent", () => {
+  it("garde les questions valides et ignore les autres", () => {
+    const plan = parseAgentReply({
+      reply: "",
+      questions: [{ q: "Quelle ville ?", options: ["Lyon", "Paris"] }, { options: [] }, 3],
+    });
+    expect(plan?.questions).toEqual([
+      { q: "Quelle ville ?", options: ["Lyon", "Paris"], multiple: false },
+    ]);
+  });
+});

@@ -18,6 +18,7 @@ import {
   setCompanySiren,
 } from "@server/why-now/why-now.functions";
 import { MAX_AGENT_FILE_CHARS, type AgentCommand } from "@shared/domain/agent";
+import type { QuestionnaireQuestion } from "@/components/ai-assistant/assistant-engine";
 import { fileMediaType, sizeRefusal, toBase64 } from "@shared/domain/attachments";
 import type { MapPlace, MapSearchPlan } from "@shared/domain/map";
 import type { SirenCandidate, WhyNowCompany } from "@shared/domain/why-now";
@@ -38,6 +39,7 @@ export type Line = {
   text: string;
   state?: "running" | "done" | "failed";
   files?: AgentFile[];
+  questions?: QuestionnaireQuestion[];
 };
 
 export type AgentDraft = MailDraftFields & {
@@ -436,6 +438,7 @@ export function useAgent() {
           text: [plan.reply, ...notes, plan.model && `Modèle : ${plan.model}`]
             .filter(Boolean)
             .join("\n"),
+          ...(plan.questions?.length ? { questions: plan.questions } : {}),
         });
         for (const command of plan.commands) {
           if (cancelled.current) break;

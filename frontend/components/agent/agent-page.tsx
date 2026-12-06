@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 
 import { openAssistant } from "@/components/ai-assistant/assistant-bus";
+import { Questionnaire } from "@/components/ai-assistant/questionnaire";
 import { AttachmentPillRow } from "@/components/ai-assistant/attachment-pill";
 import { FileViewer } from "@/components/file-viewer/file-viewer";
 import type { EditedFile } from "@/components/file-viewer/file-viewer";
@@ -22,9 +23,11 @@ import { useAgent, type Line } from "./use-agent";
 function Message({
   line,
   onOpenFile,
+  onAnswer,
 }: {
   line: Line;
   onOpenFile: (files: AgentFile[], index: number) => void;
+  onAnswer?: (text: string) => void;
 }) {
   if (line.from === "step") {
     return (
@@ -61,6 +64,9 @@ function Message({
       >
         {line.text}
       </p>
+      {!!line.questions?.length && (
+        <Questionnaire questions={line.questions} {...(onAnswer ? { onAnswer } : {})} />
+      )}
     </div>
   );
 }
@@ -149,7 +155,16 @@ export function AgentPage() {
                 }}
               />
             ) : (
-              agent.lines.map((line) => <Message key={line.id} line={line} onOpenFile={openFile} />)
+              agent.lines.map((line, i) => (
+                <Message
+                  key={line.id}
+                  line={line}
+                  onOpenFile={openFile}
+                  {...(i === agent.lines.length - 1 && !agent.running
+                    ? { onAnswer: (t: string) => agent.ask(t, []) }
+                    : {})}
+                />
+              ))
             )}
             {agent.running && !agent.active && (
               <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" />
