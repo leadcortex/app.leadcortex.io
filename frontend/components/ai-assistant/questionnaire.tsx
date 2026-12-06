@@ -2,8 +2,10 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check } from "@/components/icons";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Check, X } from "@/components/icons";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   Dialog,
   DialogContent,
@@ -40,8 +42,15 @@ export function Questionnaire({
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [sent, setSent] = useState(false);
+  const isMobile = useIsMobile();
+  const anchor = useRef<HTMLDivElement>(null);
+  const [host, setHost] = useState<Element | null>(null);
+  const inPanel = !!host && !isMobile;
+  const Title = inPanel ? "h2" : DialogTitle;
+  const Desc = inPanel ? "p" : DialogDescription;
 
   useEffect(() => {
+    setHost(anchor.current?.closest("[data-assistant-panel]") ?? null);
     if (onAnswer && autoOpen) setOpen(true);
     // À l'arrivée du questionnaire seulement.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -75,27 +84,8 @@ export function Questionnaire({
     onAnswer?.(formatQuestionnaireAnswers(questions, answers));
   };
 
-  const count = `${questions.length} question${questions.length > 1 ? "s" : ""}`;
-
-  return (
+  const body = (
     <>
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-background p-3">
-        <p className="min-w-0 text-[13px] text-muted-foreground">
-          {sent ? `Réponses envoyées · ${count}` : `Questions de l'assistant · ${count}`}
-        </p>
-        {onAnswer && !sent && (
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="h-9 shrink-0 rounded-xl bg-primary px-3 text-[13px] font-medium text-primary-foreground"
-          >
-            Répondre
-          </button>
-        )}
-      </div>
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="gap-5 sm:max-w-md">
           <div className="space-y-3">
             <div className="flex gap-1" aria-hidden>
               {questions.map((_, i) => (
@@ -105,10 +95,10 @@ export function Questionnaire({
                 />
               ))}
             </div>
-            <DialogDescription className="text-[12px] tabular-nums">
+            <Desc className="text-[12px] text-muted-foreground tabular-nums">
               Question {step + 1} sur {questions.length}
-            </DialogDescription>
-            <DialogTitle className="text-[16px] font-semibold leading-snug">{q.q}</DialogTitle>
+            </Desc>
+            <Title className="text-[16px] font-semibold leading-snug">{q.q}</Title>
             {q.multiple && (
               <p className="text-[12px] text-muted-foreground">Plusieurs choix possibles.</p>
             )}
@@ -182,8 +172,65 @@ export function Questionnaire({
               </button>
             </div>
           </div>
-        </DialogContent>
-      </Dialog>
+    </>
+  );
+
+  const count = `${questions.length} question${questions.length > 1 ? "s" : ""}`;
+
+  return (
+    <>
+      <div
+        ref={anchor}
+        className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-background p-3"
+      >
+        <p className="min-w-0 text-[13px] text-muted-foreground">
+          {sent ? `Réponses envoyées · ${count}` : `Questions de l'assistant · ${count}`}
+        </p>
+        {onAnswer && !sent && (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="h-9 shrink-0 rounded-xl bg-primary px-3 text-[13px] font-medium text-primary-foreground"
+          >
+            Répondre
+          </button>
+        )}
+      </div>
+
+      {open && host && !isMobile ? (
+        // Ordinateur : fenêtre centrée dans le panneau de l'assistant, pas dans l'écran.
+        createPortal(
+          <div
+            className="absolute inset-0 z-50 grid place-items-center bg-foreground/40 p-4"
+            onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}
+            onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Questions de l'assistant"
+              className="relative grid max-h-full w-full max-w-sm gap-5 overflow-y-auto rounded-3xl border border-border bg-background p-5"
+            >
+              {body}
+              <button
+                type="button"
+                aria-label="Fermer"
+                onClick={() => setOpen(false)}
+                className="absolute right-3 top-3 grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-surface"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          </div>,
+          host,
+        )
+      ) : (
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent className="gap-5 sm:max-w-md">
+            {body}
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 }

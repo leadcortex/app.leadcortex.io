@@ -1222,7 +1222,7 @@ function AssistantPanel({
   const showSearchHint = !onboarding.searchHintSeen && messages.length >= 3 && !searchOpen;
 
   return (
-    <div data-ui-elements className="flex h-full min-w-[280px] flex-col" {...dropBind}>
+    <div data-ui-elements data-assistant-panel className="relative flex h-full min-w-[280px] flex-col" {...dropBind}>
       <header
         className={cn(
           "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3",
