@@ -3,7 +3,7 @@
 import { eq, getTableColumns } from "drizzle-orm";
 import { z } from "zod";
 
-import { getCurrentUser } from "../auth/session.server";
+import { getCurrentUser, listSignInMethods } from "../auth/session.server";
 import {
   companies,
   companySirens,
@@ -52,7 +52,9 @@ export async function exportUserData(userId: string) {
       .where(eq(userApiKeys.userId, userId)),
     subscriptions: await tx.select().from(subscriptions).where(eq(subscriptions.userId, userId)),
   }));
-  return { exportedAt: new Date().toISOString(), ...data };
+  // Hors transaction : auth_accounts n'est lisible que par le module d'authentification.
+  const signInMethods = await listSignInMethods(userId);
+  return { exportedAt: new Date().toISOString(), ...data, signInMethods };
 }
 
 /**

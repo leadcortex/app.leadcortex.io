@@ -36,6 +36,8 @@ export const users = pgTable(
     createdAt: createdAt(),
     updatedAt: createdAt("updated_at"),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true, mode: "date" }),
+    // Rempli par le plugin twoFactor de Better Auth.
+    twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
   },
   (table) => [uniqueIndex("users_email_unique").on(table.email)],
 );
@@ -103,6 +105,38 @@ export const authVerifications = pgTable(
     updatedAt: createdAt("updated_at"),
   },
   (table) => [index("auth_verifications_identifier_idx").on(table.identifier)],
+);
+
+// Double authentification (TOTP + codes de secours), chiffrés par Better Auth.
+export const authTwoFactors = pgTable(
+  "auth_two_factors",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    secret: text("secret").notNull(),
+    backupCodes: text("backup_codes").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    verified: boolean("verified").notNull().default(true),
+    failedVerificationCount: integer("failed_verification_count").notNull().default(0),
+    lockedUntil: timestamp("locked_until", { withTimezone: true, mode: "date" }),
+  },
+  (table) => [index("auth_two_factors_user_id_idx").on(table.userId)],
+);
+
+// Journal des actions admin, ajout seulement : lc_app peut lire et ajouter, jamais modifier ni effacer.
+// Pas de clé étrangère : le journal survit à la suppression du compte admin.
+export const adminAuditLog = pgTable(
+  "admin_audit_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    actorId: uuid("actor_id").notNull(),
+    sessionId: uuid("session_id"),
+    action: varchar("action", { length: 64 }).notNull(),
+    ipAddress: varchar("ip_address", { length: 64 }),
+    createdAt: createdAt(),
+  },
+  (table) => [index("admin_audit_log_actor_created_idx").on(table.actorId, table.createdAt)],
 );
 
 export const mailAccounts = pgTable(

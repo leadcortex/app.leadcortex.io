@@ -6,8 +6,9 @@ export function isLocalHost(hostname: string): boolean {
   return LOCAL_HOSTS.has(hostname);
 }
 
-/** Vrai seulement si le site tourne sur l'ordinateur (APP_URL en localhost) : jamais sur Render. */
+/** Vrai seulement si le site tourne sur l'ordinateur (APP_URL en localhost), jamais en production. */
 export function isLocalApp(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env.NODE_ENV === "production") return false;
   const value = env.APP_URL;
   if (!value) return false;
   try {

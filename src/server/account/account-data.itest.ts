@@ -6,7 +6,8 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ currentUserId: "" }));
-vi.mock("../auth/session.server", () => ({
+vi.mock("../auth/session.server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../auth/session.server")>()),
   getCurrentUser: async () => ({ id: mocks.currentUserId }),
 }));
 vi.mock("../http/web.server", () => ({ isSameOriginRequest: () => true }));

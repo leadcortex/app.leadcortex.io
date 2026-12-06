@@ -1,8 +1,8 @@
 // src/server/auth/session.server.ts
 
-import { eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 
-import { users } from "../db/auth-schema";
+import { authAccounts, users } from "../db/auth-schema";
 import { getAuthDatabase } from "../db/database.server";
 import { getBetterAuth } from "./better-auth.server";
 
@@ -55,4 +55,22 @@ export async function getCurrentUser(request: Request): Promise<PublicUser | nul
   const row = rows[0];
   if (!row || !row.emailVerified) return null;
   return publicUser(row);
+}
+
+/** Moyens de connexion pour l'export RGPD : fournisseur et dates, jamais de jeton ni de mot de passe. */
+export async function listSignInMethods(userId: string) {
+  return getAuthDatabase()
+    .select({
+      provider: authAccounts.providerId,
+      createdAt: authAccounts.createdAt,
+      updatedAt: authAccounts.updatedAt,
+    })
+    .from(authAccounts)
+    .where(eq(authAccounts.userId, userId));
+}
+
+/** Nombre de comptes, pour le tableau de bord admin. */
+export async function countUsers(): Promise<number> {
+  const [row] = await getAuthDatabase().select({ total: count() }).from(users);
+  return row?.total ?? 0;
 }

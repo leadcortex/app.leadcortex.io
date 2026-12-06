@@ -251,7 +251,7 @@ describe("droits des rôles", () => {
   });
 
   test("toute table avec user_id est cloisonnée", async () => {
-    const authOnly = ["auth_accounts", "auth_sessions"];
+    const authOnly = ["auth_accounts", "auth_sessions", "auth_two_factors"];
     const rows = await getDatabase().execute<{
       table_name: string;
       rls: boolean;
@@ -318,6 +318,8 @@ describe("droits des rôles", () => {
     const expected: Record<string, Record<string, string[]>> = {
       auth_accounts: { lc_auth: crud },
       auth_sessions: { lc_auth: crud },
+      admin_audit_log: { lc_app: ["INSERT", "SELECT"] },
+      auth_two_factors: { lc_auth: crud },
       auth_verifications: { lc_auth: crud },
       companies: { lc_app: crud },
       company_sirens: { lc_app: crud },

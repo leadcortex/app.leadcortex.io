@@ -38,6 +38,8 @@ function LoginPage() {
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [deadLink, setDeadLink] = useState(false);
+  const [needCode, setNeedCode] = useState(false);
+  const [code, setCode] = useState("");
   const { busy, run } = useSubmitLock();
 
   useEffect(() => {
@@ -97,9 +99,13 @@ function LoginPage() {
     }
     run(async () => {
       try {
-        const { error } = await betterAuthClient.signIn.email({ email: address, password });
+        const { data, error } = await betterAuthClient.signIn.email({ email: address, password });
         if (error) {
           setGlobalError(authErrorMessage(error));
+          return;
+        }
+        if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+          setNeedCode(true);
           return;
         }
         await navigate({ href: "/app", reloadDocument: true });
@@ -109,6 +115,52 @@ function LoginPage() {
       }
     });
   };
+
+  // Compte avec double authentification : code de l'application ou code de secours.
+  const handleCodeSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    clearMessages();
+    const value = code.trim();
+    run(async () => {
+      try {
+        const { error } = /^\d{6}$/.test(value)
+          ? await betterAuthClient.twoFactor.verifyTotp({ code: value })
+          : await betterAuthClient.twoFactor.verifyBackupCode({ code: value });
+        if (error) {
+          setGlobalError("Code invalide.");
+          return;
+        }
+        await navigate({ href: "/app", reloadDocument: true });
+        return "leaving";
+      } catch {
+        setGlobalError("La vérification a échoué. Réessayez.");
+      }
+    });
+  };
+
+  if (needCode) {
+    return (
+      <AuthShell title="Double authentification.">
+        <form method="post" onSubmit={handleCodeSubmit} className="space-y-4" noValidate>
+          <AuthField
+            label="Code de l'application ou code de secours"
+            type="text"
+            name="code"
+            placeholder="123456"
+            autoComplete="one-time-code"
+            value={code}
+            onChange={setCode}
+          />
+          <AuthError message={globalError} />
+          <div className="pt-2">
+            <AuthSubmit disabled={busy || !code.trim()}>
+              {busy ? "Vérification…" : "Valider"}
+            </AuthSubmit>
+          </div>
+        </form>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell title="Bon retour.">

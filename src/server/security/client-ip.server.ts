@@ -4,7 +4,7 @@ import { isIP } from "node:net";
 
 export const CLIENT_IP_HEADER = "x-lc-client-ip";
 
-function proxiedIp(request: Request): string | undefined {
+export function proxiedIp(request: Request): string | undefined {
   // Render place toujours l'application derrière son proxy (variable RENDER=true
   // posée par l'hébergeur) : l'adresse du visiteur est la dernière de X-Forwarded-For.
   const trusted = process.env.TRUSTED_PROXY === "true" || process.env.RENDER === "true";

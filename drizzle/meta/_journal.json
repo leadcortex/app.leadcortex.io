@@ -127,6 +127,27 @@
       "when": 1796556648834,
       "tag": "0017_account_suppression_droits",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796558785351,
+      "tag": "0018_admin_double_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796558789358,
+      "tag": "0019_admin_droits_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796559351229,
+      "tag": "0020_admin_journal_horodatage",
+      "breakpoints": true
     }
   ]
 }

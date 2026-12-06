@@ -2,9 +2,16 @@
 
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
-import { haveIBeenPwned } from "better-auth/plugins";
+import { createAuthMiddleware } from "better-auth/api";
+import { haveIBeenPwned, twoFactor } from "better-auth/plugins";
 
-import { authAccounts, authSessions, authVerifications, users } from "../db/auth-schema";
+import {
+  authAccounts,
+  authSessions,
+  authTwoFactors,
+  authVerifications,
+  users,
+} from "../db/auth-schema";
 import { getAuthDatabase } from "../db/database.server";
 import { sendMail } from "../mail/mailer.server";
 import { CLIENT_IP_HEADER, withClientIp } from "../security/client-ip.server";
@@ -81,6 +88,7 @@ function createAuth() {
         session: authSessions,
         account: authAccounts,
         verification: authVerifications,
+        twoFactor: authTwoFactors,
       },
     }),
     emailAndPassword: {
@@ -124,6 +132,9 @@ function createAuth() {
       "/refresh-token",
       "/account-info",
       "/verify-password",
+      // Codes par e-mail non utilisés : seul le TOTP (application) et les codes de secours servent.
+      "/two-factor/send-otp",
+      "/two-factor/verify-otp",
     ],
     socialProviders: googleProvider(),
     user: {
@@ -160,11 +171,32 @@ function createAuth() {
         "/reset-password": { window: 600, max: 5 },
         "/change-password": { window: 60, max: 5 },
         "/verify-password": { window: 60, max: 5 },
+        "/two-factor/enable": { window: 60, max: 5 },
+        "/two-factor/disable": { window: 60, max: 5 },
+        "/two-factor/get-totp-uri": { window: 60, max: 5 },
+        "/two-factor/generate-backup-codes": { window: 60, max: 5 },
+        "/two-factor/verify-totp": { window: 60, max: 5 },
+        "/two-factor/verify-backup-code": { window: 60, max: 5 },
         "/get-session": false,
         "/sign-out": false,
       },
     },
-    plugins: [haveIBeenPwned()],
+    plugins: [
+      haveIBeenPwned(),
+      // Mot de passe exigé pour activer, désactiver ou lire le secret : une session volée ne suffit pas.
+      twoFactor({ issuer: "LeadCortex", backupCodeOptions: { storeBackupCodes: "encrypted" } }),
+    ],
+    hooks: {
+      // Changer de mot de passe ferme toujours les autres sessions, quoi que demande le client.
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/change-password") return;
+        return { context: { body: { ...ctx.body, revokeOtherSessions: true } } };
+      }),
+    },
+    session: {
+      expiresIn: 60 * 60 * 24 * 7,
+      updateAge: 60 * 60 * 24,
+    },
     logger: {
       level: "warn",
       log: (level, message, ...args) => {
@@ -176,6 +208,8 @@ function createAuth() {
     },
     advanced: {
       disableOriginCheck: false,
+      // En production : cookies Secure avec préfixe __Secure- (httpOnly et SameSite=Lax par défaut).
+      useSecureCookies: process.env.NODE_ENV === "production" ? true : undefined,
       backgroundTasks: {
         handler: (promise) => {
           void promise;
