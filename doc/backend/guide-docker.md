@@ -1,4 +1,4 @@
-# Guide Docker de LeadCortex
+# Guide Docker de Sonavit
 
 Ce guide est fait pour débuter. Il explique Docker avec les services de ce projet.
 
@@ -7,7 +7,7 @@ Toutes les commandes se tapent dans PowerShell, sous Windows. Docker Desktop doi
 Placez-vous d'abord dans le dossier du projet :
 
 ```powershell
-cd C:\Users\user\Documents\Projet\app.leadcortex.io
+cd C:\Users\user\Documents\Projet\sonavit.com
 ```
 
 ## 1. Les mots à connaître
@@ -344,7 +344,7 @@ Laissez cette fenêtre ouverte. Dans le navigateur, ouvrez `http://localhost:300
 Start-Process http://127.0.0.1:8025
 ```
 
-3. Ouvrez l'e-mail « Confirmez votre adresse e-mail LeadCortex » et cliquez sur son lien. Il est valable une heure.
+3. Ouvrez l'e-mail « Confirmez votre adresse e-mail Sonavit » et cliquez sur son lien. Il est valable une heure.
 4. Connectez-vous sur `http://localhost:3000/login`.
 
 Tant que l'adresse n'est pas confirmée, la connexion répond comme pour un mauvais mot de passe. C'est voulu : personne ne peut deviner quels comptes existent. Cherchez alors l'e-mail dans Mailpit.

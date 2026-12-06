@@ -1,10 +1,10 @@
-# Mettre LeadCortex en ligne sur Railway (version de test)
+# Mettre Sonavit en ligne sur Railway (version de test)
 
 > ⚠️ Ce guide date de l'ancienne version. La version actuelle demande aussi Redis, SMTP et les rôles Postgres : suis [DEPLOIEMENT-GRATUIT.md](./DEPLOIEMENT-GRATUIT.md) et adapte-le à Railway.
 >
 > Pas de carte bancaire ? Suis plutôt [DEPLOIEMENT-GRATUIT.md](./DEPLOIEMENT-GRATUIT.md) (Neon + Render, gratuits). Ce guide-ci sert pour plus tard, si on passe sur Railway.
 
-But : faire tourner LeadCortex sur un serveur allumé en permanence, avec une adresse Railway que toi seul connais. Le nom de domaine `app.leadcortex.io` sera branché plus tard, au lancement.
+But : faire tourner Sonavit sur un serveur allumé en permanence, avec une adresse Railway que toi seul connais. Le nom de domaine `sonavit.com` sera branché plus tard, au lancement.
 
 L'interface de Railway est en anglais : les noms des boutons sont donnés tels qu'ils apparaissent, avec leur traduction.
 
@@ -30,7 +30,7 @@ Le dépôt contient déjà tout ce qu'il faut :
 
 ## Étape 3 · Donner une adresse à l'app (1 min)
 
-1. Clique sur le service de l'app (le carré `app.leadcortex.io`), onglet **Settings** (réglages).
+1. Clique sur le service de l'app (le carré `sonavit.com`), onglet **Settings** (réglages).
 2. Section **Networking** (réseau), clique sur **Generate Domain** (générer une adresse).
 3. Note l'adresse obtenue, par exemple `https://leadcortex-production.up.railway.app`. On l'appelle **ADRESSE** ci-dessous.
 
@@ -96,5 +96,5 @@ Si une étape échoue, copie le message d'erreur des **Deploy Logs** (journal de
 ## Ensuite
 
 - Chaque fusion sur `main` met le site à jour automatiquement.
-- Le domaine `app.leadcortex.io` sera branché au lancement (Settings → Networking → **Custom Domain**). Il faudra alors refaire les étapes 5 et 6 avec la nouvelle adresse.
+- Le domaine `sonavit.com` sera branché au lancement (Settings → Networking → **Custom Domain**). Il faudra alors refaire les étapes 5 et 6 avec la nouvelle adresse.
 - La génération IA de séquences fonctionne déjà, en version locale de secours. La vraie clé IA sera ajoutée dans une prochaine étape du plan.

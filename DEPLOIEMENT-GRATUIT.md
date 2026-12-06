@@ -1,4 +1,4 @@
-# Mettre LeadCortex en ligne gratuitement (version de test)
+# Mettre Sonavit en ligne gratuitement (version de test)
 
 Quatre services gratuits, **sans carte bancaire**. Tu peux te connecter à chacun avec ton compte GitHub (ou Google pour Brevo) :
 
@@ -89,7 +89,7 @@ SMTP_HOST=smtp-relay.brevo.com
 SMTP_PORT=587
 SMTP_USER=<Login Brevo>
 SMTP_PASS=<SMTP key Brevo>
-SMTP_FROM=LeadCortex <ton adresse Gmail validée chez Brevo>
+SMTP_FROM=Sonavit <ton adresse Gmail validée chez Brevo>
 BETTER_AUTH_SECRET=<résultat 1>
 TOKEN_ENCRYPTION_KEY=<résultat 2>
 API_KEY_ENCRYPTION_KEY=<résultat 3>
@@ -98,7 +98,7 @@ GOOGLE_CLIENT_SECRET=<ton nouveau client Google>
 GOOGLE_GMAIL_REDIRECT_URI=<ADRESSE>/auth/gmail/callback
 ```
 
-Pour `SMTP_FROM`, écris par exemple : `LeadCortex <ton.adresse@gmail.com>`.
+Pour `SMTP_FROM`, écris par exemple : `Sonavit <ton.adresse@gmail.com>`.
 
 3. Clique sur **Save, rebuild, and deploy** (enregistrer, reconstruire et déployer).
 
@@ -127,5 +127,5 @@ Si une étape échoue, envoie-moi une capture de l'onglet **Logs** de Render (en
 ## Ensuite
 
 - Chaque fusion sur `main` met le site à jour, et la base se met à jour pendant la construction (`npm run db:migrate`).
-- Le domaine `app.leadcortex.io` sera branché au lancement (Settings → **Custom Domains**). Il faudra alors remplacer `<ADRESSE>` partout (Render et Google).
+- Le domaine `sonavit.com` sera branché au lancement (Settings → **Custom Domains**). Il faudra alors remplacer `<ADRESSE>` partout (Render et Google).
 - Relancer `scripts/setup-neon.mjs` change les mots de passe des rôles : recopie alors les trois adresses dans Render. Sans `--reset`, les données sont gardées.

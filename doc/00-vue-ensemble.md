@@ -1,8 +1,8 @@
-# Vue d'ensemble — LeadCortex (app.leadcortex.io)
+# Vue d'ensemble — Sonavit (sonavit.com)
 
 ## Objectif de cette documentation
 
-Cette documentation décrit **l'interface utilisateur (UI/UX)** de LeadCortex telle qu'elle existe actuellement dans le code, fichier par fichier, regroupée par domaine fonctionnel. Elle est écrite pour quelqu'un qui va bientôt attaquer le **backend** et qui a besoin de comprendre :
+Cette documentation décrit **l'interface utilisateur (UI/UX)** de Sonavit telle qu'elle existe actuellement dans le code, fichier par fichier, regroupée par domaine fonctionnel. Elle est écrite pour quelqu'un qui va bientôt attaquer le **backend** et qui a besoin de comprendre :
 
 - à quoi sert chaque fichier,
 - comment les fichiers s'articulent entre eux,
@@ -10,9 +10,9 @@ Cette documentation décrit **l'interface utilisateur (UI/UX)** de LeadCortex te
 
 Elle est publiée par étapes dans le dossier `doc/`, un fichier Markdown par grand domaine.
 
-## Qu'est-ce que LeadCortex ?
+## Qu'est-ce que Sonavit ?
 
-LeadCortex est une plateforme SaaS B2B de prospection commerciale assistée par IA (type CRM de prospection) : gestion d'entreprises et de contacts ("leads"), séquences d'emails/actions, workflows automatisés, rendez-vous, tâches, conversations, etc.
+Sonavit est une plateforme SaaS B2B de prospection commerciale assistée par IA (type CRM de prospection) : gestion d'entreprises et de contacts ("leads"), séquences d'emails/actions, workflows automatisés, rendez-vous, tâches, conversations, etc.
 
 ## Stack technique
 
@@ -62,7 +62,7 @@ Chaque fichier `doc/XX-nom.md` couvre un **regroupement logique** de fichiers so
 1. `00-vue-ensemble.md` — ce document
 2. `01-composants-ui-base.md` — composants de base (`src/components/ui/`)
 3. `02-layout-navigation.md` — structure de page, sidebar, navigation
-4. `03-composants-applicatifs.md` — composants transversaux à logique métier légère (tableaux de données, dialogs, export, recherche globale, primitives "design system" LeadCortex)
+4. `03-composants-applicatifs.md` — composants transversaux à logique métier légère (tableaux de données, dialogs, export, recherche globale, primitives "design system" Sonavit)
 5. *(à venir : pages CRM (prospects/entreprises/deals), module séquences & conversations, module workflow, module IA, dashboard/analytics, auth/onboarding, settings/facturation, site public & légal, store global et couche API — un fichier par étape)*
 
 > Cette liste sera complétée à chaque étape avec les fichiers réellement livrés.

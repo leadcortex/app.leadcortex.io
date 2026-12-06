@@ -1,6 +1,6 @@
-# LeadCortex : fiche des priorités MVP
+# Sonavit : fiche des priorités MVP
 
-Objectif : **LeadCortex en ligne et en vente avant le 31 janvier 2027**, avec un premier euro encaissé.
+Objectif : **Sonavit en ligne et en vente avant le 31 janvier 2027**, avec un premier euro encaissé.
 Rédigé le 30 novembre 2026, à partir du code de `main` (commit `b2d4a2f`) et des PR ouvertes #1 à #9.
 
 Règles du MVP :
@@ -13,7 +13,7 @@ Règles du MVP :
 
 ## 1. La promesse qu'on vend
 
-> **« Ajoutez vos prospects, l'IA écrit votre séquence de prospection, LeadCortex l'envoie depuis votre Gmail et s'arrête dès qu'on vous répond. »**
+> **« Ajoutez vos prospects, l'IA écrit votre séquence de prospection, Sonavit l'envoie depuis votre Gmail et s'arrête dès qu'on vous répond. »**
 
 C'est la seule boucle qui donne une valeur concrète tout de suite (des rendez‑vous), et c'est celle dont le code est déjà le plus avancé : CRM, génération IA de séquences et connexion Gmail existent déjà.
 
@@ -25,7 +25,7 @@ Le parcours client complet, de A à Z :
 4. Il ajoute ses prospects : à la main ou par import CSV.
 5. Il génère une séquence avec l'IA et la retouche.
 6. Il connecte son Gmail et lance la séquence sur ses prospects.
-7. LeadCortex envoie les emails au bon moment, crée les tâches LinkedIn/appel, et arrête la séquence quand le prospect répond.
+7. Sonavit envoie les emails au bon moment, crée les tâches LinkedIn/appel, et arrête la séquence quand le prospect répond.
 8. À la fin de l'essai gratuit, il paie par carte (Stripe) pour continuer.
 
 ---
@@ -74,7 +74,7 @@ Ces étapes ne dépendent pas du code mais bloquent la vente si on les lance tro
 - **Compte Stripe** : création et vérification d'identité (quelques jours).
 - **Google Cloud, écran de consentement OAuth** : passer l'app « en production » et demander la validation de l'envoi Gmail (`gmail.send`). Sans validation, Google affiche un avertissement et limite l'app à 100 utilisateurs : c'est largement suffisant pour les premiers clients, donc **ça ne bloque pas le lancement**, mais il faut lancer la demande tôt.
   - À savoir : la lecture Gmail (`gmail.readonly`, déjà utilisée) est un accès « restreint » qui demande un audit de sécurité payant pour dépasser 100 utilisateurs. On garde ça pour la V1.
-- **Nom de domaine** : `app.leadcortex.io` doit pointer vers l'hébergeur.
+- **Nom de domaine** : `sonavit.com` doit pointer vers l'hébergeur.
 
 ### P1. Mettre en ligne une première version (semaine du 7 déc.) · 3 jours
 
@@ -121,7 +121,7 @@ Pourquoi si tôt : chaque bug de mise en ligne trouvé en décembre est un bug q
 
 1. **Bêta fermée (semaine du 11 janv.)** : 5 à 10 personnes de ton entourage pro ou de LinkedIn, gratuitement, contre leurs retours. On corrige seulement ce qui bloque.
 2. **Lancement (à partir du 18 janv.)** : ouverture des inscriptions payantes.
-3. **Trouver les premiers clients avec LeadCortex lui‑même** : prospecter des freelances, agences et indépendants qui vendent en B2B, avec tes propres séquences. C'est aussi la meilleure démo.
+3. **Trouver les premiers clients avec Sonavit lui‑même** : prospecter des freelances, agences et indépendants qui vendent en B2B, avec tes propres séquences. C'est aussi la meilleure démo.
 
 ### Option : encaisser le premier euro dès décembre
 
