@@ -803,7 +803,7 @@ function CompaniesDetailPage() {
   );
 }
 
-// Une valeur vide ou « — » est traitée comme non renseignée.
+// Une valeur vide ou « · » est traitée comme non renseignée.
 const known = (v?: string | null) => (v && v.trim() && v.trim() !== "—" ? v : null);
 
 function Row({ label, value }: { label: string; value: string | null }) {
@@ -906,7 +906,7 @@ function ActivityTab({
         <li key={a.id} className="flex items-start justify-between gap-4 py-3">
           <div className="min-w-0">
             <p className="text-sm font-medium">{a.label}</p>
-            <p className="text-xs text-muted-foreground">{a.detail.replace(/ — /g, " · ")}</p>
+            <p className="text-xs text-muted-foreground">{a.detail.replace(/ · /g, " · ")}</p>
           </div>
           <p className="shrink-0 text-xs text-muted-foreground">{a.time}</p>
         </li>

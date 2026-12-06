@@ -201,7 +201,7 @@ function normalizeNotifications(value: unknown): NotificationItem[] | undefined 
 const DEMO_NOTIFICATIONS: NotificationItem[] = [
   {
     id: "demo-ai-limit",
-    label: "Exemple — limite IA presque atteinte",
+    label: "Exemple · limite IA presque atteinte",
     detail: "Votre espace approche de sa limite mensuelle.",
     time: "Il y a 2 min",
     read: false,
@@ -212,7 +212,7 @@ const DEMO_NOTIFICATIONS: NotificationItem[] = [
   },
   {
     id: "demo-new-message",
-    label: "Exemple — nouveau message de Camille Martin",
+    label: "Exemple · nouveau message de Camille Martin",
     detail: "Pouvez-vous me partager la présentation de votre solution ?",
     time: "Il y a 8 min",
     read: false,
@@ -222,7 +222,7 @@ const DEMO_NOTIFICATIONS: NotificationItem[] = [
   },
   {
     id: "demo-new-email",
-    label: "Exemple — réponse reçue par email",
+    label: "Exemple · réponse reçue par email",
     detail: "Camille Martin a répondu à votre dernier message.",
     time: "Il y a 10 min",
     read: false,
@@ -232,7 +232,7 @@ const DEMO_NOTIFICATIONS: NotificationItem[] = [
   },
   {
     id: "demo-sync-warning",
-    label: "Exemple — synchronisation à vérifier",
+    label: "Exemple · synchronisation à vérifier",
     detail: "Un connecteur demande votre attention.",
     time: "Il y a 11 min",
     read: true,
@@ -242,7 +242,7 @@ const DEMO_NOTIFICATIONS: NotificationItem[] = [
   },
   {
     id: "demo-new-prospect",
-    label: "Exemple — prospect créé",
+    label: "Exemple · prospect créé",
     detail: "Sophie Bernard a été ajoutée à votre base.",
     time: "Il y a 12 min",
     read: true,
@@ -251,7 +251,7 @@ const DEMO_NOTIFICATIONS: NotificationItem[] = [
   },
   {
     id: "demo-export",
-    label: "Exemple — export CSV terminé",
+    label: "Exemple · export CSV terminé",
     detail: "12 prospects exportés avec succès.",
     time: "Il y a 18 min",
     read: true,

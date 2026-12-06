@@ -46,7 +46,7 @@ import {
 } from "@/components/common/form-kit";
 
 export const Route = createFileRoute("/app/people/new")({
-  head: () => ({ meta: [{ title: "Nouveau prospect — LeadCortex" }] }),
+  head: () => ({ meta: [{ title: "Nouveau prospect · LeadCortex" }] }),
   pendingComponent: () => <CreateFormSkeleton />,
   component: NewPeoplePage,
 });

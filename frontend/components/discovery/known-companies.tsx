@@ -80,15 +80,21 @@ function CompanyRow({
               Radiée
             </Badge>
           )}
-          <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-            {company.category}
-          </span>
+          {company.category && company.category !== "—" && (
+            <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+              {company.category}
+            </span>
+          )}
         </div>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">{company.industry}</p>
-        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <MapPin className="size-2.5 shrink-0" />
-          <span className="truncate">{company.location}</span>
-        </div>
+        {company.industry && company.industry !== "—" && (
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">{company.industry}</p>
+        )}
+        {company.location && company.location !== "—" && (
+          <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <MapPin className="size-2.5 shrink-0" />
+            <span className="truncate">{company.location}</span>
+          </div>
+        )}
       </div>
       <ChevronRight
         className={cn("size-3.5 shrink-0 text-muted-foreground/60", active && "text-primary")}
@@ -131,51 +137,51 @@ function CompanyPreview({
             <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
               SIREN {company.id}
             </p>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {company.category !== "—" && <Badge tone="primary">{company.category}</Badge>}
-              <Badge tone="muted">{company.industry}</Badge>
-              {company.active ? (
-                <Badge tone="success">Active</Badge>
-              ) : (
-                <Badge tone="destructive">Radiée</Badge>
-              )}
-            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {[company.category, company.industry]
+                .filter((v) => v && v !== "—")
+                .join(" · ")}
+              {company.active ? null : <span className="text-destructive"> · Radiée</span>}
+            </p>
           </div>
         </div>
       </div>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 md:p-5">
-        <div className="grid grid-cols-2 gap-2 md:gap-3">
-          <Stat icon={MapPin} label="Localisation" value={company.location} />
-          <Stat
-            icon={Users}
-            label="Effectif"
-            value={
-              company.employees > 0
-                ? `${company.size} (${company.employees.toLocaleString("fr-FR")}+)`
-                : company.size
-            }
-          />
-          <Stat icon={Briefcase} label="Secteur NAF" value={company.industryCode || "—"} />
-          <Stat
-            icon={CalendarDays}
-            label="Créée"
-            value={company.createdAt ? new Date(company.createdAt).getFullYear().toString() : "—"}
-          />
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3 md:gap-x-6">
+          {[
+            { icon: MapPin, label: "Localisation", value: company.location },
+            {
+              icon: Users,
+              label: "Effectif",
+              value:
+                company.employees > 0
+                  ? `${company.size} (${company.employees.toLocaleString("fr-FR")}+)`
+                  : company.size,
+            },
+            { icon: Briefcase, label: "Secteur NAF", value: company.industryCode },
+            {
+              icon: CalendarDays,
+              label: "Créée",
+              value: company.createdAt ? new Date(company.createdAt).getFullYear().toString() : "",
+            },
+          ]
+            .filter((s) => s.value && s.value !== "—")
+            .map((s) => (
+              <Stat key={s.label} icon={s.icon} label={s.label} value={s.value!} />
+            ))}
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-surface/30 p-3 md:p-4">
-          <p className="text-[13px] font-medium text-foreground">
-            Domaine probable
-          </p>
-          <div className="mt-1.5 flex items-center gap-2">
-            <Globe className="size-3.5 text-muted-foreground shrink-0" />
-            <span className="truncate font-mono text-xs md:text-sm">{domain ?? "—"}</span>
+        {domain && (
+          <div>
+            <p className="text-xs text-muted-foreground">Domaine probable</p>
+            <div className="mt-0.5 flex items-center gap-2">
+              <Globe className="size-3.5 text-muted-foreground shrink-0" />
+              <span className="truncate font-mono text-sm">{domain}</span>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">À vérifier avant un envoi.</p>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Vérifiez avant d'utiliser cette adresse pour un envoi.
-          </p>
-        </div>
+        )}
       </div>
 
       <div className="shrink-0 border-t border-border bg-surface/30 p-3 md:p-4">
@@ -212,12 +218,12 @@ function CompanyPreview({
 
 function Stat({ icon: Icon, label, value }: { icon: typeof MapPin; label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-border/70 bg-surface/30 p-2.5">
+    <div>
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Icon className="size-3" />
         {label}
       </div>
-      <div className="mt-1 truncate text-xs font-medium md:text-sm">{value}</div>
+      <div className="mt-0.5 truncate text-sm font-medium">{value}</div>
     </div>
   );
 }

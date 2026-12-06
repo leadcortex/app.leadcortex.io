@@ -2,6 +2,7 @@
 
 import { createFileRoute, Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/ui-primitives";
+import { IntentMark } from "@/components/companies/intent-mark";
 import {
   ArrowDown,
   Bookmark,
@@ -415,8 +416,14 @@ function CompaniesListContent() {
         hideOnMobile: true,
         accessor: (row) => (
           <div className="min-w-0">
-            <div className="truncate text-sm">{row.industry || "Non renseigné"}</div>
-            {row.location && (
+            <div className="truncate text-sm">
+              {row.industry && row.industry !== "—" ? (
+                row.industry
+              ) : (
+                <span className="text-muted-foreground">Secteur à renseigner</span>
+              )}
+            </div>
+            {row.location && row.location !== "—" && (
               <div className="text-xs text-muted-foreground truncate">{row.location}</div>
             )}
           </div>
@@ -449,7 +456,11 @@ function CompaniesListContent() {
               hideOnMobile: true,
               accessor: (row: any) => (
                 <span className="text-sm tabular-nums">
-                  {row.revenue || <span className="text-muted-foreground">Inconnu</span>}
+                  {row.revenue && row.revenue !== "—" ? (
+                    row.revenue
+                  ) : (
+                    <span className="text-muted-foreground">Inconnu</span>
+                  )}
                 </span>
               ),
               cellClassName: "min-w-[90px] md:min-w-[110px]",
@@ -463,28 +474,7 @@ function CompaniesListContent() {
               header: "Intention",
               sortable: true,
               accessor: (row: any) => (
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium",
-                    row.intent === "hot"
-                      ? "bg-primary/10 text-primary"
-                      : row.intent === "warm"
-                        ? "bg-amber-500/12 text-amber-600 dark:text-amber-400"
-                        : "bg-secondary text-muted-foreground",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "size-1.5 rounded-full",
-                      row.intent === "hot"
-                        ? "bg-primary"
-                        : row.intent === "warm"
-                          ? "bg-amber-500"
-                          : "bg-muted-foreground",
-                    )}
-                  />
-                  {intentLabels[row.intent] ?? row.intent}
-                </span>
+                <IntentMark intent={row.intent} label={intentLabels[row.intent] ?? row.intent} />
               ),
               cellClassName: "min-w-[90px] md:min-w-[120px]",
             } as Column<any>,

@@ -37,7 +37,7 @@ export function NoteQuickDialog({ open, onOpenChange, lead, onSaved }: NoteQuick
         <DialogHeader>
           <DialogTitle className="font-display text-xl italic">Ajouter une note</DialogTitle>
           <DialogDescription>
-            Pour {lead.name} — {lead.company}
+            Pour {lead.name} · {lead.company}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">

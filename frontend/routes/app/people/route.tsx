@@ -80,7 +80,7 @@ import { AutoScrollOnDrag, ScrollbarStyles } from "@/components/people/people-ta
 import { cn } from "@/lib/core/utils";
 
 export const Route = createFileRoute("/app/people")({
-  head: () => ({ meta: [{ title: "Prospects — LeadCortex" }] }),
+  head: () => ({ meta: [{ title: "Prospects · LeadCortex" }] }),
   pendingComponent: () => (
     <TableViewSkeleton
       label="Chargement des prospects"

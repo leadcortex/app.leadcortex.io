@@ -14,7 +14,7 @@ import { ContentPageSkeleton } from "@/components/skeletons";
 export const Route = createFileRoute("/support")({
   head: () => ({
     meta: [
-      { title: "Centre d'aide — LeadCortex" },
+      { title: "Centre d'aide, LeadCortex" },
       {
         name: "description",
         content: "Questions fréquentes sur LeadCortex et contact du support.",

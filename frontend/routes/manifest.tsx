@@ -6,7 +6,7 @@ import { SiteNav, SiteFooter } from "@/components/layout/site-nav";
 export const Route = createFileRoute("/manifest")({
   head: () => ({
     meta: [
-      { title: "Manifeste — LeadCortex" },
+      { title: "Manifeste, LeadCortex" },
       {
         name: "description",
         content:
@@ -32,7 +32,7 @@ function ManifestPage() {
         <div className="mt-10 md:mt-16 space-y-6 md:space-y-10 text-base md:text-lg leading-relaxed text-foreground/90">
           <p>
             La prospection B2B moderne est cassée. Cinq outils, deux abonnements enterprise, une
-            équipe SDR qu'aucun founder solo ne peut se payer — et au bout, un email générique
+            équipe SDR qu'aucun founder solo ne peut se payer, et au bout, un email générique
             envoyé par un stagiaire.
           </p>
           <p>

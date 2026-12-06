@@ -6,7 +6,7 @@ import { DocsLayout, DocCallout } from "@/components/layout/docs-layout";
 export const Route = createFileRoute("/docs/enrichissement")({
   head: () => ({
     meta: [
-      { title: "Comprendre les crédits d'enrichissement — Documentation" },
+      { title: "Comprendre les crédits d'enrichissement, Documentation" },
       {
         name: "description",
         content:
@@ -27,8 +27,8 @@ function Page() {
       readingTime="4 min"
     >
       <p>
-        L'enrichissement est l'étape où l'IA de recherche va chercher — email vérifié, téléphone
-        direct, données firmographiques — auprès de plusieurs fournisseurs de données. C'est la
+        L'enrichissement est l'étape où l'IA de recherche va chercher, email vérifié, téléphone
+        direct, données firmographiques, auprès de plusieurs fournisseurs de données. C'est la
         seule action de la plateforme qui consomme des crédits, et ce mécanisme mérite d'être bien
         compris pour ne pas en gaspiller.
       </p>
@@ -38,7 +38,7 @@ function Page() {
         Plutôt que d'interroger un seul fournisseur, LeadCortex utilise un{" "}
         <strong>waterfall</strong> : plusieurs sources de données sont interrogées dans un ordre
         optimisé jusqu'à obtenir un résultat vérifié. Dès qu'une source répond avec une donnée
-        fiable, la chaîne s'arrête — vous ne payez pas pour des appels redondants aux fournisseurs
+        fiable, la chaîne s'arrête, vous ne payez pas pour des appels redondants aux fournisseurs
         suivants.
       </p>
       <p>
@@ -56,7 +56,7 @@ function Page() {
       <p>
         À l'inverse, la recherche de prospects, la consultation des fiches déjà enrichies, la
         création de séquences, l'usage de l'éditeur de workflows et les exports CSV sont{" "}
-        <strong>gratuits et illimités</strong> — seule la donnée neuve obtenue auprès d'un
+        <strong>gratuits et illimités</strong>, seule la donnée neuve obtenue auprès d'un
         fournisseur externe est facturée en crédits.
       </p>
       <p>

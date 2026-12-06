@@ -296,7 +296,7 @@ export function NotificationsPanel() {
                   onClick={() => handleMobilePositionChange(p.value)}
                   label={p.label}
                   hint={p.hint}
-                  ariaLabel={`${p.label} — ${p.hint}`}
+                  ariaLabel={`${p.label} · ${p.hint}`}
                 >
                   <div className="mx-auto w-full max-w-[112px]">
                     <MobileNotificationPreview side={p.value} size={size} />
@@ -326,7 +326,7 @@ export function NotificationsPanel() {
                   onClick={() => handleDesktopPositionChange(p.value)}
                   label={p.label}
                   hint={p.hint}
-                  ariaLabel={`${p.label} — ${p.hint}`}
+                  ariaLabel={`${p.label} · ${p.hint}`}
                 >
                   <BrowserNotificationPreview position={p.value} />
                 </SelectorCard>

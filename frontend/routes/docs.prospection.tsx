@@ -6,7 +6,7 @@ import { DocsLayout, DocCallout } from "@/components/layout/docs-layout";
 export const Route = createFileRoute("/docs/prospection")({
   head: () => ({
     meta: [
-      { title: "Recherche par langage naturel — Documentation" },
+      { title: "Recherche par langage naturel, Documentation" },
       {
         name: "description",
         content:
@@ -77,7 +77,7 @@ function Page() {
       <p>
         Chaque prospect affiche un score basé sur la proximité avec votre ICP déclaré et sur votre
         historique de validation. Marquer des profils comme pertinents ou non affine progressivement
-        ce score pour les recherches suivantes — l'équipe IA apprend de vos décisions, pas
+        ce score pour les recherches suivantes, l'équipe IA apprend de vos décisions, pas
         l'inverse.
       </p>
 

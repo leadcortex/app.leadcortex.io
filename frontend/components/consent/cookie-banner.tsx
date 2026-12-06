@@ -197,7 +197,7 @@ function PreferencesDialog({ consent }: { consent: ConsentState }) {
                 {NECESSARY_INVENTORY.map((item) => (
                   <li key={item.name} className="text-xs leading-relaxed text-muted-foreground">
                     <span className="font-mono text-[11px] text-foreground">{item.name}</span>
-                    {" — "}
+                    {" · "}
                     {item.purpose} <span className="italic">Durée : {item.duration}.</span>
                   </li>
                 ))}
@@ -312,7 +312,7 @@ function CategoryRow({
             {category.providers.map((provider) => (
               <li key={provider.name} className="text-xs leading-relaxed text-muted-foreground">
                 <span className="font-medium text-foreground">{provider.name}</span>
-                {" — "}
+                {" · "}
                 {provider.purpose}{" "}
                 <a
                   href={provider.privacyUrl}

@@ -74,17 +74,16 @@ export function Badge({
   className?: string;
 }) {
   const tones: Record<string, string> = {
-    muted: "bg-secondary text-muted-foreground",
-    primary: "bg-primary/10 text-primary",
-    success: "bg-success/12 text-success",
-    warning: "bg-warning/14 text-warning",
-    destructive: "bg-destructive/12 text-destructive",
+    muted: "text-muted-foreground",
+    primary: "text-primary",
+    success: "text-success",
+    warning: "text-warning",
+    destructive: "text-destructive",
   };
 
+  // Texte seul, sans conteneur : une pastille pour un mot n'apporte rien.
   return (
-    <span
-      className={`inline-flex items-center gap-1 text-[11px] md:text-xs px-2 py-0.5 rounded-full font-medium ${tones[tone]} ${className}`}
-    >
+    <span className={`inline-flex items-center gap-1 text-xs font-medium ${tones[tone]} ${className}`}>
       {children}
     </span>
   );

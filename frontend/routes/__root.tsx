@@ -214,14 +214,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "LeadCortex — Équipe d'agents IA de prospection B2B" },
+      { title: "LeadCortex · Équipe d'agents IA de prospection B2B" },
       {
         name: "description",
         content:
           "L'équipe d'agents IA autonome qui trouve, enrichit et contacte vos leads B2B. Une IA de recherche, une IA de travail. Pour founders solo, duos et équipes commerciales.",
       },
       { name: "author", content: "LeadCortex" },
-      { property: "og:title", content: "LeadCortex — Équipe d'agents IA de prospection B2B" },
+      { property: "og:title", content: "LeadCortex · Équipe d'agents IA de prospection B2B" },
       {
         property: "og:description",
         content:

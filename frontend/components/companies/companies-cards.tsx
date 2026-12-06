@@ -14,6 +14,7 @@ import {
 import { Badge } from "@/components/common/ui-primitives";
 import { CompanyAvatar } from "@/components/company-logo";
 import { intentLabels } from "@/lib/companies/preferences";
+import { IntentMark } from "./intent-mark";
 import { cn } from "@/lib/core/utils";
 import { useDragRangeSelection } from "@/hooks/use-drag-range-selection";
 
@@ -261,17 +262,10 @@ function CardRow({
               </div>
 
               <div className="mt-auto flex items-center gap-2 pt-4">
-                <Badge
-                  tone={
-                    company.intent === "hot"
-                      ? "primary"
-                      : company.intent === "warm"
-                        ? "warning"
-                        : "muted"
-                  }
-                >
-                  {intentLabels[company.intent] ?? company.intent}
-                </Badge>
+                <IntentMark
+                  intent={company.intent}
+                  label={intentLabels[company.intent] ?? company.intent}
+                />
                 {company.saved && (
                   <Bookmark className="size-3.5 fill-primary text-primary ml-auto" />
                 )}

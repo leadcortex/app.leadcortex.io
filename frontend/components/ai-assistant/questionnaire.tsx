@@ -45,7 +45,8 @@ export function Questionnaire({
   const isMobile = useIsMobile();
   const anchor = useRef<HTMLDivElement>(null);
   const [host, setHost] = useState<Element | null>(null);
-  const inPanel = !!host && !isMobile;
+  // Dans le panneau de l'assistant (au-dessus de lui, sinon la feuille passe derrière).
+  const inPanel = !!host;
   const Title = inPanel ? "h2" : DialogTitle;
   const Desc = inPanel ? "p" : DialogDescription;
 
@@ -197,11 +198,14 @@ export function Questionnaire({
         )}
       </div>
 
-      {open && host && !isMobile ? (
-        // Ordinateur : fenêtre centrée dans le panneau de l'assistant, pas dans l'écran.
+      {open && host ? (
+        // Fenêtre centrée dans le panneau de l'assistant (feuille du bas sur mobile).
         createPortal(
           <div
-            className="absolute inset-0 z-50 grid place-items-center bg-foreground/40 p-4"
+            className={cn(
+              "absolute inset-0 z-50 flex justify-center bg-foreground/40",
+              isMobile ? "items-end" : "items-center p-4",
+            )}
             onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}
             onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
           >
@@ -209,14 +213,17 @@ export function Questionnaire({
               role="dialog"
               aria-modal="true"
               aria-label="Questions de l'assistant"
-              className="relative grid max-h-full w-full max-w-sm gap-5 overflow-y-auto rounded-3xl border border-border bg-background p-5"
+              className={cn(
+                "relative grid max-h-full w-full gap-5 overflow-y-auto border border-border bg-background p-5",
+                isMobile ? "rounded-t-3xl pb-[max(env(safe-area-inset-bottom),1.25rem)]" : "max-w-sm rounded-3xl",
+              )}
             >
               {body}
               <button
                 type="button"
                 aria-label="Fermer"
                 onClick={() => setOpen(false)}
-                className="absolute right-3 top-3 grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-surface"
+                className="absolute right-4 top-9 grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-surface"
               >
                 <X className="size-4" />
               </button>

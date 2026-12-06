@@ -6,7 +6,7 @@ import { DocsLayout, DocCallout } from "@/components/layout/docs-layout";
 export const Route = createFileRoute("/docs/workflows")({
   head: () => ({
     meta: [
-      { title: "L'éditeur de workflows — Documentation" },
+      { title: "L'éditeur de workflows, Documentation" },
       {
         name: "description",
         content:
@@ -22,13 +22,13 @@ function Page() {
     <DocsLayout
       eyebrow="Automatisation"
       title="L'éditeur de workflows"
-      description="Blocs, connexions, exécution — construire un pipeline visuel."
+      description="Blocs, connexions, exécution, construire un pipeline visuel."
       currentHref="/docs/workflows"
       readingTime="6 min"
     >
       <p>
         L'éditeur de workflows est un canevas visuel qui permet d'enchaîner des blocs —
-        déclencheurs, actions, conditions — pour automatiser un pipeline complet, de la détection
+        déclencheurs, actions, conditions, pour automatiser un pipeline complet, de la détection
         d'un signal jusqu'à l'entrée en séquence, sans écrire une ligne de code.
       </p>
 
@@ -47,19 +47,19 @@ function Page() {
       <p>Chaque bloc appartient à une catégorie, identifiable par sa couleur sur le canevas :</p>
       <ul>
         <li>
-          <strong>Déclencheurs</strong> — nouveau signal détecté, prospect ajouté à une liste,
+          <strong>Déclencheurs</strong>, nouveau signal détecté, prospect ajouté à une liste,
           réponse reçue, échéance atteinte.
         </li>
         <li>
-          <strong>Actions</strong> — enrichir un profil, ajouter à une séquence, créer une tâche,
+          <strong>Actions</strong>, enrichir un profil, ajouter à une séquence, créer une tâche,
           notifier sur Slack, appeler un webhook.
         </li>
         <li>
-          <strong>Conditions</strong> — bifurcation selon un score, un secteur, une donnée enrichie
+          <strong>Conditions</strong>, bifurcation selon un score, un secteur, une donnée enrichie
           ou le résultat d'une étape précédente.
         </li>
         <li>
-          <strong>IA</strong> — génération de contenu, scoring personnalisé, résumé, extraction de
+          <strong>IA</strong>, génération de contenu, scoring personnalisé, résumé, extraction de
           données. Ces blocs s'appuient sur votre équipe IA (recherche + travail) et peuvent être
           ciblés différemment selon la nature de la tâche.
         </li>
@@ -68,7 +68,7 @@ function Page() {
       <h2 id="connexions">Connexions et contraintes</h2>
       <p>
         Les blocs se relient en tirant un câble d'un port de sortie vers un port d'entrée. Le moteur
-        de contraintes empêche les connexions incohérentes — par exemple relier une action d'envoi
+        de contraintes empêche les connexions incohérentes, par exemple relier une action d'envoi
         d'email directement à un déclencheur, ou enchaîner deux blocs incompatibles au niveau du
         contexte de données qu'ils manipulent. Une connexion refusée s'accompagne toujours d'une
         explication au survol.
@@ -76,7 +76,7 @@ function Page() {
       <DocCallout tone="info" title="Insertion sur un câble existant">
         <p>
           Glissez-déposez un nouveau bloc directement sur un câble existant pour l'insérer entre
-          deux blocs déjà connectés — les deux connexions se reforment automatiquement autour du
+          deux blocs déjà connectés, les deux connexions se reforment automatiquement autour du
           nouveau bloc.
         </p>
       </DocCallout>
@@ -85,7 +85,7 @@ function Page() {
       <p>
         Un workflow peut être exécuté manuellement pour un test, ou activé pour tourner en continu
         sur les déclencheurs configurés. L'historique d'exécution conserve, pour chaque passage,
-        l'état de chaque bloc et les données qui ont transité — utile pour diagnostiquer pourquoi un
+        l'état de chaque bloc et les données qui ont transité, utile pour diagnostiquer pourquoi un
         prospect n'a pas suivi le chemin attendu.
       </p>
 

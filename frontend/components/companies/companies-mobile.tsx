@@ -5,6 +5,7 @@ import { Bookmark, Building2, Check, MapPin, Users } from "@/components/icons";
 import { CompanyAvatar } from "@/components/company-logo";
 import { cn } from "@/lib/core/utils";
 import { intentLabels } from "@/lib/companies/preferences";
+import { IntentMark } from "./intent-mark";
 import type { CardContextBind } from "@/components/companies/companies-cards";
 import { useDragRangeSelection } from "@/hooks/use-drag-range-selection";
 import { MobilePager, usePagedList } from "@/components/common/mobile-pager";
@@ -180,20 +181,7 @@ function MobileCompanyCard({
             <span className="min-w-0 break-words text-sm font-medium leading-snug">
               {company.name}
             </span>
-            {intent && (
-            <span
-              className={cn(
-                "shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium",
-                company.intent === "hot"
-                  ? "bg-primary/15 text-primary"
-                  : company.intent === "warm"
-                    ? "bg-amber-500/15 text-amber-600"
-                    : "bg-secondary text-muted-foreground",
-              )}
-            >
-              {intent}
-            </span>
-            )}
+            {intent && <IntentMark intent={company.intent} label={intent} className="shrink-0" />}
           </div>
           {meta && <div className="mt-0.5 truncate text-xs text-muted-foreground">{meta}</div>}
           <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">

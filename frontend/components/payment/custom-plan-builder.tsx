@@ -68,7 +68,7 @@ const SEGMENT_COLORS = [
 function PriceTag({ price, label }: { price: number; label: string }) {
   if (price === 0) {
     const none = label === "Non" || label === "0";
-    return <span className="text-[11px] text-muted-foreground">{none ? "—" : "Inclus"}</span>;
+    return <span className="text-[11px] text-muted-foreground">{none ? "" : "Inclus"}</span>;
   }
   return <span className="text-sm font-bold tabular-nums text-foreground">+ {eur(price)}</span>;
 }

@@ -2316,3 +2316,14 @@ html[data-kb-open] .kb-hide {
 .toaster.toaster [data-sonner-toast] {
   box-shadow: none;
 }
+
+/* Pas de pastille pour un mot : les petits libellés arrondis (fond teinté + texte de la même
+   couleur) deviennent du texte simple. Les pastilles de comptage (min-w) et les étiquettes
+   cliquables (groupe "tag") restent. */
+span.rounded-full[class*="py-0.5"]:not([class*="min-w"]):not([class*="group/tag"]),
+span.rounded-full[class*="py-px"]:not([class*="min-w"]) {
+  background: transparent !important;
+  border-color: transparent !important;
+  padding-inline: 0 !important;
+  border-radius: 0 !important;
+}

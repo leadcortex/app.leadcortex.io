@@ -6,7 +6,7 @@ import { DocsLayout, DocCallout } from "@/components/layout/docs-layout";
 export const Route = createFileRoute("/docs/integrations-ia")({
   head: () => ({
     meta: [
-      { title: "Modèles IA & BYOK — Documentation" },
+      { title: "Modèles IA & BYOK, Documentation" },
       {
         name: "description",
         content:
@@ -38,11 +38,11 @@ function Page() {
       </p>
       <ul>
         <li>
-          <strong>Modèles inclus</strong> — utilisables immédiatement, sans configuration ni clé
+          <strong>Modèles inclus</strong>, utilisables immédiatement, sans configuration ni clé
           API. Idéal pour démarrer ou pour un usage léger.
         </li>
         <li>
-          <strong>BYOK (bring your own key)</strong> — vous branchez vos propres clés. Aucune marge
+          <strong>BYOK (bring your own key)</strong>, vous branchez vos propres clés. Aucune marge
           sur les tokens : vous payez votre fournisseur au prix réel.
         </li>
       </ul>
@@ -56,34 +56,34 @@ function Page() {
       </p>
       <p>
         Bonus BYOK : <strong>le chat avec les agents devient illimité</strong>. Vous n'êtes plus
-        contraint par un quota de messages — vous payez simplement votre fournisseur au token.
+        contraint par un quota de messages, vous payez simplement votre fournisseur au token.
       </p>
 
       <h2 id="marques">Marques compatibles</h2>
       <p>Selon le mode choisi, chaque rôle peut être attribué à l'une des marques suivantes :</p>
       <ul>
         <li>
-          <strong>Claude (Anthropic)</strong> — excellente rédaction, raisonnement nuancé. Inclus.
+          <strong>Claude (Anthropic)</strong>, excellente rédaction, raisonnement nuancé. Inclus.
         </li>
         <li>
-          <strong>Gemini (Google)</strong> — polyvalent, grande fenêtre de contexte. Inclus.
+          <strong>Gemini (Google)</strong>, polyvalent, grande fenêtre de contexte. Inclus.
         </li>
         <li>
-          <strong>ChatGPT (OpenAI)</strong> — référence généraliste, robuste sur tous les sujets.
+          <strong>ChatGPT (OpenAI)</strong>, référence généraliste, robuste sur tous les sujets.
           Inclus.
         </li>
         <li>
-          <strong>Perplexity</strong> — recherche web augmentée avec citations. Inclus, mais
+          <strong>Perplexity</strong>, recherche web augmentée avec citations. Inclus, mais
           uniquement disponible pour le rôle « recherche ».
         </li>
         <li>
-          <strong>DeepSeek</strong> — raisonnement structuré et analytique. Via clé API.
+          <strong>DeepSeek</strong>, raisonnement structuré et analytique. Via clé API.
         </li>
         <li>
-          <strong>Mistral</strong> — modèles européens rapides et efficaces. Via clé API.
+          <strong>Mistral</strong>, modèles européens rapides et efficaces. Via clé API.
         </li>
         <li>
-          <strong>Groq</strong> — inférence ultra-rapide pour les tâches courtes. Via clé API.
+          <strong>Groq</strong>, inférence ultra-rapide pour les tâches courtes. Via clé API.
         </li>
       </ul>
 
@@ -97,7 +97,7 @@ function Page() {
         </li>
         <li>Attribuez une marque à chaque rôle : une IA de recherche, une IA de travail.</li>
         <li>
-          Optionnel — définissez des <strong>instructions permanentes</strong> (system prompt) que
+          Optionnel, définissez des <strong>instructions permanentes</strong> (system prompt) que
           l'équipe suivra dans toutes ses réponses.
         </li>
       </ol>

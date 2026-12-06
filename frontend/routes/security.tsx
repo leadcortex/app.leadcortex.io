@@ -17,13 +17,13 @@ import { ContentPageSkeleton } from "@/components/skeletons";
 export const Route = createFileRoute("/security")({
   head: () => ({
     meta: [
-      { title: "Sécurité — LeadCortex" },
+      { title: "Sécurité, LeadCortex" },
       {
         name: "description",
         content:
           "Comment LeadCortex protège vos données : chiffrement, gestion des clés BYOK, isolation des workspaces, hébergement et divulgation responsable.",
       },
-      { property: "og:title", content: "Sécurité — LeadCortex" },
+      { property: "og:title", content: "Sécurité, LeadCortex" },
     ],
   }),
   pendingComponent: () => <ContentPageSkeleton />,

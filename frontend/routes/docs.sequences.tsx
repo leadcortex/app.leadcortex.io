@@ -6,7 +6,7 @@ import { DocsLayout, DocCallout } from "@/components/layout/docs-layout";
 export const Route = createFileRoute("/docs/sequences")({
   head: () => ({
     meta: [
-      { title: "Séquences & outreach — Documentation" },
+      { title: "Séquences & outreach, Documentation" },
       {
         name: "description",
         content:
@@ -27,8 +27,8 @@ function Page() {
       readingTime="5 min"
     >
       <p>
-        Une séquence est une suite d'étapes programmées — email, tâche manuelle, appel, délai
-        d'attente — que LeadCortex exécute automatiquement pour chaque prospect qui y entre. C'est
+        Une séquence est une suite d'étapes programmées, email, tâche manuelle, appel, délai
+        d'attente, que LeadCortex exécute automatiquement pour chaque prospect qui y entre. C'est
         le mécanisme qui transforme une liste de contacts enrichis en conversations réelles.
       </p>
 
