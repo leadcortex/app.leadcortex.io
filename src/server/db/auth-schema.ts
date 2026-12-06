@@ -292,22 +292,33 @@ export const subscriptions = pgTable(
   (table) => [index("subscriptions_user_idx").on(table.userId)],
 );
 
-export const userProfiles = pgTable("user_profiles", {
-  userId: uuid("user_id")
-    .primaryKey()
-    .references(() => users.id, { onDelete: "cascade" }),
-  role: varchar("role", { length: 120 }),
-  icp: varchar("icp", { length: 2000 }),
-  channel: varchar("channel", { length: 120 }),
-  sector: varchar("sector", { length: 120 }),
-  goal: varchar("goal", { length: 120 }),
-  tone: varchar("tone", { length: 120 }),
-  valueProposition: varchar("value_proposition", { length: 2000 }),
-  objections: varchar("objections", { length: 2000 }),
-  completedAt: timestamp("completed_at", { withTimezone: true, mode: "date" }),
-  skippedAt: timestamp("skipped_at", { withTimezone: true, mode: "date" }),
-  updatedAt: createdAt("updated_at"),
-});
+export const userProfiles = pgTable(
+  "user_profiles",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: varchar("role", { length: 120 }),
+    icp: varchar("icp", { length: 2000 }),
+    channel: varchar("channel", { length: 120 }),
+    sector: varchar("sector", { length: 120 }),
+    goal: varchar("goal", { length: 120 }),
+    tone: varchar("tone", { length: 120 }),
+    valueProposition: varchar("value_proposition", { length: 2000 }),
+    objections: varchar("objections", { length: 2000 }),
+    completedAt: timestamp("completed_at", { withTimezone: true, mode: "date" }),
+    skippedAt: timestamp("skipped_at", { withTimezone: true, mode: "date" }),
+    // Préférences métier qui suivent l'utilisateur (voir account/preferences.server.ts).
+    preferences: jsonb("preferences").notNull().default({}),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [
+    check(
+      "user_profiles_preferences_check",
+      sql`jsonb_typeof(${table.preferences}) = 'object' and pg_column_size(${table.preferences}) <= 32768`,
+    ),
+  ],
+);
 
 export const userApiKeys = pgTable(
   "user_api_keys",

@@ -329,6 +329,7 @@ describe("droits des rôles", () => {
       user_profiles: { lc_app: ["INSERT", "SELECT", "UPDATE"] },
       users: {
         lc_app: [
+          "DELETE",
           "SELECT",
           "UPDATE(avatar_url)",
           "UPDATE(first_name)",

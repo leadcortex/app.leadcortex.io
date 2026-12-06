@@ -113,6 +113,20 @@
       "when": 1796457247300,
       "tag": "0015_subscriptions_droits_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796556644680,
+      "tag": "0016_user_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796556648834,
+      "tag": "0017_account_suppression_droits",
+      "breakpoints": true
     }
   ]
 }
