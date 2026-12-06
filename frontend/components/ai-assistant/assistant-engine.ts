@@ -399,3 +399,24 @@ export function getPersonalizationHint(): string {
   if (ratio <= 0.3) return "L'utilisateur préfère des réponses plus détaillées et explicatives.";
   return "";
 }
+
+export type QuestionnaireAnswer = { picked: string[]; other: string };
+
+/** Réponses d'un questionnaire en texte simple : numéro de la question, lettre de l'option. */
+export function formatQuestionnaireAnswers(
+  questions: QuestionnaireQuestion[],
+  answers: QuestionnaireAnswer[],
+): string {
+  return questions
+    .map((q, i) => {
+      const a = answers[i] ?? { picked: [], other: "" };
+      const letters = a.picked.map((o) => String.fromCharCode(65 + q.options.indexOf(o)));
+      const other = a.other.trim();
+      const labels = [...a.picked, ...(other && a.picked.length ? [other] : [])].join(" ; ");
+      const reply = !a.picked.length
+        ? `Réponse : ${other || "aucune"}`
+        : `Réponse ${letters.join(", ")}${other ? " + autre" : ""} : ${labels}`;
+      return `${i + 1}. ${q.q}\n${reply}`;
+    })
+    .join("\n\n");
+}

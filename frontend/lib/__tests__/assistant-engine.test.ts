@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   hashMessage,
   parseMessageSegments,
+  formatQuestionnaireAnswers,
   pageLabel,
 } from "@/components/ai-assistant/assistant-engine";
 
@@ -93,5 +94,23 @@ describe("bloc questionnaire", () => {
   it("n'affiche rien tant que le JSON est incomplet", () => {
     const segs = parseMessageSegments('Texte\n```questionnaire\n{"questions":[{"q":"To');
     expect(segs).toHaveLength(1);
+  });
+});
+
+describe("formatQuestionnaireAnswers", () => {
+  it("numérote les questions et lettre les options", () => {
+    const qs = [
+      { q: "Ton ?", options: ["Direct", "Doux"] },
+      { q: "Canaux ?", options: ["E-mail", "LinkedIn", "Appel"], multiple: true },
+      { q: "Ville ?", options: ["Lyon"] },
+    ];
+    const text = formatQuestionnaireAnswers(qs, [
+      { picked: ["Doux"], other: "" },
+      { picked: ["E-mail", "Appel"], other: "SMS" },
+      { picked: [], other: "Nantes" },
+    ]);
+    expect(text).toBe(
+      "1. Ton ?\nRéponse B : Doux\n\n2. Canaux ?\nRéponse A, C + autre : E-mail ; Appel ; SMS\n\n3. Ville ?\nRéponse : Nantes",
+    );
   });
 });

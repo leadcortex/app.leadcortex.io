@@ -188,10 +188,12 @@ export function MessageContent({
   text,
   className,
   onAnswer,
+  autoOpen,
 }: {
   text: string;
   className?: string;
   onAnswer?: (text: string) => void;
+  autoOpen?: boolean;
 }) {
   const segments = parseMessageSegments(text);
 
@@ -202,7 +204,12 @@ export function MessageContent({
           case "code":
             return <CodeBlock key={i} code={s.content} language={s.language} />;
           case "questionnaire":
-            return <Questionnaire key={i} questions={s.questions} {...(onAnswer ? { onAnswer } : {})} />;
+            return <Questionnaire
+                key={i}
+                questions={s.questions}
+                {...(onAnswer ? { onAnswer } : {})}
+                {...(autoOpen === undefined ? {} : { autoOpen })}
+              />;
           case "table":
             return (
               <ScrollableTable

@@ -1370,6 +1370,7 @@ function AssistantPanel({
                         <MessageContent
                           text={m.text}
                           {...(m.id === lastAgentId && !isStreaming ? { onAnswer: (t: string) => void send(t) } : {})}
+                          autoOpen={Date.now() - m.createdAt < 20_000}
                         />
                       )}
                     </div>
