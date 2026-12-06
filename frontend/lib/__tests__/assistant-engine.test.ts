@@ -80,3 +80,18 @@ describe("parseMessageSegments", () => {
     expect(parseMessageSegments("")).toEqual([]);
   });
 });
+
+describe("bloc questionnaire", () => {
+  it("devient un segment questionnaire", () => {
+    const src = 'Avant de rédiger :\n```questionnaire\n{"questions":[{"q":"Ton ?","options":["Direct","Doux"]}]}\n```';
+    const segs = parseMessageSegments(src);
+    expect(segs[1]).toEqual({
+      type: "questionnaire",
+      questions: [{ q: "Ton ?", options: ["Direct", "Doux"], multiple: false }],
+    });
+  });
+  it("n'affiche rien tant que le JSON est incomplet", () => {
+    const segs = parseMessageSegments('Texte\n```questionnaire\n{"questions":[{"q":"To');
+    expect(segs).toHaveLength(1);
+  });
+});

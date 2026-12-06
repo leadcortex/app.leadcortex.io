@@ -1344,7 +1344,10 @@ function AssistantPanel({
                           {m.text}
                         </p>
                       ) : (
-                        <MessageContent text={m.text} />
+                        <MessageContent
+                          text={m.text}
+                          {...(m.id === lastAgentId && !isStreaming ? { onAnswer: (t: string) => void send(t) } : {})}
+                        />
                       )}
                     </div>
                   )}

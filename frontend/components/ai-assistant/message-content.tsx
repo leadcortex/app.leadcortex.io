@@ -7,6 +7,7 @@ import { Check } from "@/components/icons";
 import { CodeBlock } from "@/components/ui/code-block";
 import { ScrollableTable } from "@/components/ui/scrollable-table";
 import { cn } from "@/lib/core/utils";
+import { Questionnaire } from "./questionnaire";
 import { parseMessageSegments, type TableAlign } from "./assistant-engine";
 
 /** Gras, italique, code en ligne et liens [texte](https://…). */
@@ -183,7 +184,15 @@ function TextSegment({ content }: { content: string }) {
   return <div className="space-y-2">{blocks}</div>;
 }
 
-export function MessageContent({ text, className }: { text: string; className?: string }) {
+export function MessageContent({
+  text,
+  className,
+  onAnswer,
+}: {
+  text: string;
+  className?: string;
+  onAnswer?: (text: string) => void;
+}) {
   const segments = parseMessageSegments(text);
 
   return (
@@ -192,6 +201,8 @@ export function MessageContent({ text, className }: { text: string; className?: 
         switch (s.type) {
           case "code":
             return <CodeBlock key={i} code={s.content} language={s.language} />;
+          case "questionnaire":
+            return <Questionnaire key={i} questions={s.questions} {...(onAnswer ? { onAnswer } : {})} />;
           case "table":
             return (
               <ScrollableTable

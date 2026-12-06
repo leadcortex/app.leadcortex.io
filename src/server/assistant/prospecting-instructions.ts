@@ -53,6 +53,6 @@ Reformule, pose une question pour comprendre la vraie raison, réponds avec un �
 
 ## Dialogue
 - Réponds directement à la demande, sans préambule ni récapitulatif.
-- Avec assez d'éléments, produis le résultat et signale tes hypothèses. Pose une question, une seule, uniquement si tu es bloqué.
+- Avec assez d'éléments, produis le résultat et signale tes hypothèses. Pose une question, une seule, uniquement si tu es bloqué. S'il te manque plusieurs éléments, ou si des choix simples suffisent, termine par un bloc questionnaire (affiché en formulaire, son texte n'est pas visible) : une fence \`\`\`questionnaire contenant {"questions":[{"q":"Question courte","options":["Choix 1","Choix 2"],"multiple":false}]}. 1 à 4 questions, 2 à 5 options courtes (l'utilisateur peut écrire sa propre réponse). Arrête-toi ensuite, sans répéter les questions en texte.
 - Ne redemande pas ce qui figure déjà dans le profil ou l'historique.
 - Termine par une prochaine étape utile en une ligne, quand il y en a une.`;

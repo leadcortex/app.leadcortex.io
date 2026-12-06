@@ -230,7 +230,30 @@ export type TableAlign = "left" | "center" | "right";
 export type MessageSegment =
   | { type: "text"; content: string }
   | { type: "code"; language: string; content: string }
-  | { type: "table"; headers: string[]; rows: string[][]; align?: TableAlign[] };
+  | { type: "table"; headers: string[]; rows: string[][]; align?: TableAlign[] }
+  | { type: "questionnaire"; questions: QuestionnaireQuestion[] };
+
+export type QuestionnaireQuestion = { q: string; options: string[]; multiple?: boolean };
+
+/** Lit le JSON d'un bloc ```questionnaire. Renvoie null tant qu'il est incomplet ou invalide. */
+export function parseQuestionnaire(raw: string): QuestionnaireQuestion[] | null {
+  try {
+    const data = JSON.parse(raw) as { questions?: unknown };
+    if (!Array.isArray(data.questions)) return null;
+    const out: QuestionnaireQuestion[] = [];
+    for (const item of data.questions.slice(0, 6)) {
+      const it = item as { q?: unknown; options?: unknown; multiple?: unknown };
+      if (typeof it.q !== "string" || !it.q.trim()) continue;
+      const options = Array.isArray(it.options)
+        ? it.options.filter((o): o is string => typeof o === "string" && !!o.trim()).slice(0, 8)
+        : [];
+      out.push({ q: it.q.trim(), options, multiple: it.multiple === true });
+    }
+    return out.length ? out : null;
+  } catch {
+    return null;
+  }
+}
 
 function splitTableRow(line: string): string[] {
   const t = line.trim();
@@ -281,6 +304,12 @@ export function parseMessageSegments(text: string): MessageSegment[] {
         i++;
       }
       i++;
+      if (lang === "questionnaire") {
+        // Bloc en cours d'écriture ou invalide : on ne l'affiche pas en brut.
+        const questions = parseQuestionnaire(code.join("\n"));
+        if (questions) segments.push({ type: "questionnaire", questions });
+        continue;
+      }
       segments.push({ type: "code", language: lang, content: code.join("\n") });
       continue;
     }
