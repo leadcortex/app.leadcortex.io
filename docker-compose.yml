@@ -1,5 +1,8 @@
 # docker-compose.yml
 
+# Nom figé : sans lui, renommer le dossier créerait une base locale vide.
+name: appleadcortexio
+
 services:
   postgres:
     image: postgres:16-alpine
