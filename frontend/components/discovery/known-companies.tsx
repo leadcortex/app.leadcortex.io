@@ -18,6 +18,7 @@ import {
   Briefcase,
 } from "@/components/icons";
 import { Badge } from "@/components/common/ui-primitives";
+import { TitledBox } from "./titled-box";
 import { useAppStore } from "@/lib/state/store";
 import { cn } from "@/lib/core/utils";
 import { ResizableSplit } from "@/components/common/resizable-split";
@@ -173,14 +174,12 @@ function CompanyPreview({
         </div>
 
         {domain && (
-          <div>
-            <p className="text-xs text-muted-foreground">Domaine probable</p>
-            <div className="mt-0.5 flex items-center gap-2">
+          <TitledBox title="Domaine probable" aside="À vérifier avant un envoi">
+            <div className="flex items-center gap-2">
               <Globe className="size-3.5 text-muted-foreground shrink-0" />
               <span className="truncate font-mono text-sm">{domain}</span>
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">À vérifier avant un envoi.</p>
-          </div>
+          </TitledBox>
         )}
       </div>
 
@@ -218,13 +217,10 @@ function CompanyPreview({
 
 function Stat({ icon: Icon, label, value }: { icon: typeof MapPin; label: string; value: string }) {
   return (
-    <div>
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Icon className="size-3" />
-        {label}
-      </div>
-      <div className="mt-0.5 truncate text-sm font-medium">{value}</div>
-    </div>
+    <TitledBox title={label} boxClassName="flex items-center gap-2 px-3 py-2">
+      <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+      <span className="truncate text-sm font-medium">{value}</span>
+    </TitledBox>
   );
 }
 
@@ -432,19 +428,6 @@ export function KnownCompaniesExplorer({ preselect = false }: { preselect?: bool
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <h3 className="truncate text-base font-semibold">
-          {query.trim() ? "Résultats" : "Suggestions"}
-        </h3>
-        <span className="shrink-0 text-xs text-muted-foreground">
-          {hasQuery
-            ? `${results.length} résultat${results.length > 1 ? "s" : ""}`
-            : defaultsLoading
-              ? "Chargement…"
-              : "Ou tapez pour chercher"}
-        </span>
-      </div>
-
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {(hasQuery ? loading : defaultsLoading) ? (
           <div className="p-6 text-center">
@@ -504,6 +487,18 @@ export function KnownCompaniesExplorer({ preselect = false }: { preselect?: bool
 
   return (
     <>
+      <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
+        <h3 className="truncate text-base font-semibold">
+          {query.trim() ? "Résultats" : "Suggestions"}
+        </h3>
+        <span className="shrink-0 text-xs text-muted-foreground">
+          {hasQuery
+            ? `${results.length} résultat${results.length > 1 ? "s" : ""}`
+            : defaultsLoading
+              ? "Chargement…"
+              : "Ou tapez pour chercher"}
+        </span>
+      </div>
       <ResizableSplit
         left={leftPane}
         right={<CompanyPreview company={selected} onAdd={handleAdd} />}

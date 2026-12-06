@@ -18,6 +18,7 @@ import {
   Users,
 } from "@/components/icons";
 import { Badge } from "@/components/common/ui-primitives";
+import { TitledBox } from "./titled-box";
 import { useAppStore } from "@/lib/state/store";
 import { cn } from "@/lib/core/utils";
 import { CompanyLogo } from "@/components/company-logo";
@@ -515,20 +516,14 @@ function PersonPreview({
           <Stat icon={Building2} label="Entreprise" value={person.company} />
         </div>
 
-        <div className="list-item-atelier p-3 md:p-4">
-          <p className="text-[13px] font-medium text-foreground">
-            Signal d'intérêt
-          </p>
-          <div className="mt-1.5 flex items-center gap-2">
+        <TitledBox title="Signal d'intérêt">
+          <div className="flex items-center gap-2">
             <Radio className="size-3.5 text-primary shrink-0" />
             <span className="text-xs md:text-sm">{person.signal}</span>
           </div>
-        </div>
+        </TitledBox>
 
-        <div className="list-item-atelier space-y-2 p-3 md:p-4">
-          <p className="text-[13px] font-medium text-foreground">
-            Contact probable
-          </p>
+        <TitledBox title="Contact probable" aside="À vérifier avant tout envoi" boxClassName="space-y-2">
           <div className="flex items-center gap-2 text-xs md:text-sm">
             <Mail className="size-3.5 text-muted-foreground shrink-0" />
             <span className="truncate font-mono">{person.email}</span>
@@ -542,23 +537,17 @@ function PersonPreview({
             <Linkedin className="size-3.5 shrink-0" />
             <span className="truncate font-mono">{person.linkedin}</span>
           </a>
-          <p className="text-xs text-muted-foreground">
-            Coordonnées probables, à vérifier avant tout envoi.
-          </p>
-        </div>
+        </TitledBox>
 
-        <div className="list-item-atelier border-primary/25 bg-primary/[0.04] p-3 md:p-4">
-          <p className="text-[13px] font-medium text-primary">
-            Angle d'approche suggéré
-          </p>
-          <p className="mt-1 text-xs md:text-sm text-primary">
+        <TitledBox title="Angle d'approche suggéré">
+          <p className="text-xs md:text-sm">
             {person.score >= 9
               ? `Signaux très forts : approche directe, personnalisée sur ${person.signal}.`
               : person.score >= 8
                 ? `Intérêt modéré : entrer par la valeur métier (${person.signal}).`
                 : `À surveiller : initier un premier contact sans pression.`}
           </p>
-        </div>
+        </TitledBox>
       </div>
 
       <div className="shrink-0 border-t border-border bg-surface/30 p-3 md:p-4">
@@ -601,13 +590,10 @@ function Stat({
   value: string;
 }) {
   return (
-    <div className="list-item-atelier p-2.5">
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Icon className="size-3" />
-        {label}
-      </div>
-      <div className="mt-1 truncate text-xs font-medium md:text-sm">{value}</div>
-    </div>
+    <TitledBox title={label} boxClassName="flex items-center gap-2 px-3 py-2">
+      <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+      <span className="truncate text-sm font-medium">{value}</span>
+    </TitledBox>
   );
 }
 
@@ -804,15 +790,6 @@ export function KnownPeopleExplorer({ preselect = false }: { preselect?: boolean
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <h3 className="truncate text-base font-semibold">
-          {query.trim() ? "Résultats" : "Décideurs connus"}
-        </h3>
-        <span className="counter-pill counter-pill--sm">
-          {filtered.length}
-        </span>
-      </div>
-
       <div className="min-h-0 flex-1 overflow-y-auto py-1">
         {visible.length === 0 ? (
           <div className="p-6 text-center text-xs text-muted-foreground">
@@ -864,16 +841,13 @@ export function KnownPeopleExplorer({ preselect = false }: { preselect?: boolean
 
   return (
     <>
-      <section className="section-atelier p-3 md:p-4">
-        <div className="section-atelier__head">
-          <div className="flex items-center gap-2 min-w-0">
-            <Users className="size-4 shrink-0 text-muted-foreground" />
-            <h2 className="section-atelier__title truncate text-base md:text-lg">
-              Décideurs connus
-            </h2>
-          </div>
-          <span className="counter-pill shrink-0">
-            {KNOWN_PEOPLE.length}
+      <section>
+        <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
+          <h2 className="truncate text-base font-semibold md:text-lg">
+            {query.trim() ? "Résultats" : "Décideurs connus"}
+          </h2>
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {query.trim() ? filtered.length : KNOWN_PEOPLE.length}
           </span>
         </div>
 
