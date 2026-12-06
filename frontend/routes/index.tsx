@@ -9,7 +9,7 @@ import { LandingIntegrations } from "@/components/landing/landing-integrations";
 import { LandingFeatures } from "@/components/landing/landing-features";
 import { LandingPersonas } from "@/components/landing/landing-personas";
 import { LandingPricing } from "@/components/landing/landing-pricing";
-import { LeadCortexTablet } from "@/components/landing/lead-cortex-tablet";
+import { SonavitTablet } from "@/components/landing/lead-cortex-tablet";
 import { LandingDocs } from "@/components/landing/landing-docs";
 import { LandingFaq } from "@/components/landing/landing-faq";
 import { LandingFooter } from "@/components/landing/landing-footer";
@@ -17,7 +17,7 @@ import { LandingFooter } from "@/components/landing/landing-footer";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "LeadCortex · Agents IA de prospection B2B" },
+      { title: "Sonavit · Agents IA de prospection B2B" },
       {
         name: "description",
         content: "Deux agents IA trouvent vos prospects B2B, vérifient leurs coordonnées et préparent les messages.",
@@ -51,7 +51,7 @@ function LandingPage() {
         <Divider />
         <LandingPricing />
         <Divider />
-        <LeadCortexTablet />
+        <SonavitTablet />
         <LandingDocs />
         <Divider />
         <LandingFaq />

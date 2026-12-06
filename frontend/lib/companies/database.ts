@@ -203,7 +203,7 @@ export async function searchCompanies(query: string, limit = 20): Promise<Compan
 
   const [sireneResult, gleifResult] = await Promise.allSettled([
     fetch(`${API_BASE}/search?q=${encodeURIComponent(q)}&per_page=${Math.min(limit, 25)}&page=1`, {
-      headers: { Accept: "application/json", "User-Agent": "LeadCortex/1.0" },
+      headers: { Accept: "application/json", "User-Agent": "Sonavit/1.0" },
     }).then(async (response) => {
       if (!response.ok) throw new Error(`SIRENE HTTP ${response.status}`);
       const json = (await response.json()) as { results?: RawEntreprise[] };

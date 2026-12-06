@@ -12,7 +12,7 @@ export function BrandLogoMark({
   size = 32,
   className,
   color,
-  "aria-label": ariaLabel = "LeadCortex",
+  "aria-label": ariaLabel = "Sonavit",
   ...props
 }: BrandLogoMarkProps) {
   return (

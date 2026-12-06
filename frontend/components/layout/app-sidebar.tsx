@@ -189,7 +189,7 @@ export function AppSidebar({ badges = {} }: { badges?: Record<string, string> })
           )}
         >
           {collapsed ? (
-            <Link to="/app" aria-label="LeadCortex">
+            <Link to="/app" aria-label="Sonavit">
               <BrandLogoMark size={28} />
             </Link>
           ) : (

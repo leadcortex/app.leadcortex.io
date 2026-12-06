@@ -37,7 +37,7 @@ export function SecurityPanel() {
     <div className="space-y-8 md:space-y-12">
       <PanelIntro
         title="Sécurité"
-        description="Qui peut accéder à votre compte, et ce que LeadCortex fait de vos données."
+        description="Qui peut accéder à votre compte, et ce que Sonavit fait de vos données."
       />
 
       <PanelGroup label="Authentification">

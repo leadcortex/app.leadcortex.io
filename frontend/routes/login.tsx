@@ -24,7 +24,7 @@ import { betterAuthClient } from "@/lib/auth/better-auth-client";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
-    meta: [{ title: "Connexion · LeadCortex" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Connexion · Sonavit" }, { name: "robots", content: "noindex" }],
   }),
   pendingComponent: () => <AuthSkeleton />,
   component: LoginPage,

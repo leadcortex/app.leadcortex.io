@@ -23,7 +23,7 @@ import { formatDateFr } from "@/lib/payment/order";
 
 // Espace admin minimal. Les 4 portes sont vérifiées côté serveur ; un non-admin reçoit une page 404.
 export const Route = createFileRoute("/admin")({
-  head: () => ({ meta: [{ title: "LeadCortex" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Sonavit" }, { name: "robots", content: "noindex" }] }),
   loader: () => getAdminStatus(),
   component: AdminPage,
 });
@@ -82,7 +82,7 @@ function TwoFactorSetup() {
   }
 
   return (
-    <AuthShell title="Ajoutez LeadCortex à votre application d'authentification.">
+    <AuthShell title="Ajoutez Sonavit à votre application d'authentification.">
       <form onSubmit={confirm} className="space-y-4" noValidate>
         <p className="text-sm">Lien à ouvrir ou à copier dans l'application :</p>
         <code className="block break-all text-xs">{setup.totpURI}</code>

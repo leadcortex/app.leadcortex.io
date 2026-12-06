@@ -6,10 +6,10 @@ import { LegalLayout } from "@/components/layout/legal-layout";
 export const Route = createFileRoute("/legal/mentions-legales")({
   head: () => ({
     meta: [
-      { title: "Mentions légales — LeadCortex" },
+      { title: "Mentions légales — Sonavit" },
       {
         name: "description",
-        content: "Éditeur, hébergeur et directeur de publication du site LeadCortex.",
+        content: "Éditeur, hébergeur et directeur de publication du site Sonavit.",
       },
     ],
   }),
@@ -37,13 +37,13 @@ function Page() {
       <p>
         Conformément à la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie
         numérique, les informations suivantes sont mises à disposition des utilisateurs du site{" "}
-        <em>app.leadcortex.io</em>.
+        <em>sonavit.com</em>.
       </p>
 
       <section>
         <h2 id="editeur">1. Éditeur du site</h2>
         <p>
-          LeadCortex SAS
+          Sonavit SAS
           <br />
           Siège social : [adresse à compléter]
           <br />
@@ -51,7 +51,7 @@ function Page() {
           <br />
           Capital social : [à compléter]
           <br />
-          Contact : <a href="mailto:contact@leadcortex.io">contact@leadcortex.io</a>
+          Contact : <a href="mailto:contact@sonavit.com">contact@sonavit.com</a>
         </p>
       </section>
 
@@ -67,7 +67,7 @@ function Page() {
       <section>
         <h2 id="publication">3. Directeur de publication</h2>
         <p>
-          Le directeur de la publication est [nom à compléter], représentant légal de LeadCortex
+          Le directeur de la publication est [nom à compléter], représentant légal de Sonavit
           SAS.
         </p>
       </section>
@@ -88,7 +88,7 @@ function Page() {
           gratuitement à un médiateur de la consommation en vue de la résolution amiable d'un
           litige, sans préjudice de la faculté de saisir la juridiction compétente. Les coordonnées
           du médiateur applicable sont communiquées sur demande à{" "}
-          <a href="mailto:legal@leadcortex.io">legal@leadcortex.io</a>.
+          <a href="mailto:legal@sonavit.com">legal@sonavit.com</a>.
         </p>
       </section>
     </LegalLayout>

@@ -9,7 +9,7 @@ import { SequenceForm } from "@/components/sequences/sequence-form";
 import { useAppStore } from "@/lib/state/store";
 
 export const Route = createFileRoute("/app/sequences/$id_/edit")({
-  head: () => ({ meta: [{ title: "Modifier la séquence · LeadCortex" }] }),
+  head: () => ({ meta: [{ title: "Modifier la séquence · Sonavit" }] }),
   pendingComponent: () => <CreateFormSkeleton />,
   component: EditSequencePage,
 });

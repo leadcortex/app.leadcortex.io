@@ -27,7 +27,7 @@ function Page() {
       readingTime="5 min"
     >
       <p>
-        LeadCortex utilise une <strong>équipe de deux IA</strong> qui collaborent sur chaque tâche :
+        Sonavit utilise une <strong>équipe de deux IA</strong> qui collaborent sur chaque tâche :
         une <strong>IA de recherche</strong> (collecte, vérifie, synthétise) et une{" "}
         <strong>IA de travail</strong> (analyse, rédige, structure). Vous composez cette équipe en
         choisissant, pour chaque rôle, la marque d'IA à utiliser.
@@ -51,7 +51,7 @@ function Page() {
       <p>
         Les plateformes qui revendent l'accès à un modèle IA appliquent en général une marge
         importante sur chaque token consommé, souvent invisible dans le prix affiché. Le BYOK rend
-        ce coût transparent : vous payez le fournisseur au prix réel, et LeadCortex facture
+        ce coût transparent : vous payez le fournisseur au prix réel, et Sonavit facture
         uniquement le logiciel.
       </p>
       <p>

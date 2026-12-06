@@ -149,7 +149,7 @@
               "mission": {
                 "id": "mission-source-targets",
                 "title": "Sourcer 5 cibles qualifiées",
-                "brief_md": "Dans l'app LeadCortex, ouvrez **Entreprises** et ajoutez\n**5 entreprises** qui matchent votre ICP.\n\nPour chacune, renseignez le secteur, la taille et la\nlocalisation. Ce sont vos cibles de travail pour la suite\ndu programme.\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez **Entreprises** et ajoutez\n**5 entreprises** qui matchent votre ICP.\n\nPour chacune, renseignez le secteur, la taille et la\nlocalisation. Ce sont vos cibles de travail pour la suite\ndu programme.\n",
                 "target": { "route": "/app/companies/new", "cta": "Ajouter une entreprise" },
                 "validation": {
                   "trigger": "company.created",
@@ -309,7 +309,7 @@
               "mission": {
                 "id": "mission-enrich-contacts",
                 "title": "Enrichir 5 contacts",
-                "brief_md": "Dans l'app LeadCortex, ouvrez **Prospects** et créez ou\néditez **5 prospects** rattachés à vos entreprises cibles.\n\nPour chacun, renseignez au minimum : poste, entreprise,\nemail professionnel.\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez **Prospects** et créez ou\néditez **5 prospects** rattachés à vos entreprises cibles.\n\nPour chacun, renseignez au minimum : poste, entreprise,\nemail professionnel.\n",
                 "target": { "route": "/app/people", "cta": "Voir mes prospects" },
                 "validation": {
                   "trigger": "lead.updated",
@@ -455,7 +455,7 @@
               "mission": {
                 "id": "mission-verify-emails",
                 "title": "Vérifier 3 emails avant envoi",
-                "brief_md": "Dans l'app LeadCortex, ouvrez **Prospects** et lancez\nune vérification d'emails sur **3 contacts**.\n\nLe statut de chaque email doit passer à *valide* ou être\nidentifié comme *risqué/invalide*.\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez **Prospects** et lancez\nune vérification d'emails sur **3 contacts**.\n\nLe statut de chaque email doit passer à *valide* ou être\nidentifié comme *risqué/invalide*.\n",
                 "target": { "route": "/app/enrichment", "cta": "Lancer une vérification" },
                 "validation": {
                   "trigger": "lead.verified",
@@ -611,7 +611,7 @@
               "mission": {
                 "id": "mission-segment-list",
                 "title": "Créer 2 segments dans une liste",
-                "brief_md": "Dans l'app LeadCortex, ouvrez **Listes** et créez\n**2 listes** qui correspondent à deux segments distincts\n(par secteur, taille, ou persona).\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez **Listes** et créez\n**2 listes** qui correspondent à deux segments distincts\n(par secteur, taille, ou persona).\n",
                 "target": { "route": "/app/lists", "cta": "Voir mes listes" },
                 "validation": {
                   "trigger": "list.created",
@@ -771,7 +771,7 @@
               "mission": {
                 "id": "mission-write-hook",
                 "title": "Écrire une accroche personnalisée",
-                "brief_md": "Dans l'app LeadCortex, ouvrez la fiche d'un de vos\nprospects et rédigez dans la section **Notes** une\naccroche personnalisée en 2 lignes.\n\nUtilisez un signal récent identifié dans le champ\nSignal du prospect.\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez la fiche d'un de vos\nprospects et rédigez dans la section **Notes** une\naccroche personnalisée en 2 lignes.\n\nUtilisez un signal récent identifié dans le champ\nSignal du prospect.\n",
                 "target": { "route": "/app/people", "cta": "Voir mes prospects" },
                 "validation": {
                   "trigger": "lead.updated",
@@ -908,7 +908,7 @@
               "mission": {
                 "id": "mission-template-variables",
                 "title": "Utiliser 2 variables dans une séquence",
-                "brief_md": "Dans l'app LeadCortex, ouvrez une de vos séquences et\néditez une étape.\n\nInsérez **au moins 2 variables** dans le corps de\nl'email (`{{first_name}}`, `{{company_name}}`…).\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez une de vos séquences et\néditez une étape.\n\nInsérez **au moins 2 variables** dans le corps de\nl'email (`{{first_name}}`, `{{company_name}}`…).\n",
                 "target": { "route": "/app/sequences", "cta": "Voir mes séquences" },
                 "validation": {
                   "trigger": "sequence.updated",
@@ -1063,7 +1063,7 @@
               "mission": {
                 "id": "mission-build-sequence",
                 "title": "Construire une séquence 5 étapes",
-                "brief_md": "Dans l'app LeadCortex, ouvrez **Séquences** et éditez\nune séquence pour qu'elle contienne **5 étapes** avec au\nmoins **2 canaux différents** (email + LinkedIn par\nexemple).\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez **Séquences** et éditez\nune séquence pour qu'elle contienne **5 étapes** avec au\nmoins **2 canaux différents** (email + LinkedIn par\nexemple).\n",
                 "target": { "route": "/app/sequences", "cta": "Voir mes séquences" },
                 "validation": {
                   "trigger": "sequence.updated",
@@ -1212,7 +1212,7 @@
               "mission": {
                 "id": "mission-check-domain",
                 "title": "Vérifier la configuration de son domaine",
-                "brief_md": "Dans l'app LeadCortex, ouvrez **Paramètres → Capacités**\net vérifie que tes **domaines d'envoi** sont bien\nconfigurés (SPF, DKIM, DMARC).\n\nSi aucun domaine n'est configuré, ajoute-en un — il sera\nmarqué comme \"en cours de vérification\".\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez **Paramètres → Capacités**\net vérifie que tes **domaines d'envoi** sont bien\nconfigurés (SPF, DKIM, DMARC).\n\nSi aucun domaine n'est configuré, ajoute-en un — il sera\nmarqué comme \"en cours de vérification\".\n",
                 "target": { "route": "/app/settings", "cta": "Ouvrir les paramètres" },
                 "validation": {
                   "trigger": "domain.configured",

@@ -6,11 +6,11 @@ import { LegalLayout } from "@/components/layout/legal-layout";
 export const Route = createFileRoute("/legal/cookies")({
   head: () => ({
     meta: [
-      { title: "Politique de cookies — LeadCortex" },
+      { title: "Politique de cookies — Sonavit" },
       {
         name: "description",
         content:
-          "Les cookies et traceurs utilisés sur le site et l'application LeadCortex, et comment gérer vos préférences.",
+          "Les cookies et traceurs utilisés sur le site et l'application Sonavit, et comment gérer vos préférences.",
       },
     ],
   }),
@@ -35,7 +35,7 @@ function Page() {
       currentHref="/legal/cookies"
     >
       <p>
-        LeadCortex utilise un nombre volontairement restreint de cookies. Nous ne déposons pas de
+        Sonavit utilise un nombre volontairement restreint de cookies. Nous ne déposons pas de
         traceurs publicitaires tiers et ne revendons aucune donnée de navigation.
       </p>
 
@@ -70,7 +70,7 @@ function Page() {
           </li>
         </ul>
         <p>
-          LeadCortex ne dépose aucun cookie publicitaire ni de traçage cross-site à des fins
+          Sonavit ne dépose aucun cookie publicitaire ni de traçage cross-site à des fins
           commerciales.
         </p>
       </section>

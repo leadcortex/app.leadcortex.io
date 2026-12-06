@@ -28,13 +28,13 @@ import {
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
-      { title: "Tarifs, LeadCortex" },
+      { title: "Tarifs, Sonavit" },
       {
         name: "description",
         content:
           "Tarifs honnêtes et lisibles. Remise annuelle : -10 % Starter, -20 % Founder, -35 % Studio. Prix dégressif avec la fidélité, jusqu'à -20 % supplémentaires.",
       },
-      { property: "og:title", content: "Tarifs, LeadCortex" },
+      { property: "og:title", content: "Tarifs, Sonavit" },
       {
         property: "og:description",
         content:

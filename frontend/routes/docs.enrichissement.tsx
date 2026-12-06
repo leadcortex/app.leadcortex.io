@@ -10,7 +10,7 @@ export const Route = createFileRoute("/docs/enrichissement")({
       {
         name: "description",
         content:
-          "Comment sont consommés les crédits d'enrichissement sur LeadCortex, le fonctionnement du waterfall de providers et comment éviter le gaspillage.",
+          "Comment sont consommés les crédits d'enrichissement sur Sonavit, le fonctionnement du waterfall de providers et comment éviter le gaspillage.",
       },
     ],
   }),
@@ -35,7 +35,7 @@ function Page() {
 
       <h2 id="waterfall">Le principe du waterfall</h2>
       <p>
-        Plutôt que d'interroger un seul fournisseur, LeadCortex utilise un{" "}
+        Plutôt que d'interroger un seul fournisseur, Sonavit utilise un{" "}
         <strong>waterfall</strong> : plusieurs sources de données sont interrogées dans un ordre
         optimisé jusqu'à obtenir un résultat vérifié. Dès qu'une source répond avec une donnée
         fiable, la chaîne s'arrête, vous ne payez pas pour des appels redondants aux fournisseurs

@@ -91,7 +91,7 @@ function DesktopSidebarPreview({ side }: { side: SidebarSide }) {
         fill="currentColor"
         fillOpacity="0.55"
       >
-        app.leadcortex.io
+        sonavit.com
       </text>
       <rect
         x={contentX}

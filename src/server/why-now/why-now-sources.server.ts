@@ -23,7 +23,7 @@ const BODACC_API =
   "https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records";
 const TIMEOUT_MS = 8000;
 const MAX_BYTES = 512 * 1024;
-const USER_AGENT = "LeadCortex/1.0 (signaux)";
+const USER_AGENT = "Sonavit/1.0 (signaux)";
 // Recherche d'entreprises renvoie 429 dès ~2 appels/s (mesuré) : un appel par seconde et par hôte.
 const MIN_GAP_MS = 1100;
 const MAX_WAIT_MS = 8000;

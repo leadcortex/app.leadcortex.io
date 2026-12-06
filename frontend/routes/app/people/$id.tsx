@@ -73,7 +73,7 @@ import type { LeadActivity } from "@shared/domain/lead";
 import { cn } from "@/lib/core/utils";
 
 export const Route = createFileRoute("/app/people/$id")({
-  head: () => ({ meta: [{ title: "Prospect · LeadCortex" }] }),
+  head: () => ({ meta: [{ title: "Prospect · Sonavit" }] }),
   pendingComponent: () => <DetailViewSkeleton />,
   component: PeopleDetailPage,
 });

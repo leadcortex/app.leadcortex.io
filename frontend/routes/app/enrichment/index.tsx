@@ -18,7 +18,7 @@ import {
 import type { SirenCandidate, WhyNowCompany } from "@shared/domain/why-now";
 
 export const Route = createFileRoute("/app/enrichment/")({
-  head: () => ({ meta: [{ title: "Enrichissement · LeadCortex" }] }),
+  head: () => ({ meta: [{ title: "Enrichissement · Sonavit" }] }),
   component: EnrichmentPage,
 });
 

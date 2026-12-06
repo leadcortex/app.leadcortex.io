@@ -101,7 +101,7 @@ export function ConnectionsContent() {
   const gmailConnection: ConnectionProvider = {
     id: "gmail",
     name: "Gmail",
-    description: "Lire, trier et envoyer depuis LeadCortex.",
+    description: "Lire, trier et envoyer depuis Sonavit.",
     status: gmailAccount ? "connected" : "disconnected",
     accountEmail: gmailAccount?.address,
     scopes: gmailAccount?.scopes

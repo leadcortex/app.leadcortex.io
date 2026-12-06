@@ -53,7 +53,7 @@ export function DolphinMascot({
   size = 120,
   mood = "neutral",
   blush,
-  label = "Mascotte LeadCortex",
+  label = "Mascotte Sonavit",
   className,
   ...props
 }: DolphinMascotProps) {

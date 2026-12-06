@@ -84,7 +84,7 @@ export function buildEnvFiles({ env, dockerEnv, random, hexKey = randomHexKey })
   const envLines = Object.entries({
     APP_URL: () => "http://localhost:3000",
     BETTER_AUTH_SECRET: random,
-    SMTP_FROM: () => "LeadCortex <no-reply@leadcortex.localhost>",
+    SMTP_FROM: () => "Sonavit <no-reply@leadcortex.localhost>",
     TOKEN_ENCRYPTION_KEY: hexKey,
     API_KEY_ENCRYPTION_KEY: hexKey,
   }).reduce(

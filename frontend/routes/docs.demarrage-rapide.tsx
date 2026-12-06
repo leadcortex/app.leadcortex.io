@@ -6,11 +6,11 @@ import { DocsLayout, DocCallout } from "@/components/layout/docs-layout";
 export const Route = createFileRoute("/docs/demarrage-rapide")({
   head: () => ({
     meta: [
-      { title: "Bien démarrer sur LeadCortex, Documentation" },
+      { title: "Bien démarrer sur Sonavit, Documentation" },
       {
         name: "description",
         content:
-          "Créer un workspace, composer votre équipe d'agents IA et lancer votre première recherche de prospects sur LeadCortex.",
+          "Créer un workspace, composer votre équipe d'agents IA et lancer votre première recherche de prospects sur Sonavit.",
       },
     ],
   }),
@@ -21,13 +21,13 @@ function Page() {
   return (
     <DocsLayout
       eyebrow="Démarrage"
-      title="Bien démarrer sur LeadCortex"
+      title="Bien démarrer sur Sonavit"
       description="De la création du compte à votre première liste de prospects."
       currentHref="/docs/demarrage-rapide"
       readingTime="5 min"
     >
       <p>
-        LeadCortex est pensé pour être opérationnel en moins de dix minutes. Il n'y a pas
+        Sonavit est pensé pour être opérationnel en moins de dix minutes. Il n'y a pas
         d'implémentation, pas d'appel avec un CSM, pas de configuration à trois niveaux : vous créez
         un compte, vous composez votre équipe d'agents IA, et vous lancez votre première recherche.
       </p>
@@ -47,7 +47,7 @@ function Page() {
 
       <h2 id="equipe-ia">2. Composer votre équipe d'agents IA</h2>
       <p>
-        LeadCortex n'est pas un agent unique : c'est une <strong>équipe de deux IA</strong> qui
+        Sonavit n'est pas un agent unique : c'est une <strong>équipe de deux IA</strong> qui
         collaborent.
       </p>
       <ul>

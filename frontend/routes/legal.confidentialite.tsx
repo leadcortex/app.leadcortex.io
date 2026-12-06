@@ -6,11 +6,11 @@ import { LegalLayout } from "@/components/layout/legal-layout";
 export const Route = createFileRoute("/legal/confidentialite")({
   head: () => ({
     meta: [
-      { title: "Politique de confidentialité — LeadCortex" },
+      { title: "Politique de confidentialité — Sonavit" },
       {
         name: "description",
         content:
-          "Ce que LeadCortex collecte, pourquoi, combien de temps, et comment exercer vos droits sur vos données personnelles.",
+          "Ce que Sonavit collecte, pourquoi, combien de temps, et comment exercer vos droits sur vos données personnelles.",
       },
     ],
   }),
@@ -39,7 +39,7 @@ function Page() {
       <p>
         Cette politique décrit comment{" "}
         <strong>[À compléter — dénomination sociale de l'éditeur]</strong> traite les données
-        personnelles collectées dans le cadre de l'utilisation de LeadCortex (« le Service »),
+        personnelles collectées dans le cadre de l'utilisation de Sonavit (« le Service »),
         conformément au Règlement Général sur la Protection des Données (RGPD) et à la loi
         Informatique et Libertés.
       </p>
@@ -187,7 +187,7 @@ function Page() {
           Pour toute question relative à cette politique ou à l'exercice de vos droits, vous pouvez
           contacter{" "}
           <strong>[À compléter — nom du DPO ou du responsable RGPD, le cas échéant]</strong> à
-          l'adresse suivante : <a href="mailto:privacy@leadcortex.io">privacy@leadcortex.io</a>.
+          l'adresse suivante : <a href="mailto:privacy@sonavit.com">privacy@sonavit.com</a>.
         </p>
         <p>
           <strong>

@@ -130,9 +130,9 @@ function linkIn(text: string): URL {
   return new URL(match[0]);
 }
 
-const verifySubject = "Confirmez votre adresse e-mail LeadCortex";
-const resetSubject = "Réinitialisez votre mot de passe LeadCortex";
-const existingSubject = "Vous avez déjà un compte LeadCortex";
+const verifySubject = "Confirmez votre adresse e-mail Sonavit";
+const resetSubject = "Réinitialisez votre mot de passe Sonavit";
+const existingSubject = "Vous avez déjà un compte Sonavit";
 
 async function verifiedAccount(label: string): Promise<string> {
   const email = newAddress(label);

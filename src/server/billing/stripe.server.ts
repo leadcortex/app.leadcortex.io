@@ -86,7 +86,7 @@ export function checkoutParams(
     [`${item}[currency]`]: "eur",
     [`${item}[unit_amount]`]: String(Math.round(price * 100)),
     [`${item}[recurring][interval]`]: annual ? "year" : "month",
-    [`${item}[product_data][name]`]: `LeadCortex ${plan.name}`,
+    [`${item}[product_data][name]`]: `Sonavit ${plan.name}`,
     [`${meta}[user_id]`]: user.id,
     [`${meta}[plan_id]`]: id,
     [`${meta}[cycle]`]: billing,

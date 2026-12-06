@@ -123,7 +123,7 @@ export function AuthShell({
             <div className="mt-8">{children}</div>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">© 2026 LeadCortex</p>
+        <p className="text-xs text-muted-foreground">© 2026 Sonavit</p>
       </div>
 
       <div className="relative hidden bg-background auth-side lg:block">

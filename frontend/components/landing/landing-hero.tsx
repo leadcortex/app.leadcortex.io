@@ -78,7 +78,7 @@ export function LandingHero() {
         <div className="lc-browser">
           <div className="lc-browser-header">
             <img src="/images/site/tabs/window-dots.svg" alt="" className="lc-window-dots" />
-            <div className="lc-browser-tabs" role="tablist" aria-label="Fonctionnalités LeadCortex">
+            <div className="lc-browser-tabs" role="tablist" aria-label="Fonctionnalités Sonavit">
               {tabs.map((x, i) => (
                 <button
                   key={x.label}

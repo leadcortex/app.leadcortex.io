@@ -125,7 +125,7 @@ export function paymentLabel(f: CheckoutForm): string {
 }
 
 export const SELLER_BANK = {
-  holder: "LeadCortex SAS",
+  holder: "Sonavit SAS",
   iban: "FR76 3000 6000 0112 3456 7890 189",
   bic: "AGRIFRPPXXX",
   creditorId: "FR12ZZZ123456",

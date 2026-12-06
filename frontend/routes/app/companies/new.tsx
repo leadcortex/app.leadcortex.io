@@ -26,7 +26,7 @@ import {
 import { cn } from "@/lib/core/utils";
 
 export const Route = createFileRoute("/app/companies/new")({
-  head: () => ({ meta: [{ title: "Nouvelle entreprise · LeadCortex" }] }),
+  head: () => ({ meta: [{ title: "Nouvelle entreprise · Sonavit" }] }),
   pendingComponent: () => <CreateFormSkeleton variant="company" />,
   component: NewCompanyPage,
 });

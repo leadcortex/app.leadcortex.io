@@ -56,7 +56,7 @@ function ConsentBanner() {
           Vos choix sur les cookies
         </h2>
         <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-          LeadCortex utilise des cookies strictement nécessaires au fonctionnement du service. Avec
+          Sonavit utilise des cookies strictement nécessaires au fonctionnement du service. Avec
           votre accord, nous utilisons aussi des traceurs pour : {purposes}. Vous pouvez accepter,
           refuser ou personnaliser vos choix, et les modifier à tout moment depuis le lien « Gérer
           mes cookies » en bas de page.
@@ -207,7 +207,7 @@ function PreferencesDialog({ consent }: { consent: ConsentState }) {
 
           {categories.length === 0 ? (
             <p className="rounded-xl border border-dashed border-border p-4 text-[13px] leading-relaxed text-muted-foreground">
-              Actuellement, LeadCortex n'utilise aucun traceur soumis à consentement : ni mesure
+              Actuellement, Sonavit n'utilise aucun traceur soumis à consentement : ni mesure
               d'audience, ni publicité, ni service tiers déposant des cookies. Si cela change, nous
               vous demanderons votre accord avant tout dépôt.
             </p>

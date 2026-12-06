@@ -2,7 +2,7 @@
 
 import type { SVGProps } from "react";
 
-/** Écriture « LeadCortex » dessinée (fichier brand-name). Hauteur en px, largeur proportionnelle. */
+/** Écriture « Sonavit » dessinée (fichier brand-name). Hauteur en px, largeur proportionnelle. */
 const VIEW_W = 463.6;
 const VIEW_H = 77.6;
 
@@ -15,7 +15,7 @@ export function BrandWordmark({
   height = 18,
   className,
   color,
-  "aria-label": ariaLabel = "LeadCortex",
+  "aria-label": ariaLabel = "Sonavit",
   ...props
 }: BrandWordmarkProps) {
   return (

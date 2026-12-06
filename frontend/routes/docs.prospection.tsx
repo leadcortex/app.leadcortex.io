@@ -10,7 +10,7 @@ export const Route = createFileRoute("/docs/prospection")({
       {
         name: "description",
         content:
-          "Écrire des requêtes de prospection efficaces sur LeadCortex et affiner avec les filtres firmographiques et les signaux d'intention.",
+          "Écrire des requêtes de prospection efficaces sur Sonavit et affiner avec les filtres firmographiques et les signaux d'intention.",
       },
     ],
   }),
@@ -27,7 +27,7 @@ function Page() {
       readingTime="5 min"
     >
       <p>
-        La recherche de LeadCortex part d'une phrase, pas d'un formulaire. L'IA de recherche
+        La recherche de Sonavit part d'une phrase, pas d'un formulaire. L'IA de recherche
         interprète votre description de cible, la traduit en critères structurés, puis vous laisse
         ajuster manuellement chaque filtre. L'objectif : obtenir une liste pertinente en une
         itération, pas en dix.
@@ -60,7 +60,7 @@ function Page() {
 
       <h2 id="signaux">Signaux d'intention</h2>
       <p>
-        Au-delà des données statiques, LeadCortex surface des signaux qui indiquent un moment
+        Au-delà des données statiques, Sonavit surface des signaux qui indiquent un moment
         propice à la prise de contact : levée de fonds récente, recrutement actif sur un poste lié à
         votre offre, changement de poste d'un décideur, mention dans la presse spécialisée. Ces
         signaux sont disponibles à partir du plan Founder.

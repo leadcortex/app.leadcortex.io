@@ -21,7 +21,7 @@ export const OPTIONAL_CATEGORIES: ConsentCategory[] = [
     enabled: false,
     label: "Mesure d'audience",
     description:
-      "Nous aide à comprendre comment le site est utilisé afin d'améliorer le produit. Les données servent uniquement à LeadCortex.",
+      "Nous aide à comprendre comment le site est utilisé afin d'améliorer le produit. Les données servent uniquement à Sonavit.",
     providers: [],
     cookiePrefixes: ["_ga", "_gid", "_pk_", "_hj", "ph_", "plausible"],
   },

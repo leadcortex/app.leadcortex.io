@@ -6,11 +6,11 @@ import { LegalLayout } from "@/components/layout/legal-layout";
 export const Route = createFileRoute("/legal/dpa")({
   head: () => ({
     meta: [
-      { title: "Accord de traitement des données (DPA) — LeadCortex" },
+      { title: "Accord de traitement des données (DPA) — Sonavit" },
       {
         name: "description",
         content:
-          "L'accord de traitement des données de LeadCortex : rôle, sous-traitants ultérieurs, garanties de sécurité et assistance RGPD.",
+          "L'accord de traitement des données de Sonavit : rôle, sous-traitants ultérieurs, garanties de sécurité et assistance RGPD.",
       },
     ],
   }),
@@ -39,7 +39,7 @@ function Page() {
       currentHref="/legal/dpa"
     >
       <p>
-        Ce document (« DPA », Data Processing Agreement) complète les CGU lorsque LeadCortex agit en
+        Ce document (« DPA », Data Processing Agreement) complète les CGU lorsque Sonavit agit en
         tant que sous-traitant au sens de l'article 28 du RGPD, pour les données de prospection que
         vous importez ou collectez via le Service. Il s'applique automatiquement à tout client
         professionnel, sans démarche supplémentaire, et peut être cité tel quel dans votre registre
@@ -50,8 +50,8 @@ function Page() {
         <h2 id="objet">1. Objet et rôles</h2>
         <p>
           Vous agissez en tant que <strong>responsable de traitement</strong> pour les données de
-          prospection que vous traitez via LeadCortex (contacts, entreprises, historique
-          d'échanges). LeadCortex agit en tant que <strong>sous-traitant</strong>, et traite ces
+          prospection que vous traitez via Sonavit (contacts, entreprises, historique
+          d'échanges). Sonavit agit en tant que <strong>sous-traitant</strong>, et traite ces
           données exclusivement pour exécuter les instructions documentées correspondant aux
           fonctionnalités du Service que vous activez.
         </p>
@@ -62,7 +62,7 @@ function Page() {
         <p>
           Les instructions du responsable de traitement sont matérialisées par votre paramétrage du
           Service : recherches lancées, enrichissements déclenchés, séquences configurées, workflows
-          activés. LeadCortex ne traite ces données à aucune autre fin, et notamment pas à des fins
+          activés. Sonavit ne traite ces données à aucune autre fin, et notamment pas à des fins
           d'entraînement de modèles d'intelligence artificielle propriétaires.
         </p>
       </section>
@@ -70,12 +70,12 @@ function Page() {
       <section>
         <h2 id="sous-traitants">3. Sous-traitants ultérieurs</h2>
         <p>
-          LeadCortex fait appel à un nombre restreint de sous-traitants ultérieurs pour
+          Sonavit fait appel à un nombre restreint de sous-traitants ultérieurs pour
           l'hébergement, l'enrichissement de données et, sur activation volontaire, les fournisseurs
           de modèles IA que vous connectez vous-même (BYOK). Chaque sous-traitant ultérieur est lié
           par un contrat imposant des garanties équivalentes à celles du présent accord. La liste à
           jour est communiquée sur demande à{" "}
-          <a href="mailto:legal@leadcortex.io">legal@leadcortex.io</a>, avec un préavis en cas
+          <a href="mailto:legal@sonavit.com">legal@sonavit.com</a>, avec un préavis en cas
           d'ajout d'un nouveau sous-traitant.
         </p>
       </section>
@@ -92,7 +92,7 @@ function Page() {
       <section>
         <h2 id="assistance">5. Assistance et notification</h2>
         <p>
-          LeadCortex vous assiste dans le respect de vos obligations RGPD : réponse aux demandes
+          Sonavit vous assiste dans le respect de vos obligations RGPD : réponse aux demandes
           d'exercice de droits concernant les données que vous traitez, mise à disposition des
           informations nécessaires à votre analyse d'impact si requise. En cas de violation de
           données affectant vos données de prospection, vous êtes notifié dans les meilleurs délais
@@ -123,7 +123,7 @@ function Page() {
         <p>
           Ce DPA s'applique de plein droit à tout usage professionnel du Service. Si votre processus
           interne exige une version signée nominativement, écrivez à{" "}
-          <a href="mailto:legal@leadcortex.io">legal@leadcortex.io</a> en précisant votre raison
+          <a href="mailto:legal@sonavit.com">legal@sonavit.com</a> en précisant votre raison
           sociale : une version contresignée vous est envoyée sous 5 jours ouvrés.
         </p>
       </section>

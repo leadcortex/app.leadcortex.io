@@ -6,11 +6,11 @@ import { LegalLayout } from "@/components/layout/legal-layout";
 export const Route = createFileRoute("/legal/cgu")({
   head: () => ({
     meta: [
-      { title: "Conditions Générales d'Utilisation — LeadCortex" },
+      { title: "Conditions Générales d'Utilisation — Sonavit" },
       {
         name: "description",
         content:
-          "Les conditions générales d'utilisation de LeadCortex : accès au service, engagements, résiliation et responsabilités.",
+          "Les conditions générales d'utilisation de Sonavit : accès au service, engagements, résiliation et responsabilités.",
       },
     ],
   }),
@@ -36,21 +36,21 @@ function Page() {
     <LegalLayout
       eyebrow="Ressources légales"
       title="Conditions Générales d'Utilisation"
-      subtitle="Les règles qui encadrent l'utilisation de LeadCortex, écrites pour être lues jusqu'au bout."
+      subtitle="Les règles qui encadrent l'utilisation de Sonavit, écrites pour être lues jusqu'au bout."
       lastUpdated="1er août 2026"
       sections={sections}
       currentHref="/legal/cgu"
     >
       <p>
-        Ces conditions régissent l'accès et l'utilisation de la plateforme LeadCortex (« le Service
-        »), éditée par LeadCortex SAS (« nous », « l'éditeur »). En créant un compte, vous acceptez
+        Ces conditions régissent l'accès et l'utilisation de la plateforme Sonavit (« le Service
+        »), éditée par Sonavit SAS (« nous », « l'éditeur »). En créant un compte, vous acceptez
         l'intégralité des dispositions ci-dessous.
       </p>
 
       <section>
         <h2 id="objet">1. Objet</h2>
         <p>
-          LeadCortex est un logiciel de prospection commerciale B2B qui permet de rechercher,
+          Sonavit est un logiciel de prospection commerciale B2B qui permet de rechercher,
           enrichir et contacter des prospects professionnels, ainsi que d'automatiser ces actions
           via un éditeur de workflows. Le Service est fourni en mode SaaS (logiciel en tant que
           service), accessible par navigateur.
@@ -76,7 +76,7 @@ function Page() {
         <p>
           Vous êtes responsable de la confidentialité de vos identifiants et de toute activité
           réalisée depuis votre compte. Toute suspicion d'accès non autorisé doit être signalée sans
-          délai à <a href="mailto:security@leadcortex.io">security@leadcortex.io</a>.
+          délai à <a href="mailto:security@sonavit.com">security@sonavit.com</a>.
         </p>
         <p>
           Nous pouvons suspendre un compte en cas d'indice sérieux de compromission, le temps de
@@ -115,7 +115,7 @@ function Page() {
         <p>
           Lorsque vous connectez une clé API d'un fournisseur de modèle de langage tiers, cette clé
           reste sous votre responsabilité. Vous demeurez seul contractant avec ce fournisseur pour
-          l'usage et la facturation associés. LeadCortex se limite à transmettre les requêtes
+          l'usage et la facturation associés. Sonavit se limite à transmettre les requêtes
           nécessaires au fonctionnement du Service et ne conserve pas le contenu des réponses
           au-delà de ce qui est strictement nécessaire à l'exécution des fonctionnalités demandées.
         </p>
@@ -153,7 +153,7 @@ function Page() {
       <section>
         <h2 id="propriete">8. Propriété intellectuelle</h2>
         <p>
-          LeadCortex, sa marque, son interface et son code restent la propriété exclusive de
+          Sonavit, sa marque, son interface et son code restent la propriété exclusive de
           l'éditeur. Vous conservez l'entière propriété des données que vous importez ou générez via
           le Service (listes de prospects, séquences, workflows).
         </p>

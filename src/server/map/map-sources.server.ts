@@ -15,7 +15,7 @@ const BAN_API = "https://data.geopf.fr/geocodage/search";
 const PHOTON_API = "https://photon.komoot.io/api/";
 const NEAR_POINT_API = "https://recherche-entreprises.api.gouv.fr/near_point";
 const TIMEOUT_MS = 6000;
-const USER_AGENT = "LeadCortex/1.0 (carte)";
+const USER_AGENT = "Sonavit/1.0 (carte)";
 
 // ---------------------------------------------------------------- cache
 

@@ -20,7 +20,7 @@ describe.each([
   });
 
   test("a un sujet, sans le lien", () => {
-    expect(build(url).subject).toContain("LeadCortex");
+    expect(build(url).subject).toContain("Sonavit");
     expect(build(url).subject).not.toContain("http");
   });
 });

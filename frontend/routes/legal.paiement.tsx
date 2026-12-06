@@ -7,11 +7,11 @@ import { LEGAL, publisherLabel } from "@/lib/core/legal-config";
 export const Route = createFileRoute("/legal/paiement")({
   head: () => ({
     meta: [
-      { title: "Conditions de paiement — LeadCortex" },
+      { title: "Conditions de paiement — Sonavit" },
       {
         name: "description",
         content:
-          "Moyens de paiement, renouvellement automatique, prélèvement SEPA, facturation, retards de paiement, résiliation et rétractation chez LeadCortex.",
+          "Moyens de paiement, renouvellement automatique, prélèvement SEPA, facturation, retards de paiement, résiliation et rétractation chez Sonavit.",
       },
     ],
   }),

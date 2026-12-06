@@ -23,7 +23,7 @@ import {
 import type { CompanySignals, SirenCandidate, WhyNowCompany } from "@shared/domain/why-now";
 
 export const Route = createFileRoute("/app/people/signals")({
-  head: () => ({ meta: [{ title: "Pourquoi maintenant · LeadCortex" }] }),
+  head: () => ({ meta: [{ title: "Pourquoi maintenant · Sonavit" }] }),
   component: WhyNowPage,
 });
 

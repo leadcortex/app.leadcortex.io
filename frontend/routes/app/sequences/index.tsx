@@ -33,12 +33,12 @@ import { RenameDialog } from "@/components/common/rename-dialog";
 export const Route = createFileRoute("/app/sequences/")({
   head: () => ({
     meta: [
-      { title: "Séquences · LeadCortex" },
+      { title: "Séquences · Sonavit" },
       {
         name: "description",
         content: "Vos séquences de prospection : étapes, rythme d’envoi, ouvertures et réponses.",
       },
-      { property: "og:title", content: "Séquences · LeadCortex" },
+      { property: "og:title", content: "Séquences · Sonavit" },
       {
         property: "og:description",
         content: "Vos séquences de prospection par email, LinkedIn et téléphone.",

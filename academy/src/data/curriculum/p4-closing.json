@@ -157,7 +157,7 @@
               "mission": {
                 "id": "mission-spot-closing-signal",
                 "title": "Repérer un signal de closing réel",
-                "brief_md": "Dans l'app LeadCortex, ouvre un deal en cours et note\ndans les commentaires **un signal de closing** que tu as\nobservé chez ce prospect.\n\nPrécise la phrase exacte ou le comportement qui t'a mis\nsur la piste.\n",
+                "brief_md": "Dans l'app Sonavit, ouvre un deal en cours et note\ndans les commentaires **un signal de closing** que tu as\nobservé chez ce prospect.\n\nPrécise la phrase exacte ou le comportement qui t'a mis\nsur la piste.\n",
                 "target": { "route": "/app/deals", "cta": "Voir mes deals" },
                 "validation": {
                   "trigger": "deal.updated",
@@ -300,7 +300,7 @@
               "mission": {
                 "id": "mission-summary-close",
                 "title": "Rédiger un closing par résumé",
-                "brief_md": "Dans l'app LeadCortex, ouvre un deal et rédige dans les\nnotes un **closing par résumé**.\n\nStructure : « Si je résume, vous voulez X, Y, Z. On est\nalignés pour [prochaine étape datée] ? »\n",
+                "brief_md": "Dans l'app Sonavit, ouvre un deal et rédige dans les\nnotes un **closing par résumé**.\n\nStructure : « Si je résume, vous voulez X, Y, Z. On est\nalignés pour [prochaine étape datée] ? »\n",
                 "target": { "route": "/app/deals", "cta": "Voir mes deals" },
                 "validation": {
                   "trigger": "deal.updated",
@@ -459,7 +459,7 @@
               "mission": {
                 "id": "mission-price-argument",
                 "title": "Préparer une réponse à l'objection prix",
-                "brief_md": "Dans l'app LeadCortex, ouvre un deal et note dans les\ncommentaires un **argumentaire valeur/prix**.\n\nChiffre le coût du problème pour le prospect et compare-le\nau prix de votre solution.\n",
+                "brief_md": "Dans l'app Sonavit, ouvre un deal et note dans les\ncommentaires un **argumentaire valeur/prix**.\n\nChiffre le coût du problème pour le prospect et compare-le\nau prix de votre solution.\n",
                 "target": { "route": "/app/deals", "cta": "Voir mes deals" },
                 "validation": {
                   "trigger": "deal.updated",
@@ -615,7 +615,7 @@
               "mission": {
                 "id": "mission-competitor-positioning",
                 "title": "Préparer un positionnement concurrent",
-                "brief_md": "Dans l'app LeadCortex, ouvre un deal où un concurrent est\nen jeu et note dans les commentaires ta stratégie :\n\n(1) Ce que fait bien le concurrent.\n(2) Sur quels critères vous vous démarquez.\n(3) La prochaine étape pour prouver votre valeur (POC,\nbenchmark, essai).\n",
+                "brief_md": "Dans l'app Sonavit, ouvre un deal où un concurrent est\nen jeu et note dans les commentaires ta stratégie :\n\n(1) Ce que fait bien le concurrent.\n(2) Sur quels critères vous vous démarquez.\n(3) La prochaine étape pour prouver votre valeur (POC,\nbenchmark, essai).\n",
                 "target": { "route": "/app/deals", "cta": "Voir mes deals" },
                 "validation": {
                   "trigger": "deal.updated",
@@ -782,7 +782,7 @@
               "mission": {
                 "id": "mission-onboarding-plan",
                 "title": "Créer un plan d'onboarding",
-                "brief_md": "Dans l'app LeadCortex, ouvre une opportunité **gagnée**\n(ou crée-en une) et ajoute dans les commentaires un\n**plan d'onboarding** en 4 phases.\n\nChaque phase doit avoir un livrable et une date cible.\n",
+                "brief_md": "Dans l'app Sonavit, ouvre une opportunité **gagnée**\n(ou crée-en une) et ajoute dans les commentaires un\n**plan d'onboarding** en 4 phases.\n\nChaque phase doit avoir un livrable et une date cible.\n",
                 "target": { "route": "/app/deals", "cta": "Voir mes deals" },
                 "validation": {
                   "trigger": "deal.updated",
@@ -929,7 +929,7 @@
               "mission": {
                 "id": "mission-define-ttv",
                 "title": "Définir un résultat cible pour un client",
-                "brief_md": "Dans l'app LeadCortex, ouvre un deal gagné (ou en cours)\net note dans les commentaires **le premier résultat\ncible** que ce client doit atteindre.\n\nPrécise : le résultat (chiffré si possible), la date\ncible, et comment on le mesurera.\n",
+                "brief_md": "Dans l'app Sonavit, ouvre un deal gagné (ou en cours)\net note dans les commentaires **le premier résultat\ncible** que ce client doit atteindre.\n\nPrécise : le résultat (chiffré si possible), la date\ncible, et comment on le mesurera.\n",
                 "target": { "route": "/app/deals", "cta": "Voir mes deals" },
                 "validation": {
                   "trigger": "deal.updated",
@@ -1092,7 +1092,7 @@
               "mission": {
                 "id": "mission-expansion-signal",
                 "title": "Identifier un signal d'expansion",
-                "brief_md": "Dans l'app LeadCortex, ouvre une opportunité **gagnée**\net note dans les commentaires un **signal d'expansion**\nobservé chez ce client.\n\nDécris : le signal, la valeur potentielle, et la\nprochaine étape que tu proposes.\n",
+                "brief_md": "Dans l'app Sonavit, ouvre une opportunité **gagnée**\net note dans les commentaires un **signal d'expansion**\nobservé chez ce client.\n\nDécris : le signal, la valeur potentielle, et la\nprochaine étape que tu proposes.\n",
                 "target": { "route": "/app/deals", "cta": "Voir mes deals" },
                 "validation": {
                   "trigger": "deal.updated",
@@ -1240,7 +1240,7 @@
               "mission": {
                 "id": "mission-revive-champion",
                 "title": "Créer une tâche de préparation de renouvellement",
-                "brief_md": "Dans l'app LeadCortex, ouvre **Tâches** et crée une\ntâche de **préparation de renouvellement** pour un\nclient existant.\n\nLa tâche doit inclure : la date d'échéance, les 3\npremiers signaux à surveiller, et un plan en 3 étapes.\n",
+                "brief_md": "Dans l'app Sonavit, ouvre **Tâches** et crée une\ntâche de **préparation de renouvellement** pour un\nclient existant.\n\nLa tâche doit inclure : la date d'échéance, les 3\npremiers signaux à surveiller, et un plan en 3 étapes.\n",
                 "target": { "route": "/app/tasks", "cta": "Créer une tâche" },
                 "validation": {
                   "trigger": "task.created",

@@ -201,7 +201,7 @@
               "mission": {
                 "id": "mission-why-prospection",
                 "title": "Identifier 3 signaux d'achat chez vos cibles",
-                "brief_md": "Dans l'app LeadCortex, ouvrez la page **Entreprises** et\nparcourez 3 entreprises qui ressemblent à votre ICP.\n\nPour chacune, notez dans la fiche un signal d'achat que\nvous identifiez (levée de fonds, recrutement, lancement\nproduit, changement de direction…).\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez la page **Entreprises** et\nparcourez 3 entreprises qui ressemblent à votre ICP.\n\nPour chacune, notez dans la fiche un signal d'achat que\nvous identifiez (levée de fonds, recrutement, lancement\nproduit, changement de direction…).\n",
                 "target": {
                   "route": "/app/companies",
                   "cta": "Voir mes entreprises"
@@ -342,7 +342,7 @@
               "mission": {
                 "id": "mission-pick-channel",
                 "title": "Choisir votre canal principal",
-                "brief_md": "Dans l'app LeadCortex, ouvrez la page **Séquences** et créez\nune séquence **brouillon** nommée « Mon canal principal ».\n\nDans la description, indiquez en une phrase le canal que\nvous voulez tester en premier (email, LinkedIn, téléphone)\net pourquoi.\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez la page **Séquences** et créez\nune séquence **brouillon** nommée « Mon canal principal ».\n\nDans la description, indiquez en une phrase le canal que\nvous voulez tester en premier (email, LinkedIn, téléphone)\net pourquoi.\n",
                 "target": {
                   "route": "/app/sequences/new",
                   "cta": "Créer une séquence"
@@ -515,7 +515,7 @@
               "mission": {
                 "id": "mission-define-icp",
                 "title": "Rédiger votre premier ICP",
-                "brief_md": "Dans l'app LeadCortex, ouvrez la page **Entreprises** et\najoutez 3 entreprises qui correspondent à votre ICP.\n\nPour chacune, renseignez les critères : secteur, taille,\nlocalisation. Vous construisez, dans les faits, votre\npremier ICP.\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez la page **Entreprises** et\najoutez 3 entreprises qui correspondent à votre ICP.\n\nPour chacune, renseignez les critères : secteur, taille,\nlocalisation. Vous construisez, dans les faits, votre\npremier ICP.\n",
                 "target": {
                   "route": "/app/companies/new",
                   "cta": "Ajouter une entreprise"
@@ -675,7 +675,7 @@
               "mission": {
                 "id": "mission-map-personas",
                 "title": "Mapper 2 personas sur une entreprise cible",
-                "brief_md": "Dans l'app LeadCortex, ouvrez la fiche d'une entreprise\n(que vous avez créée ou importée), puis ajoutez **2\nprospects** issus de cette entreprise.\n\nChoisissez deux personas différents : par exemple un\ndécideur (CEO, CTO) et un utilisateur (Lead, Manager).\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez la fiche d'une entreprise\n(que vous avez créée ou importée), puis ajoutez **2\nprospects** issus de cette entreprise.\n\nChoisissez deux personas différents : par exemple un\ndécideur (CEO, CTO) et un utilisateur (Lead, Manager).\n",
                 "target": {
                   "route": "/app/people/new",
                   "cta": "Ajouter un prospect"
@@ -855,7 +855,7 @@
               "mission": {
                 "id": "mission-spot-signal",
                 "title": "Repérer un signal d'achat sur une cible",
-                "brief_md": "Dans l'app LeadCortex, ouvrez la fiche d'un prospect et\nremplissez le champ **Signal**.\n\nDécrivez en une phrase le signal que vous avez identifié\nchez cette cible (levée, recrutement, lancement…).\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez la fiche d'un prospect et\nremplissez le champ **Signal**.\n\nDécrivez en une phrase le signal que vous avez identifié\nchez cette cible (levée, recrutement, lancement…).\n",
                 "target": {
                   "route": "/app/people",
                   "cta": "Voir mes prospects"
@@ -991,7 +991,7 @@
               "mission": {
                 "id": "mission-prioritize-signals",
                 "title": "Prioriser 3 prospects par signal",
-                "brief_md": "Dans l'app LeadCortex, ouvrez la page **Prospects** et\nattribuez un **score** aux 3 prospects que vous avez\nidentifiés.\n\nPlus le signal est chaud, plus le score doit être élevé\n(≥ 8 pour les signaux chauds, 5-7 pour les tièdes).\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez la page **Prospects** et\nattribuez un **score** aux 3 prospects que vous avez\nidentifiés.\n\nPlus le signal est chaud, plus le score doit être élevé\n(≥ 8 pour les signaux chauds, 5-7 pour les tièdes).\n",
                 "target": {
                   "route": "/app/people",
                   "cta": "Voir mes prospects"
@@ -1142,7 +1142,7 @@
               "mission": {
                 "id": "mission-combine-channels",
                 "title": "Combiner 2 canaux sur une séquence",
-                "brief_md": "Dans l'app LeadCortex, ouvrez la page **Séquences** et\néditez la séquence que vous avez créée précédemment.\n\nAjoutez au moins **2 étapes de types différents** (par\nexemple email + LinkedIn) dans la séquence.\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez la page **Séquences** et\néditez la séquence que vous avez créée précédemment.\n\nAjoutez au moins **2 étapes de types différents** (par\nexemple email + LinkedIn) dans la séquence.\n",
                 "target": {
                   "route": "/app/sequences",
                   "cta": "Voir mes séquences"
@@ -1300,7 +1300,7 @@
               "mission": {
                 "id": "mission-first-email",
                 "title": "Rédiger votre premier email B2B",
-                "brief_md": "Dans l'app LeadCortex, ouvrez la page **Emails** et\nrédigez un premier email à destination d'un de vos\nprospects.\n\nRespectez la structure : contexte, problème, preuve, CTA.\nMaximum 5 lignes.\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez la page **Emails** et\nrédigez un premier email à destination d'un de vos\nprospects.\n\nRespectez la structure : contexte, problème, preuve, CTA.\nMaximum 5 lignes.\n",
                 "target": {
                   "route": "/app/emails",
                   "cta": "Rédiger un email"
@@ -1345,7 +1345,7 @@
       "order": 5,
       "chapter": 2,
       "title": "De la théorie à l'action",
-      "description": "Passer du concept au concret : chercher, créer et qualifier avec les outils LeadCortex.",
+      "description": "Passer du concept au concret : chercher, créer et qualifier avec les outils Sonavit.",
       "prerequisites": {
         "previous_module_ids": ["p1-m4"],
         "required_concept_ids": ["tone_b2b"]
@@ -1389,7 +1389,7 @@
                 {
                   "id": "t1",
                   "title": "L'assistant IA, c'est quoi ?",
-                  "body_md": "L'assistant IA est un **copilote intégré** à chaque page de LeadCortex.\n\nOuvre-le en cliquant sur le bandeau vertical **ASSISTANT IA** à droite de l'écran (ou en glissant depuis le bord sur mobile).\n\nTu peux lui demander :\n- de **trouver des prospects**\n- de **qualifier un compte**\n- de **rédiger un message**\n",
+                  "body_md": "L'assistant IA est un **copilote intégré** à chaque page de Sonavit.\n\nOuvre-le en cliquant sur le bandeau vertical **ASSISTANT IA** à droite de l'écran (ou en glissant depuis le bord sur mobile).\n\nTu peux lui demander :\n- de **trouver des prospects**\n- de **qualifier un compte**\n- de **rédiger un message**\n",
                   "callout": {
                     "tone": "info",
                     "title": "Astuce",
@@ -1469,7 +1469,7 @@
               "mission": {
                 "id": "mission-ai-search",
                 "title": "Ouvrir l'assistant et formuler une requête",
-                "brief_md": "Dans l'app LeadCortex, **ouvre l'assistant IA** (bandeau vertical à droite) et demande-lui :\n\n« Trouve-moi 20 prospects qui correspondent à mon ICP. »\n\nGarde la liste pour la leçon suivante.\n",
+                "brief_md": "Dans l'app Sonavit, **ouvre l'assistant IA** (bandeau vertical à droite) et demande-lui :\n\n« Trouve-moi 20 prospects qui correspondent à mon ICP. »\n\nGarde la liste pour la leçon suivante.\n",
                 "target": {
                   "route": "/app/people",
                   "cta": "Ouvrir la page Prospects"
@@ -1533,7 +1533,7 @@
               "mascot_line": "Une fiche bien remplie vaut dix fiches floues.",
               "objectives": [
                 "Connaître les 5 champs essentiels d'une entreprise",
-                "Ajouter une entreprise via le formulaire LeadCortex",
+                "Ajouter une entreprise via le formulaire Sonavit",
                 "Comprendre l'impact sur la qualification automatique"
               ]
             },
@@ -1553,7 +1553,7 @@
                 {
                   "id": "t2",
                   "title": "L'IA pré-remplit",
-                  "body_md": "Quand tu tapes un **nom d'entreprise** dans le formulaire, LeadCortex interroge les bases publiques (SIRENE, GLEIF) et **propose automatiquement** le secteur, la localisation et la taille.\n\nTu n'as plus qu'à valider ou corriger. **Gain de temps** : 3 à 5 minutes par fiche.\n"
+                  "body_md": "Quand tu tapes un **nom d'entreprise** dans le formulaire, Sonavit interroge les bases publiques (SIRENE, GLEIF) et **propose automatiquement** le secteur, la localisation et la taille.\n\nTu n'as plus qu'à valider ou corriger. **Gain de temps** : 3 à 5 minutes par fiche.\n"
                 }
               ]
             },
@@ -1592,7 +1592,7 @@
                   "payload": {
                     "steps": [
                       "Taper le nom de l'entreprise",
-                      "Laisser LeadCortex proposer secteur et localisation",
+                      "Laisser Sonavit proposer secteur et localisation",
                       "Vérifier et corriger les champs proposés",
                       "Compléter l'effectif",
                       "Valider la création"
@@ -1602,7 +1602,7 @@
                 {
                   "id": "p1-m5-l2-ex3",
                   "kind": "fill_blank",
-                  "prompt": "Sur LeadCortex, la barre de ______ indique en temps réel si la fiche est assez complète pour l'IA.",
+                  "prompt": "Sur Sonavit, la barre de ______ indique en temps réel si la fiche est assez complète pour l'IA.",
                   "explanation_md": "La barre de **complétion** évite de créer des fiches inutilisables.\n",
                   "xp": 10,
                   "difficulty": 2,
@@ -1620,7 +1620,7 @@
               "mission": {
                 "id": "mission-create-company",
                 "title": "Créer 2 entreprises cibles",
-                "brief_md": "Dans l'app LeadCortex, ouvre **Entreprises → Nouvelle** et crée **2 entreprises** correspondant à ton ICP.\n\nPour chacune : tape le nom, laisse l'IA proposer, puis complète au moins **secteur, localisation et effectif**.\n",
+                "brief_md": "Dans l'app Sonavit, ouvre **Entreprises → Nouvelle** et crée **2 entreprises** correspondant à ton ICP.\n\nPour chacune : tape le nom, laisse l'IA proposer, puis complète au moins **secteur, localisation et effectif**.\n",
                 "target": {
                   "route": "/app/companies/new",
                   "cta": "Créer une entreprise"
@@ -1770,7 +1770,7 @@
               "mission": {
                 "id": "mission-add-lead-with-signal",
                 "title": "Ajouter un prospect avec signal",
-                "brief_md": "Dans l'app LeadCortex, ouvre **Prospects → Nouveau** et crée **1 prospect** rattaché à l'une de tes entreprises.\n\nRenseigne au minimum : nom, poste, entreprise, et surtout le **champ Signal** (ex : levée de fonds, recrutement…).\n",
+                "brief_md": "Dans l'app Sonavit, ouvre **Prospects → Nouveau** et crée **1 prospect** rattaché à l'une de tes entreprises.\n\nRenseigne au minimum : nom, poste, entreprise, et surtout le **champ Signal** (ex : levée de fonds, recrutement…).\n",
                 "target": {
                   "route": "/app/people/new",
                   "cta": "Créer un prospect"
@@ -1930,8 +1930,8 @@
               "type": "mission",
               "mission": {
                 "id": "mission-first-email-real",
-                "title": "Rédiger un email dans LeadCortex",
-                "brief_md": "Dans l'app LeadCortex, ouvre **Emails** et rédige un **premier email** à destination de ton prospect.\n\nStructure : accroche → problème → preuve → CTA faible. Maximum 5 lignes.\n",
+                "title": "Rédiger un email dans Sonavit",
+                "brief_md": "Dans l'app Sonavit, ouvre **Emails** et rédige un **premier email** à destination de ton prospect.\n\nStructure : accroche → problème → preuve → CTA faible. Maximum 5 lignes.\n",
                 "target": {
                   "route": "/app/emails",
                   "cta": "Ouvrir la page Emails"
@@ -1995,7 +1995,7 @@
               "objectives": [
                 "Appliquer tout le programme sur un scénario complet",
                 "Prendre les décisions clés à chaque étape",
-                "Dérouler le workflow de A à Z dans LeadCortex"
+                "Dérouler le workflow de A à Z dans Sonavit"
               ]
             },
             {
@@ -2102,7 +2102,7 @@
               "mission": {
                 "id": "mission-full-case-study",
                 "title": "Dérouler le workflow complet",
-                "brief_md": "Dans l'app LeadCortex, applique le scénario de bout en bout :\n\n1. **Crée l'entreprise** Novatech Industries\n2. **Ajoute le CTO** avec son signal (levée)\n3. **Rédige un email** personnalisé\n4. **Crée une séquence** avec au moins 3 étapes\n\nQuand les 4 actions sont faites, la leçon est validée.\n",
+                "brief_md": "Dans l'app Sonavit, applique le scénario de bout en bout :\n\n1. **Crée l'entreprise** Novatech Industries\n2. **Ajoute le CTO** avec son signal (levée)\n3. **Rédige un email** personnalisé\n4. **Crée une séquence** avec au moins 3 étapes\n\nQuand les 4 actions sont faites, la leçon est validée.\n",
                 "target": {
                   "route": "/app/sequences",
                   "cta": "Créer une séquence"

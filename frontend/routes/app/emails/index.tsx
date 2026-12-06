@@ -12,7 +12,7 @@ import { MAIL_CATEGORIES, type MailAccountSummary } from "@shared/types/mail-typ
 const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
 
 export const Route = createFileRoute("/app/emails/")({
-  head: () => ({ meta: [{ title: "Emails · LeadCortex" }] }),
+  head: () => ({ meta: [{ title: "Emails · Sonavit" }] }),
   validateSearch: (search: Record<string, unknown>): MailSearch & { gmail?: string } => ({
     label: text(search.label),
     q: text(search.q),
@@ -63,7 +63,7 @@ function EmailsPage() {
         <ProviderLogo provider="gmail" className="mx-auto size-12" />
         <h1 className="text-xl font-semibold">Connectez votre Gmail</h1>
         <p className="text-sm text-muted-foreground">
-          Lisez, triez et envoyez vos emails ici. Les messages restent chez Google, LeadCortex n’en
+          Lisez, triez et envoyez vos emails ici. Les messages restent chez Google, Sonavit n’en
           garde aucune copie.
         </p>
         {problem && (

@@ -146,7 +146,7 @@ export function MobileSettingsSheet() {
           <button
             type="button"
             aria-label="À propos"
-            onClick={() => toast.info("LeadCortex · version de développement")}
+            onClick={() => toast.info("Sonavit · version de développement")}
             className="grid size-10 place-items-center rounded-full bg-surface/70 text-foreground transition-colors active:bg-surface"
           >
             <Info className="size-4" strokeWidth={2} />

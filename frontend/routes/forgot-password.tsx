@@ -17,7 +17,7 @@ import { betterAuthClient } from "@/lib/auth/better-auth-client";
 
 export const Route = createFileRoute("/forgot-password")({
   head: () => ({
-    meta: [{ title: "Mot de passe oublié · LeadCortex" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Mot de passe oublié · Sonavit" }, { name: "robots", content: "noindex" }],
   }),
   pendingComponent: () => <AuthSkeleton />,
   component: ForgotPasswordPage,

@@ -438,7 +438,7 @@ export const emails: Email[] = [
     threadId: "t-automatisation",
     accountId: "acc-1",
     from: "Jean-Luc Morel <jl.morel@aero-lyon.fr>",
-    to: ["utilisateur@leadcortex.io"],
+    to: ["utilisateur@sonavit.com"],
     subject: "Re: Automatisation industrielle",
     preview: "Intéressant, on peut échanger jeudi ?",
     body:
@@ -464,7 +464,7 @@ export const emails: Email[] = [
     id: "e1b",
     threadId: "t-automatisation",
     accountId: "acc-1",
-    from: "Utilisateur <utilisateur@leadcortex.io>",
+    from: "Utilisateur <utilisateur@sonavit.com>",
     to: ["jl.morel@aero-lyon.fr"],
     subject: "Re: Automatisation industrielle",
     preview: "Parfait, je vous envoie une proposition d'ici vendredi.",
@@ -482,7 +482,7 @@ export const emails: Email[] = [
     threadId: "t-otan",
     accountId: "acc-1",
     from: "Sophie Laurent <s.laurent@navalsys.com>",
-    to: ["utilisateur@leadcortex.io"],
+    to: ["utilisateur@sonavit.com"],
     subject: "Re: Contrat OTAN — synergies",
     preview: "Merci Utilisateur, je transfère à mon équipe.",
     body:
@@ -499,7 +499,7 @@ export const emails: Email[] = [
     id: "e3",
     accountId: "acc-1",
     from: "Clara Dubois <clara.dubois@fabriq-auto.fr>",
-    to: ["utilisateur@leadcortex.io"],
+    to: ["utilisateur@sonavit.com"],
     subject: "Prospection industrielle",
     preview: "Ouvert 3 fois — aucun clic pour le moment.",
     body:
@@ -514,7 +514,7 @@ export const emails: Email[] = [
   {
     id: "e4",
     accountId: "acc-1",
-    from: "Utilisateur <utilisateur@leadcortex.io>",
+    from: "Utilisateur <utilisateur@sonavit.com>",
     to: ["pierre@steelpoint.fr"],
     subject: "Nouveau site SteelPoint",
     preview: "Envoyé — délivré à 14:32.",
@@ -531,7 +531,7 @@ export const emails: Email[] = [
     id: "e5",
     accountId: "acc-1",
     from: "postmaster@renault.com",
-    to: ["utilisateur@leadcortex.io"],
+    to: ["utilisateur@sonavit.com"],
     subject: "Undelivered mail",
     preview: "Rebond permanent : boîte inexistante.",
     body:
@@ -548,7 +548,7 @@ export const emails: Email[] = [
     threadId: "t-motive",
     accountId: "acc-1",
     from: "Elena Rossi <e.rossi@motive.fr>",
-    to: ["utilisateur@leadcortex.io"],
+    to: ["utilisateur@sonavit.com"],
     subject: "Re: Motive France — expansion EU",
     preview: "Rendez-vous confirmé pour mardi 15h.",
     body:
@@ -565,7 +565,7 @@ export const emails: Email[] = [
   {
     id: "draft-1",
     accountId: "acc-1",
-    from: "Utilisateur <utilisateur@leadcortex.io>",
+    from: "Utilisateur <utilisateur@sonavit.com>",
     to: ["d.chen@legrand.com"],
     subject: "Trial Legrand — questions techniques",
     preview: "Bonjour David, je reviens vers vous avec quelques questions…",
@@ -582,7 +582,7 @@ export const emails: Email[] = [
   {
     id: "sched-1",
     accountId: "acc-1",
-    from: "Utilisateur <utilisateur@leadcortex.io>",
+    from: "Utilisateur <utilisateur@sonavit.com>",
     to: ["a.mercier@safran.com"],
     subject: "Suivi — démo produit",
     preview: "Bonjour Antoine, je voulais faire un point sur…",
@@ -600,7 +600,7 @@ export const emails: Email[] = [
     id: "e7",
     accountId: "acc-1",
     from: "Newsletter B2B <news@b2b-weekly.com>",
-    to: ["utilisateur@leadcortex.io"],
+    to: ["utilisateur@sonavit.com"],
     subject: "Les 5 levées de fonds de la semaine",
     preview: "Cette semaine dans B2B Weekly : …",
     body: "Cette semaine dans B2B Weekly :\n\n1. Aeromax lève 12 M€…",

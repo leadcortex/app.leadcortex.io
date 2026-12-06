@@ -20,7 +20,7 @@ export const docSections: DocSection[] = [
     description: "Les bases pour lancer votre premier cycle de prospection.",
     links: [
       {
-        title: "Bien démarrer sur LeadCortex",
+        title: "Bien démarrer sur Sonavit",
         href: "/docs/demarrage-rapide",
         description: "Créer un workspace, connecter une clé IA et lancer votre première recherche.",
       },
@@ -71,7 +71,7 @@ export const legalLinks: DocLink[] = [
   {
     title: "Conditions Générales d'Utilisation",
     href: "/legal/cgu",
-    description: "Les règles du jeu entre vous et LeadCortex.",
+    description: "Les règles du jeu entre vous et Sonavit.",
   },
   {
     title: "Conditions Générales de Vente",

@@ -184,7 +184,7 @@ function createAuth() {
     plugins: [
       haveIBeenPwned(),
       // Mot de passe exigé pour activer, désactiver ou lire le secret : une session volée ne suffit pas.
-      twoFactor({ issuer: "LeadCortex", backupCodeOptions: { storeBackupCodes: "encrypted" } }),
+      twoFactor({ issuer: "Sonavit", backupCodeOptions: { storeBackupCodes: "encrypted" } }),
     ],
     hooks: {
       // Changer de mot de passe ferme toujours les autres sessions, quoi que demande le client.

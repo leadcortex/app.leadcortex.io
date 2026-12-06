@@ -79,7 +79,7 @@ import { Button } from "@/components/ui/button";
 
 export const Route
  = createFileRoute("/app/companies")({
-  head: () => ({ meta: [{ title: "Entreprises · LeadCortex" }] }),
+  head: () => ({ meta: [{ title: "Entreprises · Sonavit" }] }),
   pendingComponent: () => (
     <TableViewSkeleton
       label="Chargement des entreprises"

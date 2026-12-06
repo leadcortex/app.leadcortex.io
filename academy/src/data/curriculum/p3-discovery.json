@@ -149,7 +149,7 @@
               "mission": {
                 "id": "mission-bant-check",
                 "title": "Qualifier un prospect selon BANT",
-                "brief_md": "Dans l'app LeadCortex, ouvrez **Prospects** et éditez un\nde vos prospects.\n\nDans le champ **Notes**, notez BANT : ce que vous savez\nsur le Budget, l'Authority, le Need et le Timing.\nÉcrivez aussi son score de qualification (0-4).\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez **Prospects** et éditez un\nde vos prospects.\n\nDans le champ **Notes**, notez BANT : ce que vous savez\nsur le Budget, l'Authority, le Need et le Timing.\nÉcrivez aussi son score de qualification (0-4).\n",
                 "target": { "route": "/app/people", "cta": "Voir mes prospects" },
                 "validation": {
                   "trigger": "lead.updated",
@@ -295,7 +295,7 @@
               "mission": {
                 "id": "mission-meddic-checklist",
                 "title": "Appliquer MEDDIC sur un deal réel",
-                "brief_md": "Dans l'app LeadCortex, ouvrez **Opportunités** et\nsélectionnez un deal en cours.\n\nDans les notes du deal, listez les 6 dimensions MEDDIC\net ce que vous savez de chacune. Identifiez au moins un\n**champion** et une dimension à creuser.\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez **Opportunités** et\nsélectionnez un deal en cours.\n\nDans les notes du deal, listez les 6 dimensions MEDDIC\net ce que vous savez de chacune. Identifiez au moins un\n**champion** et une dimension à creuser.\n",
                 "target": { "route": "/app/deals", "cta": "Voir mes opportunités" },
                 "validation": {
                   "trigger": "deal.updated",
@@ -451,7 +451,7 @@
               "mission": {
                 "id": "mission-schedule-discovery",
                 "title": "Planifier un call de découverte",
-                "brief_md": "Dans l'app LeadCortex, ouvrez **Meetings** et planifie\nun **call de découverte** avec un prospect qualifié.\n\nAjoutez dans les notes du meeting les 5 questions clés\nque vous prévoyez de poser.\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez **Meetings** et planifie\nun **call de découverte** avec un prospect qualifié.\n\nAjoutez dans les notes du meeting les 5 questions clés\nque vous prévoyez de poser.\n",
                 "target": { "route": "/app/meetings", "cta": "Planifier un meeting" },
                 "validation": {
                   "trigger": "meeting.scheduled",
@@ -599,7 +599,7 @@
               "mission": {
                 "id": "mission-active-listening",
                 "title": "Noter 3 formulations d'un call",
-                "brief_md": "Dans l'app LeadCortex, ouvrez un meeting et éditez ses\n**notes**.\n\nReformulez en 3 puces ce que le prospect a dit pendant\nle call (ou pendant votre dernier échange). Chaque puce\ndoit commencer par « Le prospect a dit que… ».\n",
+                "brief_md": "Dans l'app Sonavit, ouvrez un meeting et éditez ses\n**notes**.\n\nReformulez en 3 puces ce que le prospect a dit pendant\nle call (ou pendant votre dernier échange). Chaque puce\ndoit commencer par « Le prospect a dit que… ».\n",
                 "target": { "route": "/app/meetings", "cta": "Voir mes meetings" },
                 "validation": {
                   "trigger": "meeting.updated",
@@ -760,8 +760,8 @@
               "type": "mission",
               "mission": {
                 "id": "mission-demo-prep",
-                "title": "Préparer une démo dans LeadCortex",
-                "brief_md": "Dans l'app LeadCortex, planifie un **meeting de démo**\navec un prospect.\n\nDans les notes, liste : les 3 problèmes du prospect, les\n3 scénarios prévus et l'objectif de fin de call.\n",
+                "title": "Préparer une démo dans Sonavit",
+                "brief_md": "Dans l'app Sonavit, planifie un **meeting de démo**\navec un prospect.\n\nDans les notes, liste : les 3 problèmes du prospect, les\n3 scénarios prévus et l'objectif de fin de call.\n",
                 "target": { "route": "/app/meetings", "cta": "Planifier une démo" },
                 "validation": {
                   "trigger": "meeting.scheduled",
@@ -911,7 +911,7 @@
               "mission": {
                 "id": "mission-demo-script",
                 "title": "Rédiger un script de démo",
-                "brief_md": "Dans l'app LeadCortex, ouvre la fiche d'un meeting de\ndémo et édite les **notes**.\n\nRédige un script de démo structuré : Contexte, Problème,\nRésolution, Preuve, Pont — dans cet ordre.\n",
+                "brief_md": "Dans l'app Sonavit, ouvre la fiche d'un meeting de\ndémo et édite les **notes**.\n\nRédige un script de démo structuré : Contexte, Problème,\nRésolution, Preuve, Pont — dans cet ordre.\n",
                 "target": { "route": "/app/meetings", "cta": "Voir mes meetings" },
                 "validation": {
                   "trigger": "meeting.updated",
@@ -1070,7 +1070,7 @@
               "mission": {
                 "id": "mission-log-objection",
                 "title": "Logger une objection réelle",
-                "brief_md": "Dans l'app LeadCortex, ouvre un deal ou un meeting et\nlogue dans les notes **une objection** qu'un prospect t'a\nfaite récemment.\n\nÉcris : (1) l'objection, (2) la méthode ARC que tu as\nutilisée, (3) le résultat.\n",
+                "brief_md": "Dans l'app Sonavit, ouvre un deal ou un meeting et\nlogue dans les notes **une objection** qu'un prospect t'a\nfaite récemment.\n\nÉcris : (1) l'objection, (2) la méthode ARC que tu as\nutilisée, (3) le résultat.\n",
                 "target": { "route": "/app/deals", "cta": "Voir mes opportunités" },
                 "validation": {
                   "trigger": "deal.updated",
@@ -1219,7 +1219,7 @@
               "mission": {
                 "id": "mission-next-step",
                 "title": "Créer une prochaine étape datée",
-                "brief_md": "Dans l'app LeadCortex, ouvre un deal en cours et crée\nune **tâche de suivi** avec une date précise.\n\nLa tâche doit décrire l'action concrète (POC, devis,\ncomité, rendez-vous…) et être liée au deal.\n",
+                "brief_md": "Dans l'app Sonavit, ouvre un deal en cours et crée\nune **tâche de suivi** avec une date précise.\n\nLa tâche doit décrire l'action concrète (POC, devis,\ncomité, rendez-vous…) et être liée au deal.\n",
                 "target": { "route": "/app/tasks", "cta": "Créer une tâche" },
                 "validation": {
                   "trigger": "task.created",

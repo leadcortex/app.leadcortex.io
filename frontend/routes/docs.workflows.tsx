@@ -10,7 +10,7 @@ export const Route = createFileRoute("/docs/workflows")({
       {
         name: "description",
         content:
-          "Comprendre les blocs, les connexions et l'exécution de l'éditeur de workflows visuel de LeadCortex.",
+          "Comprendre les blocs, les connexions et l'exécution de l'éditeur de workflows visuel de Sonavit.",
       },
     ],
   }),

@@ -49,7 +49,7 @@ export function getFingerprint(): string {
       ctx.fillStyle = "#f60";
       ctx.fillRect(0, 0, 100, 40);
       ctx.fillStyle = "#069";
-      ctx.fillText("LeadCortex/anti-bot/αβγ", 2, 15);
+      ctx.fillText("Sonavit/anti-bot/αβγ", 2, 15);
       signals.push(canvas.toDataURL());
     }
   } catch {

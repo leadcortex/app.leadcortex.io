@@ -188,7 +188,7 @@ function ErrorLayout({
           <div className="relative size-64 sm:size-72 md:size-80 lg:size-[380px] animate-[float_4s_ease-in-out_infinite]">
             <img
               src={imageSrc}
-              alt="Mascotte LeadCortex"
+              alt="Mascotte Sonavit"
               className="h-full w-full object-contain drop-shadow-2xl"
               onError={(e) => {
                 e.currentTarget.style.display = "none";
@@ -214,14 +214,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "LeadCortex · Équipe d'agents IA de prospection B2B" },
+      { title: "Sonavit · Équipe d'agents IA de prospection B2B" },
       {
         name: "description",
         content:
           "L'équipe d'agents IA autonome qui trouve, enrichit et contacte vos leads B2B. Une IA de recherche, une IA de travail. Pour founders solo, duos et équipes commerciales.",
       },
-      { name: "author", content: "LeadCortex" },
-      { property: "og:title", content: "LeadCortex · Équipe d'agents IA de prospection B2B" },
+      { name: "author", content: "Sonavit" },
+      { property: "og:title", content: "Sonavit · Équipe d'agents IA de prospection B2B" },
       {
         property: "og:description",
         content:

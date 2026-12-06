@@ -10,7 +10,7 @@ const docsEnrichment = "/images/site/docs/enrichment.avif";
 export function LandingDocs() {
   const pb = [
     {
-      t: "Bien démarrer sur LeadCortex",
+      t: "Bien démarrer sur Sonavit",
       by: "Démarrage",
       to: routes.docsStart,
       img: docsGettingStarted,

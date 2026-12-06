@@ -41,8 +41,8 @@ export type LegalConfig = {
 };
 
 export const LEGAL: LegalConfig = {
-  brand: "LeadCortex",
-  domain: "app.leadcortex.io",
+  brand: "Sonavit",
+  domain: "sonavit.com",
   lastUpdated: "6 novembre 2026",
   entity: {
     type: "societe",
@@ -63,10 +63,10 @@ export const LEGAL: LegalConfig = {
     dataLocation: A_COMPLETER,
   },
   contacts: {
-    general: "contact@leadcortex.io",
-    legal: "legal@leadcortex.io",
-    privacy: "privacy@leadcortex.io",
-    security: "security@leadcortex.io",
+    general: "contact@sonavit.com",
+    legal: "legal@sonavit.com",
+    privacy: "privacy@sonavit.com",
+    security: "security@sonavit.com",
   },
   processors: {
     payment: "Stripe Payments Europe, Ltd. (Irlande)",

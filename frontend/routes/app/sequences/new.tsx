@@ -7,13 +7,13 @@ import { SequenceForm } from "@/components/sequences/sequence-form";
 export const Route = createFileRoute("/app/sequences/new")({
   head: () => ({
     meta: [
-      { title: "Nouvelle séquence · LeadCortex" },
+      { title: "Nouvelle séquence · Sonavit" },
       {
         name: "description",
         content:
           "Créez une séquence de prospection : emails, messages LinkedIn et appels, avec horaires d'envoi et brouillon proposé par l'IA.",
       },
-      { property: "og:title", content: "Nouvelle séquence · LeadCortex" },
+      { property: "og:title", content: "Nouvelle séquence · Sonavit" },
       {
         property: "og:description",
         content: "Créez une séquence de prospection par email, LinkedIn et téléphone.",

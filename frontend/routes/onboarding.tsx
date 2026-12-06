@@ -365,7 +365,7 @@ const providerGuides: ProviderGuide[] = [
     steps: [
       "Rendez-vous sur console.anthropic.com et connectez-vous.",
       "Dans le menu de gauche, cliquez sur « API Keys ».",
-      "Cliquez sur « Create Key », donnez-lui un nom (ex. « LeadCortex »).",
+      "Cliquez sur « Create Key », donnez-lui un nom (ex. « Sonavit »).",
       "Copiez la clé générée (elle commence par « sk-ant- »).",
       "Collez-la dans le champ ci-contre. Elle est chiffrée sur nos serveurs.",
     ],
@@ -1462,7 +1462,7 @@ export const Route = createFileRoute("/onboarding")({
   loader: () => getOnboarding(),
   gcTime: 0,
   head: () => ({
-    meta: [{ title: "Bienvenue · LeadCortex" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Bienvenue · Sonavit" }, { name: "robots", content: "noindex" }],
   }),
   pendingComponent: () => <OnboardingSkeleton />,
   component: OnboardingPage,

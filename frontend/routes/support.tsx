@@ -14,10 +14,10 @@ import { ContentPageSkeleton } from "@/components/skeletons";
 export const Route = createFileRoute("/support")({
   head: () => ({
     meta: [
-      { title: "Centre d'aide, LeadCortex" },
+      { title: "Centre d'aide, Sonavit" },
       {
         name: "description",
-        content: "Questions fréquentes sur LeadCortex et contact du support.",
+        content: "Questions fréquentes sur Sonavit et contact du support.",
       },
     ],
   }),
@@ -30,8 +30,8 @@ const contactOptions = [
     icon: Mail,
     title: "Écrire au support",
     desc: "Une vraie personne vous répond.",
-    action: "support@leadcortex.io",
-    href: "mailto:support@leadcortex.io",
+    action: "support@sonavit.com",
+    href: "mailto:support@sonavit.com",
   },
   {
     icon: MessageCircle,
@@ -146,10 +146,10 @@ function Page() {
           </Link>{" "}
           ou écrivez directement à{" "}
           <a
-            href="mailto:support@leadcortex.io"
+            href="mailto:support@sonavit.com"
             className="text-primary underline underline-offset-2"
           >
-            support@leadcortex.io
+            support@sonavit.com
           </a>
           .
         </p>

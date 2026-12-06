@@ -134,7 +134,7 @@ async function docx(): Promise<Blob> {
       "Helios Labs vient de lever 12 M€ et recrute six commerciaux. L'équipe doit qualifier ses leads plus vite.",
     ),
     para("Notre proposition", "Heading1"),
-    para("Déploiement de LeadCortex pour 8 utilisateurs, enrichissement inclus.", undefined, true),
+    para("Déploiement de Sonavit pour 8 utilisateurs, enrichissement inclus.", undefined, true),
     para("Mise en route en deux semaines, accompagnement sur les premières séquences."),
     para("Budget", "Heading1"),
     para("12 000 € par an, engagement annuel."),
@@ -210,7 +210,7 @@ async function pptx(): Promise<Blob> {
   const E = 914400; // 1 pouce en EMU
   const slides = [
     box(E * 0.8, E * 2.2, E * 11.7, E * 2.5, [
-      { t: "LeadCortex", sz: 5400, b: true, c: "1D4ED8" },
+      { t: "Sonavit", sz: 5400, b: true, c: "1D4ED8" },
       { t: "Trouver, enrichir et contacter les bons comptes", sz: 2400, c: "475569" },
     ]),
     box(E * 0.8, E * 0.6, E * 11.7, E * 1, [{ t: "Le problème", sz: 3600, b: true }]) +

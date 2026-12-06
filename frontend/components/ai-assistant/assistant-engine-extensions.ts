@@ -6,7 +6,7 @@ import { getPersonalizationHint } from "./assistant-engine";
 export function buildFinalSystemPrompt(config?: ModelConfig, basePrompt?: string): string {
   const defaultBase =
     basePrompt ||
-    "Vous êtes LeadCortex Copilot, un assistant spécialisé dans la prospection B2B et la vente.";
+    "Vous êtes Sonavit Copilot, un assistant spécialisé dans la prospection B2B et la vente.";
 
   if (!config) return defaultBase;
 

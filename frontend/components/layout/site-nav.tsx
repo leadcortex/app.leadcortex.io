@@ -66,14 +66,14 @@ export function SiteFooter() {
           />
         </div>
         <div className="mt-16 flex flex-col gap-4 pt-8 border-t border-border/60 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 LeadCortex. Tous droits réservés.</p>
+          <p>© 2026 Sonavit. Tous droits réservés.</p>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>Édité par LeadCortex.</span>
+            <span>Édité par Sonavit.</span>
             <a
-              href="mailto:contact@leadcortex.io"
+              href="mailto:contact@sonavit.com"
               className="text-foreground/80 hover:text-foreground transition-colors underline underline-offset-2"
             >
-              contact@leadcortex.io
+              contact@sonavit.com
             </a>
           </p>
         </div>

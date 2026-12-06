@@ -20,7 +20,7 @@ import { betterAuthClient } from "@/lib/auth/better-auth-client";
 export const Route = createFileRoute("/verify-email")({
   head: () => ({
     meta: [
-      { title: "Confirmer votre e-mail · LeadCortex" },
+      { title: "Confirmer votre e-mail · Sonavit" },
       { name: "robots", content: "noindex" },
     ],
   }),

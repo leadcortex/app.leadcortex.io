@@ -24,7 +24,7 @@ const messages: AssistantMessage[] = [
 describe("filenameFor", () => {
   it("génère un nom sûr à partir du titre", () => {
     const name = filenameFor("Résumé — hebdo/2026", "markdown");
-    expect(name).toMatch(/^leadcortex-Resume-hebdo2026-\d{4}-\d{2}-\d{2}\.md$/);
+    expect(name).toMatch(/^sonavit-Resume-hebdo2026-\d{4}-\d{2}-\d{2}\.md$/);
   });
 
   it("utilise l'extension .json quand le format est json", () => {
@@ -32,7 +32,7 @@ describe("filenameFor", () => {
   });
 
   it("retombe sur « conversation » si le titre est vide", () => {
-    expect(filenameFor("", "markdown")).toMatch(/^leadcortex-conversation-/);
+    expect(filenameFor("", "markdown")).toMatch(/^sonavit-conversation-/);
   });
 });
 

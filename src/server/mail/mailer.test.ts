@@ -16,7 +16,7 @@ const message = { subject: "Sujet", text: "Texte" };
 beforeEach(() => {
   vi.stubEnv("SMTP_HOST", "127.0.0.1");
   vi.stubEnv("SMTP_PORT", "1025");
-  vi.stubEnv("SMTP_FROM", "LeadCortex <no-reply@leadcortex.localhost>");
+  vi.stubEnv("SMTP_FROM", "Sonavit <no-reply@leadcortex.localhost>");
 });
 
 afterEach(() => {

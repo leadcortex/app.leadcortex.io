@@ -6,11 +6,11 @@ import { LegalLayout } from "@/components/layout/legal-layout";
 export const Route = createFileRoute("/legal/cgv")({
   head: () => ({
     meta: [
-      { title: "Conditions Générales de Vente — LeadCortex" },
+      { title: "Conditions Générales de Vente — Sonavit" },
       {
         name: "description",
         content:
-          "Les conditions générales de vente de LeadCortex : tarifs, paiement, résiliation, disponibilité et responsabilité.",
+          "Les conditions générales de vente de Sonavit : tarifs, paiement, résiliation, disponibilité et responsabilité.",
       },
     ],
   }),
@@ -33,14 +33,14 @@ function Page() {
     <LegalLayout
       eyebrow="Ressources légales"
       title="Conditions Générales de Vente"
-      subtitle="Les modalités commerciales applicables à la souscription et à l'utilisation payante de LeadCortex."
+      subtitle="Les modalités commerciales applicables à la souscription et à l'utilisation payante de Sonavit."
       lastUpdated="[À compléter]"
       sections={sections}
       currentHref="/legal/cgv"
     >
       <p>
         Les présentes Conditions Générales de Vente (« CGV ») régissent toute souscription à une
-        offre payante de la plateforme LeadCortex (« le Service »), éditée par{" "}
+        offre payante de la plateforme Sonavit (« le Service »), éditée par{" "}
         <strong>[À compléter — dénomination sociale de l'éditeur]</strong>. Elles complètent les
         Conditions Générales d'Utilisation et prévalent sur celles-ci pour tout ce qui concerne les
         aspects commerciaux et financiers de la relation contractuelle.
@@ -65,7 +65,7 @@ function Page() {
       <section>
         <h2 id="description-service">2. Description du service SaaS</h2>
         <p>
-          LeadCortex est un logiciel de prospection commerciale B2B fourni en mode SaaS (logiciel en
+          Sonavit est un logiciel de prospection commerciale B2B fourni en mode SaaS (logiciel en
           tant que service), accessible par navigateur sans installation locale. Le Service permet
           notamment la recherche et l'enrichissement de données de prospects, la construction de
           séquences de prospection et l'automatisation via un éditeur de workflows.
@@ -84,7 +84,7 @@ function Page() {
           Les tarifs applicables sont ceux affichés sur la page tarifs du site à la date de la
           souscription, exprimés en euros{" "}
           <strong>[À compléter — préciser HT/TTC selon régime de TVA applicable]</strong>.
-          LeadCortex se réserve le droit de modifier ses tarifs à tout moment, les nouveaux tarifs
+          Sonavit se réserve le droit de modifier ses tarifs à tout moment, les nouveaux tarifs
           n'étant applicables aux abonnements en cours qu'à compter du renouvellement suivant, sous
           réserve d'une notification préalable de{" "}
           <strong>[À compléter — délai, ex. 30 jours]</strong>.
@@ -93,7 +93,7 @@ function Page() {
           Le paiement s'effectue par prélèvement automatique via le prestataire de paiement{" "}
           <strong>[À compléter — ex. Stripe]</strong>, selon une périodicité{" "}
           <strong>[À compléter — mensuelle/annuelle]</strong>. Toute période commencée est due dans
-          son intégralité. En cas d'échec de paiement, LeadCortex peut suspendre l'accès au Service
+          son intégralité. En cas d'échec de paiement, Sonavit peut suspendre l'accès au Service
           après relance restée sans effet pendant <strong>[À compléter — délai de relance]</strong>.
         </p>
       </section>
@@ -123,7 +123,7 @@ function Page() {
           <strong>[À compléter — renvoi éventuel]</strong>.
         </p>
         <p>
-          LeadCortex peut résilier ou suspendre l'accès au Service en cas de manquement grave du
+          Sonavit peut résilier ou suspendre l'accès au Service en cas de manquement grave du
           Client à ses obligations contractuelles, notamment en cas de défaut de paiement non
           régularisé, après mise en demeure restée infructueuse pendant{" "}
           <strong>[À compléter — délai]</strong>.
@@ -133,7 +133,7 @@ function Page() {
       <section>
         <h2 id="disponibilite-sla">6. Disponibilité et SLA</h2>
         <p>
-          LeadCortex met en œuvre les moyens raisonnables pour assurer une disponibilité du Service
+          Sonavit met en œuvre les moyens raisonnables pour assurer une disponibilité du Service
           de <strong>[À compléter — ex. 99,5 %]</strong> sur une base mensuelle, hors opérations de
           maintenance planifiée notifiées au préalable et hors cas de force majeure.
         </p>
@@ -148,13 +148,13 @@ function Page() {
       <section>
         <h2 id="limite-responsabilite">7. Limite de responsabilité</h2>
         <p>
-          Le Service est fourni avec une obligation de moyens. LeadCortex ne saurait être tenue
+          Le Service est fourni avec une obligation de moyens. Sonavit ne saurait être tenue
           responsable des dommages indirects (perte de chiffre d'affaires, perte de clientèle, perte
           de données résultant d'une négligence du Client) subis par le Client dans le cadre de
           l'exécution du contrat.
         </p>
         <p>
-          En tout état de cause, la responsabilité totale de LeadCortex au titre des présentes CGV
+          En tout état de cause, la responsabilité totale de Sonavit au titre des présentes CGV
           est plafonnée à{" "}
           <strong>
             [À compléter — ex. montant total versé par le Client au titre des 12 derniers mois]

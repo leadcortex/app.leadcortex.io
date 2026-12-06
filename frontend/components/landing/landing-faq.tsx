@@ -6,8 +6,8 @@ import { Minus, Plus } from "./landing-icons";
 
 const faqs = [
   [
-    "En quoi LeadCortex diffère d'Apollo ou Clay ?",
-    "Apollo et Clay vendent surtout de la donnée. Dans LeadCortex, une IA cherche les prospects et l'autre leur écrit, dans le même outil.",
+    "En quoi Sonavit diffère d'Apollo ou Clay ?",
+    "Apollo et Clay vendent surtout de la donnée. Dans Sonavit, une IA cherche les prospects et l'autre leur écrit, dans le même outil.",
   ],
   [
     "Le prix baisse vraiment ?",

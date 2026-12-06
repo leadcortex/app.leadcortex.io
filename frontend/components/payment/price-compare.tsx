@@ -39,7 +39,7 @@ const ENTRIES: Entry[] = (
     { id: "hunter", label: "Hunter", price: 34, logo: <HunterLogo className="size-6" /> },
     {
       id: "leadcortex",
-      label: "LeadCortex",
+      label: "Sonavit",
       price: OWN_PRICE,
       self: true,
       logo: <BrandLogoMark aria-label="" size={24} className="text-foreground" />,

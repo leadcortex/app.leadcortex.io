@@ -46,7 +46,7 @@ import { intentLabels } from "@/lib/companies/helpers";
 import { cn } from "@/lib/core/utils";
 
 export const Route = createFileRoute("/app/companies/$id")({
-  head: () => ({ meta: [{ title: "Entreprise · LeadCortex" }] }),
+  head: () => ({ meta: [{ title: "Entreprise · Sonavit" }] }),
   pendingComponent: () => <DetailViewSkeleton />,
   component: CompaniesDetailPage,
 });
@@ -235,7 +235,7 @@ function CompaniesDetailPage() {
       id: `e-${Date.now()}`,
       threadId: `t-${Date.now()}`,
       accountId: "acc-1",
-      from: "Utilisateur <utilisateur@leadcortex.io>",
+      from: "Utilisateur <utilisateur@sonavit.com>",
       to: [contact.email],
       subject,
       preview: body.slice(0, 140),

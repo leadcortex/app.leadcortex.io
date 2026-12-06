@@ -191,8 +191,8 @@ function normalizeNotifications(value: unknown): NotificationItem[] | undefined 
   );
   return trimSecondaryNotifications(
     notifications.map((notification) =>
-      notification.id === "n1" && notification.label.startsWith("Bienvenue sur LeadCortex")
-        ? { ...notification, label: "Bienvenue sur LeadCortex" }
+      notification.id === "n1" && notification.label.startsWith("Bienvenue sur Sonavit")
+        ? { ...notification, label: "Bienvenue sur Sonavit" }
         : notification,
     ),
   );
@@ -400,7 +400,7 @@ const initialState: State = {
   activity: [],
   notifications: import.meta.env.DEV
     ? DEMO_NOTIFICATIONS
-    : [{ id: "n1", label: "Bienvenue sur LeadCortex", time: "à l'instant", read: false }],
+    : [{ id: "n1", label: "Bienvenue sur Sonavit", time: "à l'instant", read: false }],
   syncStatus: "idle",
 };
 

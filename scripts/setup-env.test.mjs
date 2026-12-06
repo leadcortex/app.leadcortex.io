@@ -72,7 +72,7 @@ test("complète les deux fichiers et garde les identifiants Postgres existants",
       "SMTP_HOST=127.0.0.1",
       "SMTP_PORT=1025",
       "BETTER_AUTH_SECRET=secret5",
-      "SMTP_FROM=LeadCortex <no-reply@leadcortex.localhost>",
+      "SMTP_FROM=Sonavit <no-reply@leadcortex.localhost>",
       `TOKEN_ENCRYPTION_KEY=${"1".repeat(64)}`,
       `API_KEY_ENCRYPTION_KEY=${"2".repeat(64)}`,
       "",
@@ -147,7 +147,7 @@ test("crée BETTER_AUTH_SECRET et SMTP_FROM s'ils manquent", () => {
     random: counter(),
   });
   expect(env).toMatch(/^BETTER_AUTH_SECRET=secret\d$/m);
-  expect(env).toMatch(/^SMTP_FROM=LeadCortex <no-reply@leadcortex\.localhost>$/m);
+  expect(env).toMatch(/^SMTP_FROM=Sonavit <no-reply@leadcortex\.localhost>$/m);
 });
 
 test("ne change jamais un BETTER_AUTH_SECRET ou un SMTP_FROM déjà remplis", () => {

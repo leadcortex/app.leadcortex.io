@@ -32,7 +32,7 @@ test("le message arrive avec l'expéditeur, le sujet et le texte", async () => {
   await sendMail({ to, subject, text: "Bonjour,\nceci est un essai." });
 
   const found = await findSent();
-  expect(found?.From).toEqual({ Name: "LeadCortex", Address: "no-reply@leadcortex.localhost" });
+  expect(found?.From).toEqual({ Name: "Sonavit", Address: "no-reply@leadcortex.localhost" });
   sent.push(found!.ID);
 
   const detail = (await (await fetch(`${mailpit}/message/${found!.ID}`)).json()) as {

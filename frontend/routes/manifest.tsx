@@ -6,11 +6,11 @@ import { SiteNav, SiteFooter } from "@/components/layout/site-nav";
 export const Route = createFileRoute("/manifest")({
   head: () => ({
     meta: [
-      { title: "Manifeste, LeadCortex" },
+      { title: "Manifeste, Sonavit" },
       {
         name: "description",
         content:
-          "Pourquoi LeadCortex existe. Ce que nous refusons de faire. Ce que nous promettons aux équipes commerciales.",
+          "Pourquoi Sonavit existe. Ce que nous refusons de faire. Ce que nous promettons aux équipes commerciales.",
       },
     ],
   }),
@@ -42,7 +42,7 @@ function ManifestPage() {
             founders.
           </p>
           <p>
-            LeadCortex est une équipe d'agents, pas un outil. Elle œuvre pendant que vous
+            Sonavit est une équipe d'agents, pas un outil. Elle œuvre pendant que vous
             construisez. Composez votre équipe : une IA de recherche et une IA de travail,
             alimentées par vos clés ou les modèles inclus. Une transparence totale, sans marge
             cachée. Chaque action est traçable, ligne par ligne, pour que vous restiez aux
@@ -58,7 +58,7 @@ function ManifestPage() {
             trois choses. Un prix honnête. Un produit qui fait avancer les réponses, pas les
             métriques. Un design qui respecte votre temps.
           </p>
-          <p className="text-muted-foreground text-sm md:text-base">— L'équipe LeadCortex</p>
+          <p className="text-muted-foreground text-sm md:text-base">— L'équipe Sonavit</p>
         </div>
 
         <div className="mt-10 md:mt-16">

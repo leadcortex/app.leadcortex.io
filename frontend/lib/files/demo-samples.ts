@@ -14,7 +14,7 @@ export const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="640" hei
     <path d="M232 118 C262 150 262 250 232 282" fill="none" stroke="#f97316" stroke-width="10" stroke-linecap="round"/>
   </g>
   <g id="texte">
-    <text x="300" y="196" font-family="Inter, Arial, sans-serif" font-size="58" font-weight="700" fill="#0f172a">LeadCortex</text>
+    <text x="300" y="196" font-family="Inter, Arial, sans-serif" font-size="58" font-weight="700" fill="#0f172a">Sonavit</text>
     <text x="302" y="240" font-family="Inter, Arial, sans-serif" font-size="22" fill="#64748b">Prospection intelligente</text>
   </g>
   <polygon points="560,300 572,326 600,328 578,346 586,374 560,358 534,374 542,346 520,328 548,326" fill="#facc15"/>
@@ -90,7 +90,7 @@ export const RTF_DOC = [
   "\\f0\\fs36\\b Devis n\\'b0 2024-118\\b0\\par",
   "\\fs22 Client : Helios Labs\\par",
   "\\par",
-  "Licence LeadCortex, 8 utilisateurs : 12 000 \\'80 HT par an.\\par",
+  "Licence Sonavit, 8 utilisateurs : 12 000 \\'80 HT par an.\\par",
   "Accompagnement au d\\'e9marrage : offert.\\par",
   "\\par",
   "Validit\\'e9 du devis : 30 jours.\\par",
@@ -109,9 +109,9 @@ export async function odt(): Promise<Blob> {
   const h = (t: string) => `<text:h text:outline-level="1">${esc(t)}</text:h>`;
   const body = [
     h("Contrat de prestation"),
-    p("Entre LeadCortex et Helios Labs."),
+    p("Entre Sonavit et Helios Labs."),
     h("Article 1 : objet"),
-    p("Mise à disposition de la plateforme LeadCortex pour 8 utilisateurs."),
+    p("Mise à disposition de la plateforme Sonavit pour 8 utilisateurs."),
     h("Article 2 : durée"),
     p("Douze mois à compter de la signature, renouvelables."),
     h("Article 3 : prix"),

@@ -107,7 +107,7 @@ function Receipt({
       <header className="flex flex-col items-center text-center">
         <BrandLogoMark size={30} aria-label="" />
         <BrandWordmark height={14} className="mt-2" />
-        <p className="mt-0.5 text-[9px] tracking-[0.16em] opacity-55">app.leadcortex.io</p>
+        <p className="mt-0.5 text-[9px] tracking-[0.16em] opacity-55">sonavit.com</p>
       </header>
 
       <Dash />

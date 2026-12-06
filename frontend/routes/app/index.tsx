@@ -44,13 +44,13 @@ import { cn } from "@/lib/core/utils";
 export const Route = createFileRoute("/app/")({
   head: () => ({
     meta: [
-      { title: "Dashboard · LeadCortex" },
+      { title: "Dashboard · Sonavit" },
       {
         name: "description",
         content:
-          "Vue d'ensemble LeadCortex : pipeline, automatisations, priorités du jour et prospects.",
+          "Vue d'ensemble Sonavit : pipeline, automatisations, priorités du jour et prospects.",
       },
-      { property: "og:title", content: "Dashboard · LeadCortex" },
+      { property: "og:title", content: "Dashboard · Sonavit" },
     ],
   }),
   pendingComponent: () => <WelcomeSkeleton />,

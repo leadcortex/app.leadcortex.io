@@ -96,10 +96,10 @@ export function LegalLayout({
               <p className="text-sm text-foreground/90">
                 Une question sur l'un de ces documents ?{" "}
                 <a
-                  href="mailto:legal@leadcortex.io"
+                  href="mailto:legal@sonavit.com"
                   className="text-primary underline underline-offset-2"
                 >
-                  legal@leadcortex.io
+                  legal@sonavit.com
                 </a>
               </p>
             </div>

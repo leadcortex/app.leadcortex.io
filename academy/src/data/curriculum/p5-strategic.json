@@ -148,7 +148,7 @@
               "mission": {
                 "id": "mission-enterprise-profile",
                 "title": "Identifier un compte stratégique",
-                "brief_md": "Dans l'app LeadCortex, choisis une entreprise de ton\nportefeuille qui ressemble à un **grand compte** (>500\nsalariés) et ajoute-la à une liste nommée « Stratégique ».\n\nDans les notes de la fiche, note pourquoi ce compte est\nstratégique : potentiel, complexité, enjeux.\n",
+                "brief_md": "Dans l'app Sonavit, choisis une entreprise de ton\nportefeuille qui ressemble à un **grand compte** (>500\nsalariés) et ajoute-la à une liste nommée « Stratégique ».\n\nDans les notes de la fiche, note pourquoi ce compte est\nstratégique : potentiel, complexité, enjeux.\n",
                 "target": { "route": "/app/companies", "cta": "Voir mes entreprises" },
                 "validation": {
                   "trigger": "company.updated",
@@ -304,7 +304,7 @@
               "mission": {
                 "id": "mission-map-procurement",
                 "title": "Cartographier le process d'achat d'un compte",
-                "brief_md": "Dans l'app LeadCortex, ouvre un compte stratégique et\ndocumente dans les notes le **process d'achat** :\n\n(1) Les étapes connues. (2) Les interlocuteurs\nidentifiés. (3) Les blocages anticipés.\n",
+                "brief_md": "Dans l'app Sonavit, ouvre un compte stratégique et\ndocumente dans les notes le **process d'achat** :\n\n(1) Les étapes connues. (2) Les interlocuteurs\nidentifiés. (3) Les blocages anticipés.\n",
                 "target": { "route": "/app/companies", "cta": "Voir mes entreprises" },
                 "validation": {
                   "trigger": "company.updated",
@@ -469,7 +469,7 @@
               "mission": {
                 "id": "mission-account-plan",
                 "title": "Rédiger un plan de compte",
-                "brief_md": "Dans l'app LeadCortex, ouvre un compte stratégique et\nrédige dans les notes un **plan de compte** structuré :\n\nContexte / Acteurs / Besoins / Valeur / Prochaines étapes\ndatées.\n",
+                "brief_md": "Dans l'app Sonavit, ouvre un compte stratégique et\nrédige dans les notes un **plan de compte** structuré :\n\nContexte / Acteurs / Besoins / Valeur / Prochaines étapes\ndatées.\n",
                 "target": { "route": "/app/companies", "cta": "Voir mes entreprises" },
                 "validation": {
                   "trigger": "company.updated",
@@ -626,7 +626,7 @@
               "mission": {
                 "id": "mission-buying-committee-map",
                 "title": "Cartographier un comité d'achat",
-                "brief_md": "Dans l'app LeadCortex, ouvre un compte stratégique et\ndocumente dans les notes une **cartographie du comité\nd'achat**.\n\nPour chaque acteur : nom, rôle, enjeu, position,\ninfluence.\n",
+                "brief_md": "Dans l'app Sonavit, ouvre un compte stratégique et\ndocumente dans les notes une **cartographie du comité\nd'achat**.\n\nPour chaque acteur : nom, rôle, enjeu, position,\ninfluence.\n",
                 "target": { "route": "/app/companies", "cta": "Voir mes entreprises" },
                 "validation": {
                   "trigger": "company.updated",
@@ -786,7 +786,7 @@
               "mission": {
                 "id": "mission-map-stakeholders",
                 "title": "Classer les acteurs d'un compte",
-                "brief_md": "Dans l'app LeadCortex, ouvre un compte stratégique et\najoute dans les notes une **classification des acteurs\nen 3 catégories** : alliés, neutres, bloqueurs.\n\nPour chaque catégorie, liste 1 à 3 noms avec une\njustification courte.\n",
+                "brief_md": "Dans l'app Sonavit, ouvre un compte stratégique et\najoute dans les notes une **classification des acteurs\nen 3 catégories** : alliés, neutres, bloqueurs.\n\nPour chaque catégorie, liste 1 à 3 noms avec une\njustification courte.\n",
                 "target": { "route": "/app/companies", "cta": "Voir mes entreprises" },
                 "validation": {
                   "trigger": "company.updated",
@@ -938,7 +938,7 @@
               "mission": {
                 "id": "mission-identify-champion",
                 "title": "Identifier et protéger un champion",
-                "brief_md": "Dans l'app LeadCortex, ouvre un compte stratégique et\ndocumente :\n\n(1) Qui est ton champion. (2) Ce qu'il fait concrètement\npour le projet. (3) Comment tu le protèges. (4) Qui\npourrait être son relais si jamais.\n",
+                "brief_md": "Dans l'app Sonavit, ouvre un compte stratégique et\ndocumente :\n\n(1) Qui est ton champion. (2) Ce qu'il fait concrètement\npour le projet. (3) Comment tu le protèges. (4) Qui\npourrait être son relais si jamais.\n",
                 "target": { "route": "/app/companies", "cta": "Voir mes entreprises" },
                 "validation": {
                   "trigger": "company.updated",
@@ -1103,7 +1103,7 @@
               "mission": {
                 "id": "mission-prepare-qbr",
                 "title": "Préparer un QBR",
-                "brief_md": "Dans l'app LeadCortex, planifie un **meeting** de type\nQBR et prépare dans les notes :\n\n(1) Les résultats du trimestre. (2) Les freins observés.\n(3) Le plan du trimestre suivant. (4) Les décisions\nattendues.\n",
+                "brief_md": "Dans l'app Sonavit, planifie un **meeting** de type\nQBR et prépare dans les notes :\n\n(1) Les résultats du trimestre. (2) Les freins observés.\n(3) Le plan du trimestre suivant. (4) Les décisions\nattendues.\n",
                 "target": { "route": "/app/meetings", "cta": "Planifier un QBR" },
                 "validation": {
                   "trigger": "meeting.scheduled",
@@ -1259,7 +1259,7 @@
               "mission": {
                 "id": "mission-identify-exec-sponsor",
                 "title": "Identifier un exec sponsor",
-                "brief_md": "Dans l'app LeadCortex, ouvre un compte stratégique et\ndocumente :\n\n(1) Qui serait l'exec sponsor client idéal. (2) Ce qu'il\ngagnerait personnellement. (3) Comment tu comptes le\nrencontrer. (4) Qui serait ton exec sponsor côté vendeur.\n",
+                "brief_md": "Dans l'app Sonavit, ouvre un compte stratégique et\ndocumente :\n\n(1) Qui serait l'exec sponsor client idéal. (2) Ce qu'il\ngagnerait personnellement. (3) Comment tu comptes le\nrencontrer. (4) Qui serait ton exec sponsor côté vendeur.\n",
                 "target": { "route": "/app/companies", "cta": "Voir mes entreprises" },
                 "validation": {
                   "trigger": "company.updated",

@@ -21,7 +21,7 @@ export function filenameFor(title: string, format: ExportFormat): string {
       .slice(0, 48) || "conversation";
   const ext = format === "json" ? "json" : "md";
   const date = new Date().toISOString().slice(0, 10);
-  return `leadcortex-${safe}-${date}.${ext}`;
+  return `sonavit-${safe}-${date}.${ext}`;
 }
 
 function fmtTs(ts: number): string {

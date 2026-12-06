@@ -140,7 +140,7 @@ const ALL_SETTINGS_SECTIONS: SettingsSectionMeta[] = [
   {
     key: "memory",
     label: "Mémoire",
-    description: "Ce que LeadCortex retient d'une session à l'autre.",
+    description: "Ce que Sonavit retient d'une session à l'autre.",
     group: "ai",
     keywords: "souvenirs contexte mémoire ia",
   },
@@ -176,7 +176,7 @@ const ALL_SETTINGS_SECTIONS: SettingsSectionMeta[] = [
   {
     key: "plugins",
     label: "Plugins",
-    description: "Modules ajoutés à LeadCortex.",
+    description: "Modules ajoutés à Sonavit.",
     group: "customize",
     keywords: "extensions modules plugins",
   },

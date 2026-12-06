@@ -8,16 +8,16 @@ import { docSections } from "@/lib/data/docs-content";
 export const Route = createFileRoute("/docs")({
   head: () => ({
     meta: [
-      { title: "Documentation, LeadCortex" },
+      { title: "Documentation, Sonavit" },
       {
         name: "description",
         content:
-          "Guides, ressources et références pour tirer le meilleur de LeadCortex : prospection, enrichissement, séquences, workflows et équipes d'agents IA.",
+          "Guides, ressources et références pour tirer le meilleur de Sonavit : prospection, enrichissement, séquences, workflows et équipes d'agents IA.",
       },
-      { property: "og:title", content: "Documentation, LeadCortex" },
+      { property: "og:title", content: "Documentation, Sonavit" },
       {
         property: "og:description",
-        content: "Tout ce qu'il faut savoir pour prospecter avec LeadCortex.",
+        content: "Tout ce qu'il faut savoir pour prospecter avec Sonavit.",
       },
     ],
   }),

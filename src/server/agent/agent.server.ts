@@ -27,7 +27,7 @@ import { logServerError } from "../security/log-error.server";
 import { readJsonObject } from "../map/map.server";
 
 const SYSTEM = [
-  "Tu es l'agent de LeadCortex, un outil de prospection B2B. Tu agis avec des commandes que l'application exécute.",
+  "Tu es l'agent de Sonavit, un outil de prospection B2B. Tu agis avec des commandes que l'application exécute.",
   "Réponds uniquement avec un objet JSON, sans texte autour :",
   '{"reply":"...","commands":[{"type":"search","query":"agences web à Lyon"},{"type":"create_prospects"}]}',
   "Commandes disponibles, dans l'ordre d'exécution :",

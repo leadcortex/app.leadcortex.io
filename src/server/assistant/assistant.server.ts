@@ -1,6 +1,6 @@
 // src/server/assistant/assistant.server.ts
 //
-// Assistant IA de LeadCortex (POST /api/assistant), réponse en flux SSE :
+// Assistant IA de Sonavit (POST /api/assistant), réponse en flux SSE :
 //   data: {"delta":"..."}   morceau de texte
 //   data: {"done":true}     fin
 //   data: {"error":"..."}   erreur
@@ -75,7 +75,7 @@ export const ASSISTANT_PROVIDERS: Record<OnboardingProvider, ProviderConfig> = {
 export const NO_KEY_MESSAGE = [
   "Je ne peux pas encore répondre : aucune clé d'IA n'est enregistrée pour ton compte.",
   "**Étape 1.** Crée une clé gratuite sur **Google AI Studio** (aistudio.google.com, bouton « Get API key »). Une clé Anthropic, OpenAI ou Mistral marche aussi.",
-  "**Étape 2.** Dans LeadCortex, ouvre **Paramètres → Capacités → Clés API** et ajoute-la.",
+  "**Étape 2.** Dans Sonavit, ouvre **Paramètres → Capacités → Clés API** et ajoute-la.",
   "Ta clé est chiffrée sur nos serveurs et n'est jamais renvoyée au navigateur.",
 ].join("\n\n");
 
@@ -137,7 +137,7 @@ export function serverKey(env: NodeJS.ProcessEnv = process.env): ResolvedKey | n
 
 export function buildSystemPrompt(profile: Profile, context: string): string {
   const lines = [
-    "Tu es l'assistant IA de LeadCortex, un outil de prospection commerciale B2B.",
+    "Tu es l'assistant IA de Sonavit, un outil de prospection commerciale B2B.",
     "Tu aides l'utilisateur à trouver et qualifier des prospects, écrire des emails et des séquences de relance, préparer ses appels et répondre aux objections.",
     "Réponds dans la langue de l'utilisateur (français par défaut), de façon concrète et concise. En français, tutoie-le.",
     "Quand tu écris un email, donne un objet puis le corps, prêt à copier, sans jargon marketing.",
@@ -157,7 +157,7 @@ export function buildSystemPrompt(profile: Profile, context: string): string {
     ].filter((fact): fact is string => typeof fact === "string" && fact.length > 0);
     if (facts.length) lines.push("", "Ce que tu sais de l'utilisateur :", ...facts);
   }
-  if (context.trim()) lines.push("", `Page ouverte dans LeadCortex : ${context.trim()}.`);
+  if (context.trim()) lines.push("", `Page ouverte dans Sonavit : ${context.trim()}.`);
   return lines.join("\n");
 }
 

@@ -17,13 +17,13 @@ import { ContentPageSkeleton } from "@/components/skeletons";
 export const Route = createFileRoute("/security")({
   head: () => ({
     meta: [
-      { title: "Sécurité, LeadCortex" },
+      { title: "Sécurité, Sonavit" },
       {
         name: "description",
         content:
-          "Comment LeadCortex protège vos données : chiffrement, gestion des clés BYOK, isolation des workspaces, hébergement et divulgation responsable.",
+          "Comment Sonavit protège vos données : chiffrement, gestion des clés BYOK, isolation des workspaces, hébergement et divulgation responsable.",
       },
-      { property: "og:title", content: "Sécurité, LeadCortex" },
+      { property: "og:title", content: "Sécurité, Sonavit" },
     ],
   }),
   pendingComponent: () => <ContentPageSkeleton />,
@@ -85,10 +85,10 @@ function Page() {
             <p className="mt-3 text-[15px] leading-relaxed text-foreground/90">
               Si vous identifiez une faille de sécurité, écrivez directement à{" "}
               <a
-                href="mailto:security@leadcortex.io"
+                href="mailto:security@sonavit.com"
                 className="text-primary underline underline-offset-2"
               >
-                security@leadcortex.io
+                security@sonavit.com
               </a>{" "}
               avec les étapes pour la reproduire. Aucune poursuite contre un signalement de bonne
               foi.

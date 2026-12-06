@@ -18,7 +18,7 @@ export function CompetitorTable({ compact = false }: { compact?: boolean }) {
   const cols: { id: ColId; label: string; logo: React.ReactNode; highlight: boolean }[] = [
     {
       id: "leadcortex",
-      label: "LeadCortex",
+      label: "Sonavit",
 
       logo: (
         <BrandLogoMark

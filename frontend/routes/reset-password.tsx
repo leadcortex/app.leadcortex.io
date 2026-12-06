@@ -19,7 +19,7 @@ import { betterAuthClient } from "@/lib/auth/better-auth-client";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Nouveau mot de passe · LeadCortex" },
+      { title: "Nouveau mot de passe · Sonavit" },
       { name: "robots", content: "noindex" },
       { name: "referrer", content: "no-referrer" },
     ],

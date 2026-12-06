@@ -49,7 +49,7 @@ async function cachedRequireOnboardedUser() {
 export const Route = createFileRoute("/app")({
   beforeLoad: () => cachedRequireOnboardedUser(),
   head: () => ({
-    meta: [{ title: "Espace de travail · LeadCortex" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Espace de travail · Sonavit" }, { name: "robots", content: "noindex" }],
   }),
   pendingComponent: AppRouteSkeleton,
   pendingMinMs: 0,

@@ -36,7 +36,7 @@ export function IntegrationsPanel() {
         <SettingsCard title="Révocation">
           <p className="text-xs leading-relaxed text-muted-foreground">
             Vous pouvez révoquer un accès à tout moment. La révocation supprime les jetons et les
-            métadonnées du compte stockés par LeadCortex ; les messages ne sont pas copiés en base.
+            métadonnées du compte stockés par Sonavit ; les messages ne sont pas copiés en base.
           </p>
         </SettingsCard>
       </PanelGroup>

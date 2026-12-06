@@ -69,7 +69,7 @@ export function demoConversation(): AssistantMessage[] {
         "",
         "---",
         "",
-        "Détail des signaux dans la [fiche Novacorp](https://app.leadcortex.io/app/companies) et dans l'onglet *Activité*.",
+        "Détail des signaux dans la [fiche Novacorp](https://sonavit.com/app/companies) et dans l'onglet *Activité*.",
       ].join("\n"),
       sources: [
         { title: "Novacorp recrute un CTO", url: "https://www.welcometothejungle.com/fr" },

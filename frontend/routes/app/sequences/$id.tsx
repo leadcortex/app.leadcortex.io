@@ -25,7 +25,7 @@ import { cn } from "@/lib/core/utils";
 
 export const Route = createFileRoute("/app/sequences/$id")({
   head: () => ({
-    meta: [{ title: "Séquence · LeadCortex" }],
+    meta: [{ title: "Séquence · Sonavit" }],
   }),
   pendingComponent: () => <DetailViewSkeleton />,
   component: SequencesDetailPage,

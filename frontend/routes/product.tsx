@@ -29,7 +29,7 @@ import { ContentPageSkeleton } from "@/components/skeletons";
 export const Route = createFileRoute("/product")({
   head: () => ({
     meta: [
-      { title: "Produit, LeadCortex" },
+      { title: "Produit, Sonavit" },
       {
         name: "description",
         content:

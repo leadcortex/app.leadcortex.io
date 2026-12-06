@@ -125,7 +125,7 @@ const FeatureCard = ({
   );
 };
 
-export function LeadCortexTablet() {
+export function SonavitTablet() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { scrollYProgress } = useScroll({
@@ -202,7 +202,7 @@ export function LeadCortexTablet() {
           >
             <img
               src="/images/site/capabilities/monitor.svg" 
-              alt="Écran d'ordinateur LeadCortex"
+              alt="Écran d'ordinateur Sonavit"
               className="w-full h-full object-contain drop-shadow-2xl"
             />
             {/* grid-cols-[1fr_1fr] et pas grid-cols-2 : styles.css passe grid-cols-2 sur une colonne sous 480 px. */}
@@ -245,7 +245,7 @@ export function LeadCortexTablet() {
           >
             <div className="absolute top-[104px] left-0 w-full text-center px-6 pointer-events-none z-50">
               <h2 className="text-3xl md:text-5xl font-display text-white">
-                LeadCortex s'adapte à votre <em>workflow</em>.
+                Sonavit s'adapte à votre <em>workflow</em>.
               </h2>
             </div>
 

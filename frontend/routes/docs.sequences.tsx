@@ -10,7 +10,7 @@ export const Route = createFileRoute("/docs/sequences")({
       {
         name: "description",
         content:
-          "Construire des séquences multi-étapes sur LeadCortex, personnaliser les messages avec l'IA de travail et suivre les réponses.",
+          "Construire des séquences multi-étapes sur Sonavit, personnaliser les messages avec l'IA de travail et suivre les réponses.",
       },
     ],
   }),
@@ -28,7 +28,7 @@ function Page() {
     >
       <p>
         Une séquence est une suite d'étapes programmées, email, tâche manuelle, appel, délai
-        d'attente, que LeadCortex exécute automatiquement pour chaque prospect qui y entre. C'est
+        d'attente, que Sonavit exécute automatiquement pour chaque prospect qui y entre. C'est
         le mécanisme qui transforme une liste de contacts enrichis en conversations réelles.
       </p>
 
@@ -53,7 +53,7 @@ function Page() {
       <DocCallout tone="warning" title="Personnalisation vs volume">
         <p>
           Une séquence hyper-personnalisée sur 30 comptes stratégiques convertit presque toujours
-          mieux qu'un envoi générique sur 300 comptes. LeadCortex facilite le volume, mais ne le
+          mieux qu'un envoi générique sur 300 comptes. Sonavit facilite le volume, mais ne le
           rend pas automatiquement plus efficace que le ciblage.
         </p>
       </DocCallout>

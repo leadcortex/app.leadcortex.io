@@ -8,7 +8,7 @@ export const UNLIMITED = 1_000_000_000;
 export const CUSTOM_ANNUAL_DISCOUNT = 0.15;
 
 export const CUSTOM_BASE = {
-  label: "Socle LeadCortex",
+  label: "Socle Sonavit",
   detail: "CRM · prospection · BYOK",
   price: 5.99,
 } as const;
@@ -188,7 +188,7 @@ export const CUSTOM_MODULES: CustomModule[] = [
   {
     id: "api",
     label: "Accès API",
-    hint: "Branchez LeadCortex à vos propres outils.",
+    hint: "Branchez Sonavit à vos propres outils.",
     group: "equipe",
     kind: "toggle",
     better: "higher",
