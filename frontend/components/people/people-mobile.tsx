@@ -179,7 +179,7 @@ function MobileNotificationCard({
                   lead.score >= 9
                     ? "bg-primary/15 text-primary"
                     : lead.score >= 8
-                      ? "bg-amber-500/15 text-amber-600"
+                      ? "bg-surface text-foreground"
                       : "bg-secondary text-muted-foreground",
                 )}
               >

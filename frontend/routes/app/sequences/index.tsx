@@ -57,8 +57,8 @@ const CHANNEL_LABEL = { email: "Email", linkedin: "LinkedIn", call: "Appel" } as
 type StatusFilter = "all" | Sequence["status"];
 
 const STATUS: Record<Sequence["status"], { label: string; dot: string }> = {
-  active: { label: "Active", dot: "bg-emerald-500" },
-  paused: { label: "En pause", dot: "bg-amber-500" },
+  active: { label: "Active", dot: "bg-primary" },
+  paused: { label: "En pause", dot: "bg-muted-foreground" },
   draft: { label: "Brouillon", dot: "bg-muted-foreground/40" },
 };
 

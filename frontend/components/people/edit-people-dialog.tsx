@@ -26,7 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { SearchSelect } from "@/components/common/search-select";
+import { SearchSelect, keepSearchSelectOpen } from "@/components/common/search-select";
 import { ScoreStepper } from "@/components/ui/score-stepper";
 import { ImageUploader } from "@/components/ui/image-uploader";
 import { INDUSTRY_OPTIONS, SIGNAL_OPTIONS, STAGE_OPTIONS } from "@/lib/people/helpers";
@@ -104,7 +104,7 @@ export function EditPeopleDialog({ open, onOpenChange, lead, onSave }: EditPeopl
       avatarUrl: lead.avatarUrl || "",
       companyLogoUrl: lead.companyLogoUrl || "",
     });
-  }, [open, lead]);
+  }, [open, lead.id]); // Pas l'objet entier : un nouveau rendu parent effacerait la saisie.
 
   const update = (key: string, value: string) => setForm((p) => ({ ...p, [key]: value }));
 
@@ -128,7 +128,11 @@ export function EditPeopleDialog({ open, onOpenChange, lead, onSave }: EditPeopl
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl border-2 border-border shadow-[0_4px_0_var(--border)]">
+      <DialogContent
+        className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl border-2 border-border shadow-[0_4px_0_var(--border)]"
+        onPointerDownOutside={keepSearchSelectOpen}
+        onFocusOutside={keepSearchSelectOpen}
+      >
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <header className="flex shrink-0 flex-col gap-1 border-b border-border py-4 pl-5 pr-14 bg-surface/10">
             <DialogTitle className="font-display text-xl italic flex items-center gap-2">

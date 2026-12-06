@@ -41,6 +41,13 @@ export type SearchSelectProps = {
   align?: "start" | "end" | "auto";
 };
 
+// À passer en onPointerDownOutside / onFocusOutside d'un Dialog qui contient un SearchSelect :
+// sinon Radix ferme le dialogue ou reprend le focus, et les options ne répondent plus.
+export function keepSearchSelectOpen(e: Event) {
+  const target = e.target as HTMLElement | null;
+  if (target?.closest?.("[data-search-select-panel]")) e.preventDefault();
+}
+
 const PANEL_CHROME_PX = 92;
 
 const MIN_LIST_PX = 160;
@@ -294,6 +301,7 @@ export function SearchSelect({
           <div
             ref={panelRef}
             role="listbox"
+            data-search-select-panel=""
             style={{
               position: "fixed",
               top: rect.top,
@@ -304,7 +312,7 @@ export function SearchSelect({
               zIndex: 9999,
             }}
             className={cn(
-              "flex flex-col overflow-hidden rounded-xl border border-border bg-popover shadow-float",
+              "pointer-events-auto flex flex-col overflow-hidden rounded-xl border border-border bg-popover shadow-float",
               "animate-in fade-in-0 zoom-in-95",
             )}
           >

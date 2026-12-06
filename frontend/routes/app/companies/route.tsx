@@ -1226,7 +1226,7 @@ function CompaniesListContent() {
       {selectedIds.size > 0 && (
         <div className="sticky bottom-4 z-50 h-0 w-full pointer-events-none">
           <div className="absolute inset-x-0 bottom-0 flex justify-center">
-            <div className="pointer-events-auto inline-flex max-w-full items-center gap-1 overflow-x-auto overscroll-x-contain rounded-xl border border-border bg-background px-2 py-2 shadow-float scrollbar-hide animate-in slide-in-from-bottom-4 fade-in">
+            <div className="pointer-events-auto flex w-max max-w-[calc(100vw-2rem)] flex-wrap items-center justify-center gap-1 rounded-xl border border-border bg-background px-2 py-2 shadow-float animate-in slide-in-from-bottom-4 fade-in">
               <span className="shrink-0 whitespace-nowrap px-2 text-[13px] font-medium tabular-nums">
                 {selectedIds.size} sélectionnée{selectedIds.size > 1 ? "s" : ""}
               </span>

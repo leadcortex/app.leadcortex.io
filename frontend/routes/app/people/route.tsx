@@ -7,6 +7,7 @@ import {
   Bookmark,
   Building2,
   CheckSquare,
+  ChevronDown,
   Download,
   LayoutGrid,
   List as ListIcon,
@@ -75,6 +76,12 @@ import { getPeopleColumns } from "@/components/people/people-columns";
 import DataTable, { type Column } from "@/components/common/data-table";
 import { estimateDataTableContentHeight } from "@/lib/data-table-layout";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AutoScrollOnDrag, ScrollbarStyles } from "@/components/people/people-table-layout";
 import { cn } from "@/lib/core/utils";
@@ -1210,28 +1217,29 @@ function PeopleListContent() {
       {selectedIds.size > 0 && (
         <div className="sticky bottom-4 z-50 h-0 w-full pointer-events-none">
           <div className="absolute inset-x-0 bottom-0 flex justify-center">
-            <div className="pointer-events-auto inline-flex max-w-full items-center gap-2 overflow-x-auto overscroll-x-contain rounded-2xl border border-border bg-background/95 px-3 py-2 shadow-[0_12px_40px_-12px_color-mix(in_oklab,var(--foreground)_35%,transparent)] backdrop-blur scrollbar-hide animate-in slide-in-from-bottom-4 fade-in">
+            <div className="pointer-events-auto flex w-max max-w-[calc(100vw-2rem)] flex-wrap items-center justify-center gap-2 rounded-2xl border border-border bg-background/95 px-3 py-2 shadow-[0_12px_40px_-12px_color-mix(in_oklab,var(--foreground)_35%,transparent)] backdrop-blur animate-in slide-in-from-bottom-4 fade-in">
               <span className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
                 {selectedIds.size} sélectionné{selectedIds.size > 1 ? "s" : ""}
               </span>
               <span className="w-px h-5 bg-border shrink-0" />
-              <select
-                aria-label="Changer l'étape"
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) void bulkStage(e.target.value as NonNullable<Lead["stage"]>);
-                }}
-                className="shrink-0 h-7 rounded-lg border border-border bg-background px-2 text-[11px]"
-              >
-                <option value="">Étape…</option>
-                {stages
-                  .filter((st) => st !== "Tous")
-                  .map((st) => (
-                    <option key={st} value={st}>
-                      {stageLabels[st] ?? st}
-                    </option>
-                  ))}
-              </select>
+              <DropdownMenu>
+                <DropdownMenuTrigger className="shrink-0 inline-flex h-7 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-[12px] text-foreground hover:bg-surface transition-colors">
+                  Étape… <ChevronDown className="size-3.5" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" side="top" className="min-w-[10rem]">
+                  {stages
+                    .filter((st) => st !== "Tous")
+                    .map((st) => (
+                      <DropdownMenuItem
+                        key={st}
+                        className="text-[13px]"
+                        onSelect={() => void bulkStage(st as NonNullable<Lead["stage"]>)}
+                      >
+                        {stageLabels[st] ?? st}
+                      </DropdownMenuItem>
+                    ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
               <button
                 onClick={() => void bulkSave()}
                 className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] text-foreground hover:bg-surface transition-colors"

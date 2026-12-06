@@ -323,12 +323,8 @@ export function getPeopleColumns(
         return (
           <span
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-medium",
-              row.stage === "won"
-                ? "bg-success/12 text-success"
-                : row.stage === "meeting" || row.stage === "replied"
-                  ? "bg-primary/10 text-primary"
-                  : "bg-secondary text-muted-foreground",
+              "inline-flex items-center rounded-md border border-border px-2 py-0.5 text-[12px] font-medium",
+              row.stage === "won" ? "text-primary" : "text-foreground",
             )}
           >
             {label}

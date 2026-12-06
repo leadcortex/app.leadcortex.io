@@ -33,13 +33,13 @@ export function BreakdownRow({
       {ok ? (
         <CheckCircle2 className="size-3.5 text-primary shrink-0" />
       ) : (
-        <AlertCircle className="size-3.5 text-amber-500 shrink-0" />
+        <AlertCircle className="size-3.5 text-muted-foreground shrink-0" />
       )}
       <span className="flex-1 text-muted-foreground truncate text-xs md:text-sm">{label}</span>
       <span
         className={cn(
           "font-mono text-xs shrink-0 tabular-nums",
-          value > 0 ? "text-primary" : "text-amber-600",
+          value > 0 ? "text-primary" : "text-muted-foreground",
         )}
       >
         {value > 0 ? "+" : ""}

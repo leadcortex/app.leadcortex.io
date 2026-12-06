@@ -77,7 +77,7 @@ export function Badge({
     muted: "text-muted-foreground",
     primary: "text-primary",
     success: "text-success",
-    warning: "text-warning",
+    warning: "text-foreground",
     destructive: "text-destructive",
   };
 

@@ -20,7 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { SearchSelect } from "@/components/common/search-select";
+import { SearchSelect, keepSearchSelectOpen } from "@/components/common/search-select";
 import { ScoreStepper } from "@/components/ui/score-stepper";
 import { ImageUploader } from "@/components/ui/image-uploader";
 import {
@@ -102,7 +102,7 @@ export function EditCompanyDialog({
       description: company.description || "",
       companyLogoUrl: company.companyLogoUrl || "",
     });
-  }, [open, company]);
+  }, [open, company.id]); // Pas l'objet entier : un nouveau rendu parent effacerait la saisie.
 
   const update = (key: string, value: string) =>
     setForm((p) => ({ ...p, [key]: value }));
@@ -118,7 +118,11 @@ export function EditCompanyDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
+      <DialogContent
+        className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
+        onPointerDownOutside={keepSearchSelectOpen}
+        onFocusOutside={keepSearchSelectOpen}
+      >
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <header className="flex shrink-0 flex-col gap-1 border-b border-border py-4 pl-5 pr-14">
             <DialogTitle className="text-lg font-semibold flex items-center gap-2">
