@@ -2,7 +2,13 @@
 
 import { describe, expect, test } from "vitest";
 
-import { leadsToCsv, neutralizeFormula, parseCsv, prepareImport } from "@/lib/people/csv";
+import {
+  csvFileName,
+  leadsToCsv,
+  neutralizeFormula,
+  parseCsv,
+  prepareImport,
+} from "@/lib/people/csv";
 import { toServerPatch, withScheme } from "@/lib/people/lead-sync";
 import { safeHref } from "@/lib/people/safe-link";
 
@@ -96,5 +102,32 @@ describe("liens et patchs", () => {
     expect(withScheme("javascript:alert(1)")).toBe("javascript:alert(1)");
     expect(() => toServerPatch({ website: "javascript:alert(1)" })).toThrow("site web");
     expect(toServerPatch({ id: "x", deletedAt: "y", name: "A" } as never)).toEqual({ name: "A" });
+  });
+});
+
+describe("export d'une liste du tableur", () => {
+  test("fichier nommé comme la liste, sans caractères interdits", () => {
+    expect(csvFileName("Salon Lyon")).toBe("Salon Lyon.csv");
+    expect(csvFileName('  a/b:c*?"<>|  ')).toBe("a b c.csv");
+    expect(csvFileName("..")).toBe("prospects.csv");
+    expect(csvFileName("")).toBe("prospects.csv");
+  });
+
+  test("lignes dans l'ordre affiché", () => {
+    const base = {
+      title: "",
+      company: "",
+      industry: "",
+      location: "",
+      status: "queued" as const,
+      score: null,
+    };
+    const csv = leadsToCsv([
+      { ...base, id: "2", name: "Zoé" },
+      { ...base, id: "1", name: "Ana" },
+    ]);
+    const lines = csv.trim().split("\r\n");
+    expect(lines[1]!.startsWith('"Zoé"')).toBe(true);
+    expect(lines[2]!.startsWith('"Ana"')).toBe(true);
   });
 });

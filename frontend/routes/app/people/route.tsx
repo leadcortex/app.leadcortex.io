@@ -7,6 +7,7 @@ import {
   Bookmark,
   Building2,
   CheckSquare,
+  FileSpreadsheet,
   ChevronDown,
   Download,
   LayoutGrid,
@@ -63,6 +64,8 @@ import {
 import { SettingsMenu, buildLeadContextMenu } from "@/components/people/people-shared";
 import { ImportLeadsDialog } from "@/components/people/import-leads-dialog";
 import { TrashDialog } from "@/components/people/trash-dialog";
+import { LeadSheetDialog } from "@/components/people/lead-sheet-dialog";
+import { errorMessage, serverReorderLeads } from "@/lib/people/lead-sync";
 import { downloadCsv, leadsToCsv } from "@/lib/people/csv";
 import { isDueForFollowUp } from "@/lib/people/follow-up";
 import type { Lead } from "@/lib/data/mock-data";
@@ -130,6 +133,7 @@ function PeopleListContent() {
   } = store;
   const [importOpen, setImportOpen] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [followUpOnly, setFollowUpOnly] = useState(false);
   const dueCount = useMemo(() => leads.filter((l) => isDueForFollowUp(l)).length, [leads]);
 
@@ -375,6 +379,11 @@ function PeopleListContent() {
       const [moved] = next.splice(fromIdx, 1);
       next.splice(toIdx, 0, moved);
       setLeads(next);
+      // L'ordre « Manuel » est enregistré en base : il survit au rechargement.
+      serverReorderLeads(next.map((l) => l.id)).catch((error) => {
+        setLeads(leads);
+        toast.error(errorMessage(error));
+      });
       if (prefs.sortBy !== "manual") updatePrefs({ sortBy: "manual" });
       toast.success("Ordre mis à jour");
     },
@@ -471,6 +480,7 @@ function PeopleListContent() {
     <>
       <ImportLeadsDialog open={importOpen} onOpenChange={setImportOpen} />
       <TrashDialog open={trashOpen} onOpenChange={setTrashOpen} />
+      {sheetOpen && <LeadSheetDialog onClose={() => setSheetOpen(false)} />}
     </>
   );
 
@@ -932,6 +942,14 @@ function PeopleListContent() {
               >
                 <Upload className="size-3 md:size-3.5" /> Importer
               </button>
+              {hasItems && (
+                <button
+                  onClick={() => setSheetOpen(true)}
+                  className="inline-flex items-center gap-1 px-2 md:px-3 py-1 text-[11px] md:text-xs border border-border rounded-md hover:bg-surface transition-colors"
+                >
+                  <FileSpreadsheet className="size-3 md:size-3.5" /> Tableur
+                </button>
+              )}
               {hasItems && (
                 <button
                   onClick={() => bulkExport()}

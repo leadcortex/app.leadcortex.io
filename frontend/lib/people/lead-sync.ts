@@ -21,6 +21,7 @@ import {
   trashLeads,
   updateLead,
 } from "@server/prospects/prospects.functions";
+import { reorderLeads } from "@server/prospects/lead-lists.functions";
 
 import type { Lead } from "@/lib/data/mock-data";
 
@@ -132,3 +133,7 @@ export function errorMessage(error: unknown, fallback = "L'enregistrement a éch
     ? message
     : fallback;
 }
+
+/** Ordre « Manuel » enregistré en base (les prospects pas encore créés côté serveur sont ignorés). */
+export const serverReorderLeads = (ids: string[]) =>
+  reorderLeads({ data: { leadIds: ids.filter(isServerId) } });
