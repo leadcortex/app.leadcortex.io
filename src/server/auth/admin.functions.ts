@@ -9,6 +9,7 @@ import {
   getAdminOverviewForRequest,
   getAdminStatusForRequest,
   grantComplimentaryForRequest,
+  listAdminJournalForRequest,
   listComplimentaryForRequest,
   revokeComplimentaryForRequest,
 } from "./admin.server";
@@ -37,6 +38,10 @@ export const getAdminOverview = createServerFn({ method: "POST" }).handler(async
 
 export const listComplimentaryAccess = createServerFn({ method: "POST" }).handler(async () =>
   asNotFound(() => listComplimentaryForRequest(getRequest())),
+);
+
+export const listAdminJournal = createServerFn({ method: "POST" }).handler(async () =>
+  asNotFound(() => listAdminJournalForRequest(getRequest())),
 );
 
 export const grantComplimentaryAccess = createServerFn({ method: "POST" })
