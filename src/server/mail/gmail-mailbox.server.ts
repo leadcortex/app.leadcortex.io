@@ -12,6 +12,7 @@ import { withUser } from "../db/with-user.server";
 import { getAccessToken, GMAIL_SCOPE, json } from "./gmail.server";
 import { loadPhotos, senderKind } from "./mail-people.server";
 import { askMailAi, buildMailPrompt, type MailAiTask } from "./mail-ai.server";
+import { consumeMailSendQuota, parseMailSendInput } from "./mail-send.server";
 import {
   cleanHtml,
   decodePartText,
@@ -582,6 +583,12 @@ async function composeRaw(gmail: Gmail, input: MailSendInput, isDraft: boolean) 
   return { raw, ...(threadId ? { threadId } : {}) };
 }
 
+function validSendInput(input: unknown): MailSendInput {
+  const parsed = parseMailSendInput(input);
+  if (!parsed) throw new MailError("Message mal formé.", 400);
+  return parsed;
+}
+
 async function send(gmail: Gmail, input: MailSendInput) {
   requireWrite(gmail);
   const message = await composeRaw(gmail, input, false);
@@ -639,6 +646,14 @@ export async function handleMailboxRequest(request: Request): Promise<Response |
   }
   const user = await getCurrentUser(request);
   if (!user) return json({ error: "Authentification requise." }, 401);
+  if (route === "POST send") {
+    const retryAfter = await consumeMailSendQuota(user.id);
+    if (retryAfter !== null) {
+      const response = json({ error: "Trop d'envois d'affilée. Réessayez dans un moment." }, 429);
+      response.headers.set("Retry-After", String(retryAfter));
+      return response;
+    }
+  }
 
   try {
     let input: Record<string, unknown> = {};
@@ -678,9 +693,9 @@ export async function handleMailboxRequest(request: Request): Promise<Response |
       case "POST actions":
         return json(await applyAction(gmail, input));
       case "POST send":
-        return json(await send(gmail, input as unknown as MailSendInput));
+        return json(await send(gmail, validSendInput(input)));
       case "POST drafts":
-        return json(await saveDraft(gmail, input as unknown as MailSendInput));
+        return json(await saveDraft(gmail, validSendInput(input)));
       default:
         requireWrite(gmail);
         await gmail.call(`/drafts/${gmailId(url.searchParams.get("draftId"), "Brouillon")}`, {

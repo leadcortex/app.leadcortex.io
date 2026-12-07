@@ -22,6 +22,8 @@ export type BillingStatus = {
   } | null;
   /** Fin d'un accès offert par l'admin, en cours ; null sinon. */
   complimentaryUntil?: string | null;
+  /** Faux tant que le serveur n'a pas répondu. */
+  loaded?: boolean;
 };
 
 export function useBillingStatus(): BillingStatus {
@@ -29,8 +31,12 @@ export function useBillingStatus(): BillingStatus {
   useEffect(() => {
     fetch("/api/billing/status")
       .then((response) => (response.ok ? (response.json() as Promise<BillingStatus>) : null))
-      .then((next) => next && setStatus(next))
-      .catch(() => {});
+      .then((next) =>
+        setStatus(
+          next ? { ...next, loaded: true } : { enabled: false, subscription: null, loaded: true },
+        ),
+      )
+      .catch(() => setStatus({ enabled: false, subscription: null, loaded: true }));
   }, []);
   return status;
 }

@@ -299,7 +299,8 @@ export function BillingPage() {
 
   const pay = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (step !== 2 || phase === "processing" || !detailsValid) return;
+    // Jamais de paiement simulé : sans Stripe, rien ne se passe.
+    if (!stripe.enabled || step !== 2 || phase === "processing" || !detailsValid) return;
     if (!canConfirm(form)) return;
     setPhase("processing");
     await wait(PROCESSING_MS[form.method]);
@@ -398,15 +399,24 @@ export function BillingPage() {
               // Carte et adresse sont saisies chez Stripe : nos étapes 2 et 3 restent de côté.
               <StripeCheckoutButton planId={planId} cycle={cycle} custom={planMode !== "plans"} />
             ) : (
-              <Button
-                type="button"
-                size="lg"
-                disabled={step === 1 && !detailsValid}
-                onClick={() => go((step + 1) as Step)}
-                className="h-12 w-full text-[15px] font-semibold"
-              >
-                Continuer
-              </Button>
+              <div className="space-y-3">
+                {stripe.loaded && (
+                  <div role="status" className="rounded-xl border border-border bg-surface p-4">
+                    <p className="text-sm font-medium">Paiement indisponible pour le moment</p>
+                    <p className="mt-1 text-[13px] text-muted-foreground">
+                      Réessayez plus tard ou contactez-nous.
+                    </p>
+                  </div>
+                )}
+                <Button
+                  type="button"
+                  size="lg"
+                  disabled
+                  className="h-12 w-full text-[15px] font-semibold"
+                >
+                  Continuer
+                </Button>
+              </div>
             )}
           </div>
         )}

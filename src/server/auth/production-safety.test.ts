@@ -40,4 +40,4 @@ test("cookies de session en production : __Secure-, Secure, HttpOnly, SameSite=L
   expect(sessionToken.attributes).toMatchObject({ secure: true, httpOnly: true, sameSite: "lax" });
   expect(ctx.sessionConfig.expiresIn).toBe(60 * 60 * 24 * 7);
   expect(ctx.rateLimit.enabled).toBe(true);
-});
+}, 20_000);

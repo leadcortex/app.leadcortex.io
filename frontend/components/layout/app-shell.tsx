@@ -122,7 +122,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 function AppShellBody({ children }: { children: ReactNode }) {
-  const pathname = useRouterState({ select: (r) => r.location.pathname });
+  // Mise en page d'après la page réellement affichée (resolvedLocation), pas celle visée :
+  // sinon l'ancienne page se retrouve dans la mise en page de la nouvelle pendant le chargement.
+  const pathname = useRouterState({
+    select: (r) => (r.resolvedLocation ?? r.location).pathname,
+  });
   const isMobile = useIsMobile();
   useKeyboardViewportVars();
   // « Style Render » : angles quasi droits sur les éléments de l'application

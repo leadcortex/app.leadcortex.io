@@ -185,7 +185,12 @@ function AppRouteSkeleton() {
     return <AppShellSkeleton variant="workflow">{content}</AppShellSkeleton>;
   }
 
-  if (/^\/app\/(conversations|emails)\/?$/.test(pathname)) {
+  // Même mise en page que la vraie page : pas de saut quand elle arrive.
+  if (pathname.startsWith("/app/agent")) {
+    return <div className="app-decor h-dvh overflow-hidden bg-background text-sm text-foreground" />;
+  }
+
+  if (/^\/app\/(conversations|emails|carte)\/?$/.test(pathname)) {
     return <AppShellSkeletonFullBleed>{content}</AppShellSkeletonFullBleed>;
   }
 
