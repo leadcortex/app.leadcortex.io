@@ -74,7 +74,6 @@ import { CARDS_PER_ROW, CARDS_PER_ROW_MOBILE, CardsView } from "@/components/peo
 import { MobileNotificationStack } from "@/components/people/people-mobile";
 import { getPeopleColumns } from "@/components/people/people-columns";
 import DataTable, { type Column } from "@/components/common/data-table";
-import { estimateDataTableContentHeight } from "@/lib/data-table-layout";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   DropdownMenu,
@@ -367,17 +366,19 @@ function PeopleListContent() {
   const reorderLeads = useCallback(
     (fromId: string, toId: string) => {
       if (fromId === toId) return;
-      const fromIdx = leads.findIndex((l) => l.id === fromId);
-      const toIdx = leads.findIndex((l) => l.id === toId);
+      // Partir de l'ordre affiché : passer en tri manuel ne doit pas faire sauter les lignes.
+      const shown = new Set(searched.map((l) => l.id));
+      const next = [...searched, ...leads.filter((l) => !shown.has(l.id))];
+      const fromIdx = next.findIndex((l) => l.id === fromId);
+      const toIdx = next.findIndex((l) => l.id === toId);
       if (fromIdx === -1 || toIdx === -1) return;
-      const next = [...leads];
       const [moved] = next.splice(fromIdx, 1);
       next.splice(toIdx, 0, moved);
       setLeads(next);
       if (prefs.sortBy !== "manual") updatePrefs({ sortBy: "manual" });
       toast.success("Ordre mis à jour");
     },
-    [leads, setLeads, prefs.sortBy, updatePrefs],
+    [leads, searched, setLeads, prefs.sortBy, updatePrefs],
   );
 
   const bindContext = useCallback(
@@ -462,16 +463,8 @@ function PeopleListContent() {
   const tableDockRef = useRef<HTMLDivElement>(null);
   const floatingActionsRef = useRef<HTMLDivElement>(null);
   const tableDockHeight = useDockHeight(tableDockRef, { active: tableDockActive });
-  const maxTableContentHeight = estimateDataTableContentHeight({
-    rowCount: searched.length,
-    pageSize: prefs.pageSize,
-    compact: prefs.density === "compact",
-    comfortable: prefs.density === "comfortable",
-  });
-  const tableDockStyleHeight =
-    tableDockHeight === undefined
-      ? `min(calc(100dvh - 180px), ${maxTableContentHeight}px)`
-      : Math.min(tableDockHeight, maxTableContentHeight);
+  const tableDockMaxHeight: string | number =
+    tableDockHeight === undefined ? "calc(100dvh - 180px)" : tableDockHeight;
   useFadeBeforeOverlap(floatingActionsRef, tableDockRef, { active: tableDockActive });
 
   const dialogs = (
@@ -1100,10 +1093,10 @@ function PeopleListContent() {
             {prefs.view === "table" && (
               <div
                 ref={tableDockRef}
-                className="relative z-40 min-h-0"
-                style={{ height: tableDockStyleHeight }}
+                className="relative z-40 flex min-h-0 flex-col"
+                style={{ maxHeight: tableDockMaxHeight, overflowAnchor: "none" }}
               >
-                <AutoScrollOnDrag className="force-visible-scrollbar relative bg-background section-atelier p-0 shadow-sm rounded-2xl border border-border overflow-hidden h-full flex flex-col">
+                <AutoScrollOnDrag className="force-visible-scrollbar relative bg-background section-atelier p-0 shadow-sm rounded-2xl border border-border overflow-hidden flex min-h-0 flex-col">
                   <DataTable
                     data={searched}
                     columns={columns}
@@ -1116,6 +1109,8 @@ function PeopleListContent() {
                       if (!multi) setSelectedIds(new Set([id]));
                       ctx.open(e.clientX, e.clientY, { id, multi });
                     }}
+                    reorderable
+                    onReorder={reorderLeads}
                     selectedIds={selectedIds}
                     onSelectRow={toggleSelectRow}
                     onSelectRange={(updates) => {

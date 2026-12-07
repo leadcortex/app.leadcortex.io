@@ -92,9 +92,19 @@ export function TrashDialog({
         ) : items === null ? (
           <p className="text-sm text-muted-foreground">Chargement…</p>
         ) : items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">La corbeille est vide.</p>
+          <div className="flex flex-col items-center gap-2 py-4">
+            <img
+              src="/images/app/corbeille.svg"
+              alt=""
+              aria-hidden
+              draggable={false}
+              className="h-auto w-full max-w-[360px] select-none"
+            />
+            <p className="text-sm text-muted-foreground">La corbeille est vide.</p>
+          </div>
         ) : (
-          <div className="space-y-3">
+          // min-w-0 : sinon les noms longs élargissent la colonne de la grille au-delà de la modale
+          <div className="min-w-0 space-y-3">
             <ul className="max-h-80 divide-y divide-border overflow-y-auto">
               {items.map((lead) => (
                 <li key={lead.id} className="flex items-center gap-3 py-2">
