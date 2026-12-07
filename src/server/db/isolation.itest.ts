@@ -287,6 +287,8 @@ describe("droits des rôles", () => {
         "users",
         "prospects",
         "prospect_activities",
+        "lead_lists",
+        "lead_list_items",
         "companies",
         "company_sirens",
         "subscriptions",
@@ -323,6 +325,8 @@ describe("droits des rôles", () => {
       auth_verifications: { lc_auth: crud },
       companies: { lc_app: crud },
       company_sirens: { lc_app: crud },
+      lead_list_items: { lc_app: crud },
+      lead_lists: { lc_app: crud },
       complimentary_access: {
         lc_app: ["SELECT(created_at)", "SELECT(reason)", "SELECT(until)", "SELECT(user_id)"],
         lc_auth: crud,

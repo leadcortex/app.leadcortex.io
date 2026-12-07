@@ -6,7 +6,8 @@ import { getRateLimitStorage, type BetterAuthRateLimitStorage } from "./rate-lim
 export const CREATE_QUOTA_RULE = { window: 60, max: 60 } as const;
 
 export async function assertCreateQuota(
-  kind: "prospects" | "entreprises" | "imports-prospects" | "activites-prospects",
+  kind:
+    "prospects" | "entreprises" | "imports-prospects" | "activites-prospects" | "listes-prospects",
   userId: string,
   storage: BetterAuthRateLimitStorage = getRateLimitStorage(),
 ): Promise<void> {

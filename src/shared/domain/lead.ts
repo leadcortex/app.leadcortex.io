@@ -33,6 +33,8 @@ export type Lead = {
   nextFollowUpAt?: string;
   lastContactedAt?: string;
   deletedAt?: string;
+  /** Ordre global du tableur ; absent = jamais rangé (affiché après). */
+  position?: number;
 };
 
 export const shortText = z.string().trim().max(200);

@@ -162,6 +162,20 @@
       "when": 1796563354866,
       "tag": "0022_acces_offert_droits_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796666038923,
+      "tag": "0023_lead_lists",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796666053291,
+      "tag": "0024_lead_lists_droits_rls",
+      "breakpoints": true
     }
   ]
 }

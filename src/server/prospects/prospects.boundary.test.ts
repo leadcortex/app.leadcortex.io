@@ -17,7 +17,7 @@ function sources(directory: string): string[] {
 describe("frontière client / serveur des prospects", () => {
   test("le navigateur n'importe que les fonctions serveur, jamais le module serveur ou le mapper", () => {
     const offenders = sources(join(root, "frontend")).filter((file) =>
-      /prospects\.(server|mapper)|prospect-activities\.server|db\/auth-schema|with-user\.server/.test(
+      /prospects\.(server|mapper)|prospect-activities\.server|lead-lists\.server|db\/auth-schema|with-user\.server/.test(
         readFileSync(file, "utf8"),
       ),
     );
@@ -29,6 +29,8 @@ describe("frontière client / serveur des prospects", () => {
       (name) => !/\.(test|itest)\.ts$/.test(name),
     );
     expect(names.sort()).toEqual([
+      "lead-lists.functions.ts",
+      "lead-lists.server.ts",
       "prospect-activities.server.ts",
       "prospects.functions.ts",
       "prospects.mapper.server.ts",

@@ -210,6 +210,8 @@ export const prospects = pgTable(
     lastContactedAt: timestamp("last_contacted_at", { withTimezone: true, mode: "date" }),
     // Corbeille : une ligne avec deleted_at n'apparaît plus que dans la corbeille.
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "date" }),
+    // Ordre global du tableur ; null = jamais rangé, affiché après les autres.
+    position: integer("position"),
     createdAt: createdAt(),
     updatedAt: createdAt("updated_at"),
   },
@@ -253,6 +255,53 @@ export const prospectActivities = pgTable(
       "prospect_activities_kind_check",
       sql`${table.kind} in ('note', 'call', 'email', 'meeting', 'task')`,
     ),
+  ],
+);
+
+export const leadLists = pgTable(
+  "lead_lists",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    // Corbeille : une liste avec deleted_at n'est plus renvoyée.
+    deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("lead_lists_user_idx").on(table.userId, table.createdAt),
+    // Cible de la clé étrangère composée des éléments de liste.
+    uniqueIndex("lead_lists_id_user_uidx").on(table.id, table.userId),
+  ],
+);
+
+export const leadListItems = pgTable(
+  "lead_list_items",
+  {
+    // user_id répété pour que les clés étrangères composées interdisent de
+    // mélanger la liste d'un utilisateur et le prospect d'un autre.
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    listId: uuid("list_id").notNull(),
+    leadId: uuid("lead_id").notNull(),
+    position: integer("position").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.listId, table.leadId] }),
+    foreignKey({
+      columns: [table.listId, table.userId],
+      foreignColumns: [leadLists.id, leadLists.userId],
+      name: "lead_list_items_list_owner_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.leadId, table.userId],
+      foreignColumns: [prospects.id, prospects.userId],
+      name: "lead_list_items_lead_owner_fk",
+    }).onDelete("cascade"),
+    index("lead_list_items_lead_idx").on(table.leadId),
   ],
 );
 
