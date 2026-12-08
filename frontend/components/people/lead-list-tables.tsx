@@ -176,10 +176,15 @@ function ListTable({
               <HeaderButton onClick={() => layout(addPage(list.pages))} label="Nouvelle page">
                 <Plus className="size-4" />
               </HeaderButton>
-              <HeaderButton onClick={onOpenSheet} label="Tableur" className="max-md:hidden">
+              <HeaderButton onClick={onOpenSheet} label="Tableur">
                 <FileSpreadsheet className="size-4" />
               </HeaderButton>
-              <HeaderButton onClick={exportCsv} label="Exporter .csv" disabled={!total}>
+              <HeaderButton
+                onClick={exportCsv}
+                label="Exporter .csv"
+                disabled={!total}
+                className="max-md:hidden"
+              >
                 <Download className="size-4" />
               </HeaderButton>
               <Popover

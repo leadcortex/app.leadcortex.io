@@ -716,6 +716,7 @@ function PeopleListContent() {
           <div className="space-y-2 px-4 pt-2">
             <div className="grid gap-2 [grid-template-columns:repeat(2,minmax(0,1fr))]">
               {[
+                { label: "Tableur", icon: FileSpreadsheet, onClick: () => setSheetTab("all") },
                 { label: "Nouvelle liste", icon: Plus, onClick: () => void createList() },
                 { label: "Importer", icon: Upload, onClick: () => setImportOpen(true) },
                 { label: "Exporter", icon: Download, onClick: () => bulkExport() },
@@ -808,6 +809,15 @@ function PeopleListContent() {
               meta={searched.length}
               storageKey="prospects:tous"
               className="mt-6 px-3"
+              actions={
+                <button
+                  type="button"
+                  onClick={() => setSheetTab("all")}
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-background px-3 text-[13px] font-medium active:bg-surface"
+                >
+                  <FileSpreadsheet className="size-4" /> Tableur
+                </button>
+              }
             >
               {prefs.view === "table" ? (
                 <MobileNotificationStack
