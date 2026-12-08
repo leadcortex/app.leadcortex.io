@@ -266,12 +266,18 @@ export const leadLists = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    // Noms des pages d'affichage ("" = sans nom) ; nombre de pages = max(1, longueur).
+    pageNames: text("page_names")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     // Corbeille : une liste avec deleted_at n'est plus renvoyée.
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "date" }),
     createdAt: createdAt(),
   },
   (table) => [
     index("lead_lists_user_idx").on(table.userId, table.createdAt),
+    check("lead_lists_page_names_check", sql`cardinality(${table.pageNames}) <= 50`),
     // Cible de la clé étrangère composée des éléments de liste.
     uniqueIndex("lead_lists_id_user_uidx").on(table.id, table.userId),
   ],
@@ -288,9 +294,12 @@ export const leadListItems = pgTable(
     listId: uuid("list_id").notNull(),
     leadId: uuid("lead_id").notNull(),
     position: integer("position").notNull(),
+    // Index de page d'affichage (0 = première) ; tri : page puis position.
+    page: integer("page").notNull().default(0),
   },
   (table) => [
     primaryKey({ columns: [table.listId, table.leadId] }),
+    check("lead_list_items_page_check", sql`${table.page} between 0 and 49`),
     foreignKey({
       columns: [table.listId, table.userId],
       foreignColumns: [leadLists.id, leadLists.userId],

@@ -15,7 +15,9 @@ import {
   addLeadsToListForRequest,
   createLeadListForRequest,
   listLeadListsForRequest,
+  parseAddLeadsToList,
   parseCreateLeadList,
+  parseLeadListLayout,
   parseLeadListLeads,
   parseRenameLeadList,
   parseReorderLeadList,
@@ -24,6 +26,7 @@ import {
   renameLeadListForRequest,
   reorderLeadListForRequest,
   reorderLeadsForRequest,
+  setLeadListLayoutForRequest,
   trashLeadListForRequest,
 } from "./lead-lists.server";
 import {
@@ -103,7 +106,7 @@ describe("listes de prospects", () => {
       parseRenameLeadList({ id: listOfA, name: "Très chauds" }),
     );
     expect(await listLeadListsForRequest(requestAs(userA))).toEqual([
-      { id: listOfA, name: "Très chauds", leadIds: [] },
+      { id: listOfA, name: "Très chauds", leadIds: [], pages: [{ name: "", leadIds: [] }] },
     ]);
   });
 
@@ -160,7 +163,12 @@ describe("listes de prospects", () => {
       "Liste introuvable.",
     );
     const [list] = await listLeadListsForRequest(requestAs(userA));
-    expect(list).toEqual({ id: listOfA, name: "Très chauds", leadIds: [a3, a2, a1] });
+    expect(list).toEqual({
+      id: listOfA,
+      name: "Très chauds",
+      leadIds: [a3, a2, a1],
+      pages: [{ name: "", leadIds: [a3, a2, a1] }],
+    });
   });
 
   test("la base refuse un élément mélangeant la liste de A et le prospect de B", async () => {
@@ -219,6 +227,130 @@ describe("listes de prospects", () => {
   });
 });
 
+describe("pages d'une liste", () => {
+  let list = "";
+  let listOfB = "";
+  const x: string[] = [];
+  let leadOfB = "";
+  const layout = (userId: string, listId: string, pages: { name: string; leadIds: string[] }[]) =>
+    setLeadListLayoutForRequest(requestAs(userId), parseLeadListLayout({ listId, pages }));
+  const pagesOf = async (userId: string, listId: string) =>
+    (await listLeadListsForRequest(requestAs(userId))).find((l) => l.id === listId);
+
+  beforeAll(async () => {
+    for (const name of ["X0", "X1", "X2", "X3", "X4"]) x.push(await lead(userA, name));
+    leadOfB = await lead(userB, "BX");
+    list = (await createLeadListForRequest(requestAs(userA), parseCreateLeadList({ name: "P" })))
+      .id;
+    listOfB = (await createLeadListForRequest(requestAs(userB), parseCreateLeadList({ name: "Q" })))
+      .id;
+    await addLeadsToListForRequest(
+      requestAs(userA),
+      parseAddLeadsToList({ listId: list, leadIds: [x[0], x[1], x[2], x[3]] }),
+    );
+    await addLeadsToListForRequest(
+      requestAs(userB),
+      parseAddLeadsToList({ listId: listOfB, leadIds: [leadOfB] }),
+    );
+  });
+
+  test("mise en page : page vide gardée, étrangers ignorés, manquants recollés à la fin", async () => {
+    await layout(userA, list, [
+      { name: "  Chauds ", leadIds: [x[2]!, leadOfB, randomUUID(), x[4]!] },
+      { name: "", leadIds: [] },
+      { name: "Froids", leadIds: [x[0]!] },
+    ]);
+    expect(await pagesOf(userA, list)).toEqual({
+      id: list,
+      name: "P",
+      leadIds: [x[2], x[0], x[1], x[3]],
+      pages: [
+        { name: "Chauds", leadIds: [x[2]] },
+        { name: "", leadIds: [] },
+        { name: "Froids", leadIds: [x[0], x[1], x[3]] },
+      ],
+    });
+    // x4 n'était pas dans la liste, le prospect de B non plus : rien n'a été ajouté.
+    expect((await pagesOf(userB, listOfB))?.leadIds).toEqual([leadOfB]);
+  });
+
+  test("ajout : à la fin de la page choisie, dernière page par défaut ou si trop loin", async () => {
+    await addLeadsToListForRequest(
+      requestAs(userA),
+      parseAddLeadsToList({ listId: list, leadIds: [x[4]], page: 1 }),
+    );
+    expect((await pagesOf(userA, list))?.pages.map((p) => p.leadIds)).toEqual([
+      [x[2]],
+      [x[4]],
+      [x[0], x[1], x[3]],
+    ]);
+    await layout(userA, list, [
+      { name: "A", leadIds: [x[0]!, x[1]!] },
+      { name: "B", leadIds: [] },
+    ]);
+    // x2, x4, x3 hors layout : à la fin de la dernière page, dans l'ordre page puis position.
+    expect((await pagesOf(userA, list))?.pages).toEqual([
+      { name: "A", leadIds: [x[0], x[1]] },
+      { name: "B", leadIds: [x[2], x[4], x[3]] },
+    ]);
+    await removeLeadsFromListForRequest(
+      requestAs(userA),
+      parseLeadListLeads({ listId: list, leadIds: [x[4]] }),
+    );
+    await addLeadsToListForRequest(
+      requestAs(userA),
+      parseAddLeadsToList({ listId: list, leadIds: [x[4]], page: 0 }),
+    );
+    expect((await pagesOf(userA, list))?.pages[0]?.leadIds).toEqual([x[0], x[1], x[4]]);
+    await removeLeadsFromListForRequest(
+      requestAs(userA),
+      parseLeadListLeads({ listId: list, leadIds: [x[4]] }),
+    );
+    await addLeadsToListForRequest(
+      requestAs(userA),
+      parseAddLeadsToList({ listId: list, leadIds: [x[4]], page: 9 }),
+    );
+    expect((await pagesOf(userA, list))?.pages[1]?.leadIds).toEqual([x[2], x[3], x[4]]);
+  });
+
+  test("réordonner la liste garde la page de chaque élément", async () => {
+    await reorderLeadListForRequest(
+      requestAs(userA),
+      parseReorderLeadList({ listId: list, leadIds: [x[4], x[1]] }),
+    );
+    expect((await pagesOf(userA, list))?.pages.map((p) => p.leadIds)).toEqual([
+      [x[1], x[0]],
+      [x[4], x[2], x[3]],
+    ]);
+  });
+
+  test("B ne peut pas mettre en page la liste de A ni y glisser ses prospects", async () => {
+    const before = await pagesOf(userA, list);
+    await expect(layout(userB, list, [{ name: "", leadIds: [leadOfB] }])).rejects.toThrow(
+      "Liste introuvable.",
+    );
+    await layout(userB, listOfB, [
+      { name: "", leadIds: [x[0]!] },
+      { name: "", leadIds: [leadOfB] },
+    ]);
+    expect(await pagesOf(userA, list)).toEqual(before);
+    expect((await pagesOf(userB, listOfB))?.pages).toEqual([
+      { name: "", leadIds: [] },
+      { name: "", leadIds: [leadOfB] },
+    ]);
+    await expect(layout(userA, randomUUID(), [{ name: "", leadIds: [] }])).rejects.toThrow(
+      "Liste introuvable.",
+    );
+  });
+
+  test("une seule page vide : tout revient sur une page, ordre gardé", async () => {
+    await layout(userA, list, [{ name: "", leadIds: [] }]);
+    expect((await pagesOf(userA, list))?.pages).toEqual([
+      { name: "", leadIds: [x[1], x[0], x[4], x[2], x[3]] },
+    ]);
+  });
+});
+
 describe("validation des entrées de listes", () => {
   const id = randomUUID();
   test("nom vide, trop long, champ inconnu, doublons et tableaux trop grands refusés", () => {
@@ -235,5 +367,39 @@ describe("validation des entrées de listes", () => {
       parseReorderLeads({ leadIds: Array.from({ length: 5001 }, () => randomUUID()) }),
     ).toThrow(invalid);
     expect(() => parseReorderLeads({ leadIds: ["pas-un-uuid"] })).toThrow(invalid);
+  });
+
+  test("mise en page et ajout à une page : limites et objets stricts", () => {
+    const invalid = "Données de prospect invalides.";
+    const page = (leadIds: string[] = [], name = "") => ({ name, leadIds });
+    expect(parseLeadListLayout({ listId: id, pages: [page([], " Chauds ")] }).pages[0]?.name).toBe(
+      "Chauds",
+    );
+    expect(() => parseLeadListLayout({ listId: id, pages: [] })).toThrow(invalid);
+    expect(() =>
+      parseLeadListLayout({ listId: id, pages: Array.from({ length: 50 }, () => page()) }),
+    ).not.toThrow();
+    expect(() =>
+      parseLeadListLayout({ listId: id, pages: Array.from({ length: 51 }, () => page()) }),
+    ).toThrow(invalid);
+    expect(() => parseLeadListLayout({ listId: id, pages: [page([], "x".repeat(41))] })).toThrow(
+      invalid,
+    );
+    expect(() => parseLeadListLayout({ listId: id, pages: [page([id]), page([id])] })).toThrow(
+      invalid,
+    );
+    expect(() => parseLeadListLayout({ listId: id, pages: [{ ...page(), position: 1 }] })).toThrow(
+      invalid,
+    );
+    expect(() => parseLeadListLayout({ listId: id, pages: [page()], userId: id })).toThrow(invalid);
+    const many = () => Array.from({ length: 2501 }, () => randomUUID());
+    expect(() => parseLeadListLayout({ listId: id, pages: [page(many()), page(many())] })).toThrow(
+      invalid,
+    );
+    expect(parseAddLeadsToList({ listId: id, leadIds: [id] }).page).toBeUndefined();
+    for (const bad of [-1, 1.5, 50, "1"]) {
+      expect(() => parseAddLeadsToList({ listId: id, leadIds: [id], page: bad })).toThrow(invalid);
+    }
+    expect(() => parseAddLeadsToList({ listId: id, leadIds: [id], userId: id })).toThrow(invalid);
   });
 });

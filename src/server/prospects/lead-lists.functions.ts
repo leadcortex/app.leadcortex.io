@@ -7,8 +7,10 @@ import {
   addLeadsToListForRequest,
   createLeadListForRequest,
   listLeadListsForRequest,
+  parseAddLeadsToList,
   parseCreateLeadList,
   parseLeadListId,
+  parseLeadListLayout,
   parseLeadListLeads,
   parseRenameLeadList,
   parseReorderLeadList,
@@ -17,6 +19,7 @@ import {
   renameLeadListForRequest,
   reorderLeadListForRequest,
   reorderLeadsForRequest,
+  setLeadListLayoutForRequest,
   trashLeadListForRequest,
 } from "./lead-lists.server";
 
@@ -37,7 +40,7 @@ export const trashLeadList = createServerFn({ method: "POST" })
   .handler(async ({ data }) => trashLeadListForRequest(getRequest(), data));
 
 export const addLeadsToList = createServerFn({ method: "POST" })
-  .validator((data: unknown) => parseLeadListLeads(data))
+  .validator((data: unknown) => parseAddLeadsToList(data))
   .handler(async ({ data }) => addLeadsToListForRequest(getRequest(), data));
 
 export const removeLeadsFromList = createServerFn({ method: "POST" })
@@ -51,3 +54,7 @@ export const reorderLeadList = createServerFn({ method: "POST" })
 export const reorderLeads = createServerFn({ method: "POST" })
   .validator((data: unknown) => parseReorderLeads(data))
   .handler(async ({ data }) => reorderLeadsForRequest(getRequest(), data));
+
+export const setLeadListLayout = createServerFn({ method: "POST" })
+  .validator((data: unknown) => parseLeadListLayout(data))
+  .handler(async ({ data }) => setLeadListLayoutForRequest(getRequest(), data));

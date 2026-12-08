@@ -176,6 +176,13 @@
       "when": 1796666053291,
       "tag": "0024_lead_lists_droits_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796723921950,
+      "tag": "0025_lead_list_pages",
+      "breakpoints": true
     }
   ]
 }
