@@ -380,17 +380,24 @@ function ListTable({
                               setDragId(null);
                               setOverPage(null);
                             }}
-                            title={
-                              filtered
-                                ? "Retirez les filtres pour déplacer"
-                                : "Glisser pour déplacer"
-                            }
                             className={cn(
                               "border-b border-border text-center text-muted-foreground",
                               !filtered && "cursor-grab",
                             )}
                           >
-                            <GripVertical className="mx-auto size-4" aria-hidden />
+                            {/* Un appui ouvre « Déplacer vers » : au doigt, le glisser marche mal. */}
+                            <button
+                              type="button"
+                              aria-label={`Déplacer ${lead.name}`}
+                              title="Appuyer pour déplacer · ou glisser"
+                              onClick={(e) => {
+                                const r = e.currentTarget.getBoundingClientRect();
+                                setCtx({ x: r.right, y: r.top, id });
+                              }}
+                              className="mx-auto grid size-9 place-items-center rounded-md hover:bg-surface hover:text-foreground"
+                            >
+                              <GripVertical className="size-4" aria-hidden />
+                            </button>
                           </td>
                           <td className="h-11 border-b border-border px-3">
                             <Link

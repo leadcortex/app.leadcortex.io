@@ -56,9 +56,17 @@ export function ContextMenu({
     if (!item.children?.length) return setSub(null);
     const r = el.getBoundingClientRect();
     const w = 220;
-    const left = r.right + w + 8 > window.innerWidth ? Math.max(8, r.left - w - 4) : r.right + 4;
-    const h = Math.min(item.children.length * 30 + 8, window.innerHeight * 0.7);
-    const top = Math.max(8, Math.min(r.top - 4, window.innerHeight - h - 8));
+    const h = Math.min(item.children.length * 36 + 8, window.innerHeight * 0.7);
+    const fitsRight = r.right + w + 8 <= window.innerWidth;
+    const fitsLeft = r.left - w - 4 >= 8;
+    // Petit écran (téléphone) : pas de place à côté, le sous-menu s'ouvre sous l'entrée.
+    const left = fitsRight
+      ? r.right + 4
+      : fitsLeft
+        ? r.left - w - 4
+        : Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+    const below = !fitsRight && !fitsLeft;
+    const top = Math.max(8, Math.min(below ? r.bottom + 4 : r.top - 4, window.innerHeight - h - 8));
     setSub({ id: item.id, items: item.children, top, left });
   };
   const choose = (item: ContextMenuItem) => {

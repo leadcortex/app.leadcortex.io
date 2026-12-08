@@ -7,6 +7,7 @@ import {
   Building2,
   CheckSquare,
   FileSpreadsheet,
+  Layers,
   ChevronDown,
   Download,
   LayoutGrid,
@@ -896,6 +897,52 @@ function PeopleListContent() {
                     onSelect: () => {
                       bulkExport(mobileActions.ids);
                       setMobileActions(null);
+                    },
+                  },
+                ],
+              },
+              {
+                // Au doigt, ranger par menu : le glisser-déposer marche mal.
+                label: "Déplacer vers",
+                items: [
+                  ...allPages.map((_, i) => ({
+                    label: `Page ${i + 1}`,
+                    icon: Layers,
+                    onSelect: () => {
+                      moveToPage(mobileActions.ids, i);
+                      setMobileActions(null);
+                    },
+                  })),
+                  {
+                    label: "Nouvelle page",
+                    icon: Plus,
+                    onSelect: () => {
+                      moveToPage(mobileActions.ids, allPages.length);
+                      setMobileActions(null);
+                    },
+                  },
+                ],
+              },
+              {
+                label: "Ajouter à une liste",
+                items: [
+                  ...(lists ?? []).map((l) => ({
+                    label: l.name,
+                    icon: FileSpreadsheet,
+                    onSelect: () => {
+                      leadListActions.add(l.id, mobileActions.ids);
+                      setMobileActions(null);
+                    },
+                  })),
+                  {
+                    label: "Nouvelle liste",
+                    icon: Plus,
+                    onSelect: () => {
+                      const ids = mobileActions.ids;
+                      setMobileActions(null);
+                      void leadListActions
+                        .create(`Liste ${(lists?.length ?? 0) + 1}`)
+                        .then((created) => created && leadListActions.add(created.id, ids));
                     },
                   },
                 ],

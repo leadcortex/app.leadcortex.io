@@ -527,6 +527,9 @@ export function LeadSheetDialog({
 
   const openContext = (e: React.MouseEvent, r: number) => {
     e.preventDefault();
+    openMenuAt(r, e.clientX, e.clientY);
+  };
+  const openMenuAt = (r: number, x: number, y: number) => {
     const id = rows[r]?.id;
     if (!id) return;
     if (!checked.has(id)) {
@@ -534,7 +537,7 @@ export function LeadSheetDialog({
       setAnchor(r);
     }
     setSel((s) => ({ ...s, r }));
-    setCtx({ x: e.clientX, y: e.clientY });
+    setCtx({ x, y });
   };
 
   // Seules les lignes visibles sont dessinées.
@@ -650,7 +653,7 @@ export function LeadSheetDialog({
             setDragIds(null);
             setOverPage(null);
           }}
-          title={tagFilter ? undefined : "Glisser pour déplacer · clic droit pour plus"}
+
           className={cn(
             "sticky z-[1] border-b border-r border-border bg-surface",
             !tagFilter && "cursor-grab",
@@ -671,7 +674,19 @@ export function LeadSheetDialog({
               onChange={() => {}}
               className="size-3.5 accent-[var(--primary)]"
             />
-            <GripVertical className="size-4 text-muted-foreground" aria-hidden />
+            {/* Un appui ouvre le menu « Déplacer vers » : au doigt, le glisser marche mal. */}
+            <button
+              type="button"
+              aria-label={`Déplacer ${l.name}`}
+              title="Appuyer pour déplacer · ou glisser"
+              onClick={(e) => {
+                const b = e.currentTarget.getBoundingClientRect();
+                openMenuAt(r, b.right, b.top);
+              }}
+              className="grid size-7 place-items-center rounded text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+            >
+              <GripVertical className="size-4" aria-hidden />
+            </button>
           </span>
         </td>
         {COLUMNS.map((c, ci) => {
