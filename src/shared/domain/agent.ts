@@ -78,28 +78,4 @@ export function parseAgentReply(
   return questions.length ? { reply, commands, questions } : { reply, commands };
 }
 
-/** « … à Lyon et crée les prospects » : la suite n’est pas un second lieu. */
-const NEXT_ACTION =
-  /\s*(?:,|\bet\b|\bpuis\b)\s+(?=(?:les\s+)?(?:ajoute|enregistre|cr[eé]|importe|garde|enrichi|compl[eè]te|montre))/i;
-
-/** Sans IA : on reconnaît les verbes courants. */
-export function ruleBasedCommands(instruction: string): AgentCommand[] {
-  const text = instruction.toLowerCase();
-  const commands: AgentCommand[] = [];
-  const mail = /\b(e-?mails?|mails?|messages?|bo[iî]te)\b/.test(text);
-  const adds = /\b(ajoute|enregistre|cr[eé]{1,2}e|importe|garde)/.test(text);
-  if (!mail && extractPlaces(instruction).length > 0) {
-    commands.push({ type: "search", query: instruction.split(NEXT_ACTION)[0]!.slice(0, 300) });
-  }
-  if (adds && /\bentreprises?\b/.test(text)) commands.push({ type: "save_companies" });
-  if (adds && /\b(prospects?|contacts?|dirigeants?|fiches?)\b/.test(text)) {
-    commands.push({ type: "create_prospects" });
-  }
-  if (/enrichi|compl[eè]te|siren|registre/.test(text)) commands.push({ type: "enrich" });
-  if (mail) {
-    const from = /\b(?:de|from)\s+([\w.@-]{3,})/.exec(text)?.[1];
-    const query = /non lus?/.test(text) ? "is:unread" : from ? `from:${from}` : "";
-    commands.push({ type: "mail_search", query });
-  }
-  return commands;
-}
+export { ruleBasedCommands } from "./agent-supervisor";

@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+
+import { autoPlan, candidates, supervise } from "./agent-supervisor";
+
+const plan = (text: string) => autoPlan(supervise(text));
+
+describe("superviseur", () => {
+  it("affiche la carte sans modèle", () => {
+    expect(plan("affiche la carte")).toEqual([{ type: "open_map" }]);
+  });
+
+  it("ouvre le Tableur sans modèle", () => {
+    expect(plan("ouvre le tableur")).toEqual([{ type: "open_sheet" }]);
+  });
+
+  it("range dans une liste puis exporte", () => {
+    expect(plan("mets les prospects dans la liste Lyon puis exporte en csv")).toEqual([
+      { type: "to_list", name: "Lyon" },
+      { type: "export_csv", list: "Lyon" },
+    ]);
+  });
+
+  it("ne crée pas de prospects quand on les ajoute à une liste", () => {
+    expect(plan("ajoute les prospects à la liste Clients chauds")).toEqual([
+      { type: "to_list", name: "Clients chauds" },
+    ]);
+  });
+
+  it("ne note rien pour une demande sans action", () => {
+    expect(supervise("bonjour")).toEqual([]);
+    expect(plan("bonjour")).toBeNull();
+  });
+
+  it("laisse le modèle décider quand un paramètre manque", () => {
+    expect(plan("trouve des agences web")).toBeNull();
+    expect(candidates(supervise("trouve des agences web"))).toContain("search");
+  });
+
+  it("passe au modèle une relance à rédiger", () => {
+    expect(plan("prépare une relance pour mes prospects")).toBeNull();
+    expect(candidates(supervise("prépare une relance pour mes prospects"))).toContain(
+      "mail_draft",
+    );
+  });
+
+  it("ne garde que 5 candidats au plus", () => {
+    const text = "carte tableur liste csv mails enrichis rédige un mail trouve à Lyon";
+    expect(candidates(supervise(text)).length).toBeLessThanOrEqual(5);
+  });
+});
