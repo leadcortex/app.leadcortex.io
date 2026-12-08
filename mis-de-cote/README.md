@@ -127,3 +127,9 @@ Gmail réelle (`frontend/components/mailbox/`).
 L’option « Barre en haut » recouvrait l’en-tête. Le réglage d’origine est dans
 `frontend/components/settings/panels/DisplayPanel.barre-en-haut.tsx` ; pour la remettre,
 reprendre aussi `readMobileNavSide` dans `frontend/lib/core/layout-prefs.ts`.
+
+## Suggestions du chat de l'agent
+
+Le chat de l'agent démarre vide, comme Claude Code. Les suggestions affichées avant
+la première demande sont dans `frontend/components/agent/agent-suggestions.tsx` ; pour
+les remettre, les rendre dans `agent-page.tsx` quand `agent.lines` est vide.
