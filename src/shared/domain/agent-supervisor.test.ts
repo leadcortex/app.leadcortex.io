@@ -63,6 +63,40 @@ describe("superviseur", () => {
     expect(turn).toMatchObject({ source: "model", reply: "Je prépare la relance." });
   });
 
+  it("n'écrit rien de plus que demandé (phrases piège)", () => {
+    expect(plan("crée une liste Lyon et mets-y les prospects")).toEqual([
+      { type: "to_list", name: "Lyon" },
+    ]);
+    expect(plan("trouve des entreprises exportatrices à Lyon")?.map((c) => c.type)).toEqual([
+      "search",
+    ]);
+    // Une liste range des prospects : avec « entreprises », le modèle tranche.
+    expect(plan("ajoute les entreprises à la liste Lyon")).toBeNull();
+  });
+
+  it("donne au modèle zéro commande quand rien n'est reconnu", async () => {
+    const calls: string[][] = [];
+    await planTurn("bonjour", async (allowed) => {
+      calls.push(allowed);
+      return { reply: "Bonjour.", commands: [] };
+    });
+    expect(calls).toEqual([[]]);
+  });
+
+  it("laisse le modèle répondre à une relance de l'agent", async () => {
+    const calls: string[][] = [];
+    const turn = await planTurn(
+      "Oui, à Bordeaux",
+      async (allowed) => {
+        calls.push(allowed);
+        return { reply: "", commands: [] };
+      },
+      { followUp: true },
+    );
+    expect(calls).toEqual([["search"]]);
+    expect(turn.source).toBe("model");
+  });
+
   it("ne garde que 5 candidats au plus", () => {
     const text = "carte tableur liste csv mails enrichis rédige un mail trouve à Lyon";
     expect(candidates(supervise(text)).length).toBeLessThanOrEqual(5);

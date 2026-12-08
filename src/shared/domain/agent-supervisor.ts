@@ -38,6 +38,8 @@ const sure = (command: AgentCommand, confidence = 90): Scored => ({
 const maybe = (type: AgentCommandType, confidence: number): Scored => ({ type, confidence });
 
 const MAIL = /\b(e-?mails?|mails?|messages?|bo[iî]te)\b/;
+/** « crée une liste » crée une liste, pas des prospects. */
+const CREATE = /\bcr[eé]{1,2}e(?!\s+(?:une|la|ma|cette)\s+liste)/;
 const ADDS = /\b(ajoute|enregistre|cr[eé]{1,2}e|importe|garde)/;
 const PUT_IN_LIST = /\b(mets?|range|ajoute|envoie|place|regroupe)\b/;
 const DRAFT =
@@ -54,9 +56,11 @@ const SCORERS: Record<AgentCommandType, Scorer> = {
     return /\b(trouve|cherche|recherche|prospecte)\b/.test(text) ? maybe("search", 50) : null;
   },
   save_companies: (text) =>
-    ADDS.test(text) && /\bentreprises?\b/.test(text) ? sure({ type: "save_companies" }, 85) : null,
+    ADDS.test(text) && /\bentreprises?\b/.test(text) && !/\bliste\b/.test(text)
+      ? sure({ type: "save_companies" }, 85)
+      : null,
   create_prospects: (text) => {
-    const create = /\bcr[eé]{1,2}e/.test(text) || (ADDS.test(text) && !/\bliste\b/.test(text));
+    const create = CREATE.test(text) || (ADDS.test(text) && !/\bliste\b/.test(text));
     return create && /\b(prospects?|contacts?|dirigeants?|fiches?)\b/.test(text)
       ? sure({ type: "create_prospects" }, 85)
       : null;
@@ -78,10 +82,12 @@ const SCORERS: Record<AgentCommandType, Scorer> = {
       : null,
   to_list: (text, _raw, list) => {
     if (!/\bliste\b/.test(text) || !PUT_IN_LIST.test(text)) return null;
-    return list ? sure({ type: "to_list", name: list }) : maybe("to_list", 60);
+    // Une liste range des prospects : « les entreprises » demande l'avis du modèle.
+    const companies = /\bentreprises?\b/.test(text) && !/\bprospects?\b/.test(text);
+    return list && !companies ? sure({ type: "to_list", name: list }) : maybe("to_list", 60);
   },
   export_csv: (text, _raw, list) =>
-    /\b(csv|export\w*)\b/.test(text)
+    /\b(csv|export(?:e|er|ez)?)\b/.test(text)
       ? sure(list ? { type: "export_csv", list } : { type: "export_csv" })
       : null,
 };
@@ -121,12 +127,14 @@ export const ruleBasedCommands = (instruction: string): AgentCommand[] =>
 export async function planTurn<P extends { reply: string; commands: AgentCommand[] }>(
   instruction: string,
   askModel: (allowed: AgentCommandType[]) => Promise<P>,
+  /** Réponse à une question de l'agent : le modèle a le fil, pas le superviseur. */
+  { followUp = false }: { followUp?: boolean } = {},
 ): Promise<
   | ({ source: "supervisor" } & { reply: string; commands: AgentCommand[] })
   | ({ source: "model" } & P)
 > {
   const scored = supervise(instruction);
-  const commands = autoPlan(scored);
+  const commands = followUp ? null : autoPlan(scored);
   if (commands) return { source: "supervisor", reply: "", commands };
   return { source: "model", ...(await askModel(candidates(scored))) };
 }

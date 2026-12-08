@@ -494,6 +494,8 @@ export function useAgent() {
         role: l.from === "me" ? ("user" as const) : ("assistant" as const),
         content: l.text.slice(0, 2000),
       }));
+    // L'agent venait de poser une question : la réponse n'a de sens qu'avec le fil.
+    const followUp = !![...lines].reverse().find((l) => l.from === "agent")?.questions?.length;
     add({ from: "me", text: instruction, files });
     void busy(async () => {
       try {
@@ -513,7 +515,7 @@ export function useAgent() {
           }
         }
         const brand = selectedConfig.team.work;
-        const askModel = (allowed: AgentCommand["type"][]) =>
+        const askModel = (allowed: AgentCommand["type"][] | null) =>
           planAgent({
             data: {
               instruction,
@@ -527,8 +529,8 @@ export function useAgent() {
           });
         // Avec des fichiers joints, le modèle doit les lire : pas de raccourci du superviseur.
         const turn = sent.length
-          ? { source: "model" as const, ...(await askModel([])) }
-          : await planTurn(instruction, askModel);
+          ? { source: "model" as const, ...(await askModel(null)) }
+          : await planTurn(instruction, askModel, { followUp });
         if (turn.source === "model") {
           const notes = [
             turn.note,

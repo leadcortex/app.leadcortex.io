@@ -32,8 +32,8 @@ export const agentRequestSchema = z.strictObject({
   files: attachedFilesSchema(MAX_AGENT_FILE_CHARS, MAX_AGENT_FILES),
   brand: z.string().max(20),
   model: z.string().max(60),
-  /** Commandes retenues par le superviseur ; vide : toutes. */
-  allowed: z.array(z.enum(COMMAND_TYPES)).max(COMMAND_TYPES.length).default([]),
+  /** Commandes retenues par le superviseur ; null : toutes (fichiers joints), vide : aucune. */
+  allowed: z.array(z.enum(COMMAND_TYPES)).max(COMMAND_TYPES.length).nullable().default(null),
 });
 
 export type AgentRequest = z.infer<typeof agentRequestSchema>;
