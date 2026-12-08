@@ -1,24 +1,16 @@
 // frontend/components/people/people-filters.tsx
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Filter, Building2, ListOrdered } from "@/components/icons";
 import { MobileFilterSheet } from "@/components/mobile/mobile-filter-sheet";
-import { SearchSelect } from "@/components/common/search-select";
 import { cn } from "@/lib/core/utils";
 import {
-  PAGE_SIZE_OPTIONS,
+  PAGE_SIZE_MAX,
+  PAGE_SIZE_MIN,
   industries,
   stages,
   stageLabels,
-  type SortBy,
 } from "@/lib/people/preferences";
 
 export type FilterOption = { value: string; label: string };
@@ -176,24 +168,28 @@ export function PageSizeSelect({
   value: number;
   onChange: (n: number) => void;
 }) {
-  const options = useMemo(
-    () => PAGE_SIZE_OPTIONS.map((n) => ({ value: String(n), label: `${n} / page` })),
-    [],
-  );
+  // Nombre libre : on tape la valeur voulue, validée à la sortie du champ ou avec Entrée.
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
+  const commit = () => {
+    const n = Math.round(Number(draft));
+    if (Number.isFinite(n) && n >= PAGE_SIZE_MIN && n <= PAGE_SIZE_MAX) onChange(n);
+    else setDraft(String(value));
+  };
 
   return (
-    <div className="[&_button]:h-10">
-      <SearchSelect
-        value={String(value)}
-        onChange={(v) => onChange(Number(v))}
-        options={options}
-        placeholder="10 / page"
-        searchPlaceholder="5, 10, 25, 50…"
-        title="Lignes par page"
-        minPanelWidth={180}
-        maxPanelWidth={220}
+    <label className="flex h-10 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs md:text-sm">
+      <span className="text-muted-foreground">Lignes par page</span>
+      <input
+        inputMode="numeric"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value.replace(/\D/g, "").slice(0, 3))}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        aria-label={`Lignes par page (${PAGE_SIZE_MIN} à ${PAGE_SIZE_MAX})`}
+        className="ml-auto w-12 rounded-md bg-surface/60 px-2 py-1 text-right tabular-nums outline-none focus:ring-2 focus:ring-primary/30"
       />
-    </div>
+    </label>
   );
 }
 
@@ -204,8 +200,6 @@ export function MobileFilterSheetLocal({
   setIndustry,
   minScore,
   setMinScore,
-  sortBy,
-  setSortBy,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -213,8 +207,6 @@ export function MobileFilterSheetLocal({
   setIndustry: (v: string) => void;
   minScore: number;
   setMinScore: (v: number) => void;
-  sortBy: SortBy;
-  setSortBy: (v: SortBy) => void;
 }) {
   return (
     <MobileFilterSheet
@@ -242,7 +234,9 @@ export function MobileFilterSheetLocal({
               value: "6",
               label: (
                 <span className="inline-flex items-center gap-1.5">
-                  <span aria-label="au moins" className="text-muted-foreground">≥</span>
+                  <span aria-label="au moins" className="text-muted-foreground">
+                    ≥
+                  </span>
                   <span>6</span>
                 </span>
               ),
@@ -251,7 +245,9 @@ export function MobileFilterSheetLocal({
               value: "8",
               label: (
                 <span className="inline-flex items-center gap-1.5">
-                  <span aria-label="au moins" className="text-muted-foreground">≥</span>
+                  <span aria-label="au moins" className="text-muted-foreground">
+                    ≥
+                  </span>
                   <span>8</span>
                 </span>
               ),
@@ -260,33 +256,23 @@ export function MobileFilterSheetLocal({
               value: "9",
               label: (
                 <span className="inline-flex items-center gap-1.5">
-                  <span aria-label="au moins" className="text-muted-foreground">≥</span>
+                  <span aria-label="au moins" className="text-muted-foreground">
+                    ≥
+                  </span>
                   <span>9</span>
                 </span>
               ),
             },
           ],
         },
-        {
-          key: "sortBy",
-          label: "Trier par",
-          mode: "single",
-          options: [
-            { value: "score", label: "Score décroissant" },
-            { value: "name", label: "Nom (A → Z)" },
-            { value: "manual", label: "Manuel (drag)" },
-          ],
-        },
       ]}
       value={{
         industry,
         minScore: minScore ? String(minScore) : "0",
-        sortBy,
       }}
       onApply={(v) => {
         setIndustry((v.industry as string) ?? "Tous");
         setMinScore(Number(v.minScore ?? 0) || 0);
-        setSortBy((v.sortBy as SortBy) ?? "score");
       }}
     />
   );

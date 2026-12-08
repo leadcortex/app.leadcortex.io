@@ -45,9 +45,14 @@ import {
   OptionalSection,
 } from "@/components/common/form-kit";
 
+import { leadListActions, reloadLeadLists } from "@/lib/people/use-lead-lists";
+
 export const Route = createFileRoute("/app/people/new")({
   head: () => ({ meta: [{ title: "Nouveau prospect · Sonavit" }] }),
   pendingComponent: () => <CreateFormSkeleton />,
+  // `list` : liste où ranger le prospect créé (bouton d'une liste vide).
+  validateSearch: (search: Record<string, unknown>): { list?: string } =>
+    typeof search.list === "string" ? { list: search.list } : {},
   component: NewPeoplePage,
 });
 
@@ -218,6 +223,7 @@ function LivePreviewCard({ form, companyQuery }: { form: FormData; companyQuery:
 function NewPeoplePage() {
   const navigate = useNavigate();
   const { addActivity, createLead, companies } = useAppStore();
+  const { list: listId } = Route.useSearch();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -439,7 +445,11 @@ function NewPeoplePage() {
       toast.success(`Prospect ${form.name.trim()} créé`, {
         description: "Vous pouvez compléter la fiche à tout moment.",
       });
-      navigate({ to: "/app/people/$id", params: { id: created.id } });
+      if (listId) {
+        await reloadLeadLists();
+        leadListActions.add(listId, [created.id]);
+        navigate({ to: "/app/people" });
+      } else navigate({ to: "/app/people/$id", params: { id: created.id } });
     } catch (error: any) {
       toast.error(errorMessage(error, "La création a échoué."));
     } finally {

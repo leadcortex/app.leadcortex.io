@@ -3,7 +3,6 @@
 import { createFileRoute, Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/ui-primitives";
 import {
-  ArrowDown,
   Bookmark,
   Building2,
   CheckSquare,
@@ -65,6 +64,8 @@ import { SettingsMenu, buildLeadContextMenu } from "@/components/people/people-s
 import { ImportLeadsDialog } from "@/components/people/import-leads-dialog";
 import { TrashDialog } from "@/components/people/trash-dialog";
 import { LeadSheetDialog } from "@/components/people/lead-sheet-dialog";
+import { LeadListTables } from "@/components/people/lead-list-tables";
+import { leadListActions, reloadLeadLists, useLeadLists } from "@/lib/people/use-lead-lists";
 import { errorMessage, serverReorderLeads } from "@/lib/people/lead-sync";
 import { downloadCsv, leadsToCsv } from "@/lib/people/csv";
 import { isDueForFollowUp } from "@/lib/people/follow-up";
@@ -133,7 +134,21 @@ function PeopleListContent() {
   } = store;
   const [importOpen, setImportOpen] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  // Tableur ouvert : `null` = fermé, sinon l'onglet à afficher ("all" ou l'id d'une liste).
+  const [sheetTab, setSheetTab] = useState<string | null>(null);
+  const lists = useLeadLists();
+  useEffect(() => {
+    void reloadLeadLists();
+  }, []);
+  const createList = async () => {
+    const created = await leadListActions.create(`Liste ${(lists?.length ?? 0) + 1}`);
+    if (created) {
+      toast.success(`« ${created.name} » créée en haut de la page`, {
+        description: "Double-cliquez sur son nom pour la renommer.",
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
   const [followUpOnly, setFollowUpOnly] = useState(false);
   const dueCount = useMemo(() => leads.filter((l) => isDueForFollowUp(l)).length, [leads]);
 
@@ -175,13 +190,9 @@ function PeopleListContent() {
       .filter((l) => (l.score ?? 0) >= prefs.minScore)
       .filter((l) => !followUpOnly || isDueForFollowUp(l));
 
-    if (prefs.sortBy === "manual") return result;
-    return result.sort((a, b) => {
-      if (prefs.sortBy === "score") return (b.score ?? 0) - (a.score ?? 0);
-      if (prefs.sortBy === "company") return (a.company || "").localeCompare(b.company || "");
-      return a.name.localeCompare(b.name);
-    });
-  }, [leads, prefs.industry, prefs.stage, prefs.minScore, prefs.sortBy, followUpOnly]);
+    // Ordre enregistré (manuel) ; le tri se fait dans le Tableur, avec Ctrl+Z.
+    return result;
+  }, [leads, prefs.industry, prefs.stage, prefs.minScore, followUpOnly]);
 
   const searched = useMemo(() => {
     if (!searchQuery.trim()) return filtered;
@@ -194,6 +205,11 @@ function PeopleListContent() {
         l.email?.toLowerCase().includes(q),
     );
   }, [filtered, searchQuery]);
+
+  // Tableaux des listes : mêmes filtres et même recherche que « Tous les prospects ».
+  const leadsById = useMemo(() => new Map(leads.map((l) => [l.id, l])), [leads]);
+  const visibleIds = useMemo(() => new Set(searched.map((l) => l.id)), [searched]);
+  const filtersActive = searched.length !== leads.length;
 
   const searchResults = useFuzzyLeadSearch(searchQuery, leads);
 
@@ -384,10 +400,9 @@ function PeopleListContent() {
         setLeads(leads);
         toast.error(errorMessage(error));
       });
-      if (prefs.sortBy !== "manual") updatePrefs({ sortBy: "manual" });
       toast.success("Ordre mis à jour");
     },
-    [leads, searched, setLeads, prefs.sortBy, updatePrefs],
+    [leads, searched, setLeads],
   );
 
   const bindContext = useCallback(
@@ -446,10 +461,23 @@ function PeopleListContent() {
           hasEmail: !!lead.email,
           hasPhone: !!lead.phone,
           selectionCount: count,
+          lists: lists ?? [],
+          onAddToList: (listId) =>
+            leadListActions.add(listId, multi ? Array.from(selectedIds) : [id]),
         })}
       />
     );
-  }, [ctx.state, ctx.close, leads, selectedIds, navigate, toggleLeadSaved, bulkExport, askDelete]);
+  }, [
+    ctx.state,
+    ctx.close,
+    leads,
+    selectedIds,
+    navigate,
+    toggleLeadSaved,
+    bulkExport,
+    askDelete,
+    lists,
+  ]);
 
   const searchDropdownNode = (
     <PeopleSearchDropdown
@@ -480,7 +508,15 @@ function PeopleListContent() {
     <>
       <ImportLeadsDialog open={importOpen} onOpenChange={setImportOpen} />
       <TrashDialog open={trashOpen} onOpenChange={setTrashOpen} />
-      {sheetOpen && <LeadSheetDialog onClose={() => setSheetOpen(false)} />}
+      {sheetTab && (
+        <LeadSheetDialog
+          initialTab={sheetTab}
+          onClose={() => {
+            setSheetTab(null);
+            void reloadLeadLists();
+          }}
+        />
+      )}
     </>
   );
 
@@ -533,7 +569,6 @@ function PeopleListContent() {
     const activeFilterCount =
       (prefs.industry !== "Tous" ? 1 : 0) +
       (prefs.minScore > 0 ? 1 : 0) +
-      (prefs.sortBy !== "score" ? 1 : 0) +
       (prefs.stage !== "Tous" ? 1 : 0);
 
     return (
@@ -790,8 +825,6 @@ function PeopleListContent() {
           setIndustry={(v) => updatePrefs({ industry: v })}
           minScore={prefs.minScore}
           setMinScore={(v) => updatePrefs({ minScore: v })}
-          sortBy={prefs.sortBy}
-          setSortBy={(v) => updatePrefs({ sortBy: v })}
         />
 
         {mobileActions && (
@@ -937,6 +970,12 @@ function PeopleListContent() {
                 </Link>
               )}
               <button
+                onClick={() => void createList()}
+                className="inline-flex items-center gap-1 px-2 md:px-3 py-1 text-[11px] md:text-xs border border-border rounded-md hover:bg-surface transition-colors"
+              >
+                <Plus className="size-3 md:size-3.5" /> Nouvelle liste
+              </button>
+              <button
                 onClick={() => setImportOpen(true)}
                 className="inline-flex items-center gap-1 px-2 md:px-3 py-1 text-[11px] md:text-xs border border-border rounded-md hover:bg-surface transition-colors"
               >
@@ -944,7 +983,7 @@ function PeopleListContent() {
               </button>
               {hasItems && (
                 <button
-                  onClick={() => setSheetOpen(true)}
+                  onClick={() => setSheetTab("all")}
                   className="inline-flex items-center gap-1 px-2 md:px-3 py-1 text-[11px] md:text-xs border border-border rounded-md hover:bg-surface transition-colors"
                 >
                   <FileSpreadsheet className="size-3 md:size-3.5" /> Tableur
@@ -1017,63 +1056,12 @@ function PeopleListContent() {
                   />
                 </div>
 
-                <button
-                  onClick={() =>
-                    updatePrefs({
-                      sortBy:
-                        prefs.sortBy === "score"
-                          ? "name"
-                          : prefs.sortBy === "name"
-                            ? "manual"
-                            : "score",
-                    })
-                  }
-                  className="flex items-center gap-1.5 text-xs md:text-sm h-10 px-3 rounded-lg border border-border bg-background hover:bg-surface transition-colors"
-                  title="Basculer Score → Nom → Manuel"
-                >
-                  <span className="text-muted-foreground">Trier</span>
-                  <span aria-hidden="true" className="text-muted-foreground">
-                    →
-                  </span>
-                  <span className="font-medium">
-                    {prefs.sortBy === "score"
-                      ? "Score"
-                      : prefs.sortBy === "name"
-                        ? "Nom"
-                        : "Manuel"}
-                  </span>
-                  <ArrowDown className="ml-auto size-3 text-muted-foreground" />
-                </button>
-
                 {followUpToggle}
 
                 <PageSizeSelect
                   value={prefs.pageSize}
                   onChange={(n) => updatePrefs({ pageSize: n })}
                 />
-
-                <div className="flex rounded-lg border border-border p-0.5 bg-surface/40 h-10">
-                  <button
-                    onClick={() => updatePrefs({ view: "table" })}
-                    title="Vue tableau"
-                    className={cn(
-                      "grid flex-1 place-items-center rounded px-3 transition-colors",
-                      prefs.view === "table" ? "bg-background shadow-sm" : "text-muted-foreground",
-                    )}
-                  >
-                    <ListIcon className="size-4" />
-                  </button>
-                  <button
-                    onClick={() => updatePrefs({ view: "cards" })}
-                    title="Vue carte"
-                    className={cn(
-                      "grid flex-1 place-items-center rounded px-3 transition-colors",
-                      prefs.view === "cards" ? "bg-background shadow-sm" : "text-muted-foreground",
-                    )}
-                  >
-                    <LayoutGrid className="size-4" />
-                  </button>
-                </div>
               </FilterGrid>
 
               <div className="relative w-full">
@@ -1107,6 +1095,20 @@ function PeopleListContent() {
                 )}
               </div>
             </section>
+
+            {lists && lists.length > 0 && (
+              <LeadListTables
+                lists={lists}
+                byId={leadsById}
+                visible={visibleIds}
+                filtered={filtersActive}
+                onOpenSheet={(id) => setSheetTab(id)}
+              />
+            )}
+
+            {lists && lists.length > 0 && (
+              <h2 className="pt-2 text-sm font-semibold">Tous les prospects</h2>
+            )}
 
             {prefs.view === "table" && (
               <div

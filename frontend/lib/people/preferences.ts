@@ -17,13 +17,13 @@ export type PeoplePreferences = {
   showSignals: boolean;
   showScores: boolean;
   showStages: boolean;
-  
+
   showPoste: boolean;
   showLangue: boolean;
   showPays: boolean;
   showSite: boolean;
   showCompanySize: boolean;
-  
+
   showIndustry: boolean;
   showTrader: boolean;
   tablesInOwnContainer: boolean;
@@ -33,19 +33,38 @@ export const PEOPLE_PREFERENCES_KEY = "leadcortex-people-preferences-v3";
 const LEGACY_PREFERENCES_KEY_V2 = "leadcortex-people-preferences-v2";
 
 export const industries = [
-  "Tous", "Aerospace", "Automotive", "Metallurgy", "Defense", "Logistics", 
-  "Energy", "Manufacturing", "Electrical", "Technology", "Software", 
-  "Finance", "Ecommerce", "Media", "Transport",
+  "Tous",
+  "Aerospace",
+  "Automotive",
+  "Metallurgy",
+  "Defense",
+  "Logistics",
+  "Energy",
+  "Manufacturing",
+  "Electrical",
+  "Technology",
+  "Software",
+  "Finance",
+  "Ecommerce",
+  "Media",
+  "Transport",
 ] as const;
 
 export const stages = ["Tous", "new", "contacted", "replied", "meeting", "won", "lost"] as const;
 
 export const stageLabels: Record<string, string> = {
-  new: "Nouveau", contacted: "Contacté", replied: "Répondu", 
-  meeting: "Rendez-vous", won: "Gagné", lost: "Perdu",
+  new: "Nouveau",
+  contacted: "Contacté",
+  replied: "Répondu",
+  meeting: "Rendez-vous",
+  won: "Gagné",
+  lost: "Perdu",
 };
 
 export const PAGE_SIZE_OPTIONS = [25, 50, 100, 200] as const;
+/** Lignes par page : nombre libre dans ces bornes. */
+export const PAGE_SIZE_MIN = 5;
+export const PAGE_SIZE_MAX = 500;
 
 export const KNOWN_PEOPLE_AUTO_HIDE_THRESHOLD = 20;
 
@@ -74,7 +93,8 @@ const DEFAULTS: PeoplePreferences = {
 
 function coerce<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
   return typeof value === "string" && (allowed as readonly string[]).includes(value)
-    ? (value as T) : fallback;
+    ? (value as T)
+    : fallback;
 }
 
 function coerceBool(value: unknown, fallback: boolean): boolean {
@@ -83,7 +103,8 @@ function coerceBool(value: unknown, fallback: boolean): boolean {
 
 function coerceNumber(value: unknown, min: number, max: number, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value)
-    ? Math.min(max, Math.max(min, value)) : fallback;
+    ? Math.min(max, Math.max(min, value))
+    : fallback;
 }
 
 export function readPeoplePreferences(): PeoplePreferences {
@@ -100,15 +121,27 @@ export function readPeoplePreferences(): PeoplePreferences {
           industry: coerce(parsed.industry, industries, DEFAULTS.industry),
           stage: coerce(parsed.stage, stages, DEFAULTS.stage),
           minScore: coerceNumber(parsed.minScore, 0, 10, DEFAULTS.minScore),
-          sortBy: coerce(parsed.sortBy, ["score", "name", "manual", "company"] as const, DEFAULTS.sortBy),
+          sortBy: coerce(
+            parsed.sortBy,
+            ["score", "name", "manual", "company"] as const,
+            DEFAULTS.sortBy,
+          ),
           view: coerce(parsed.view, ["table", "cards"] as const, DEFAULTS.view),
-          pageSize: (PAGE_SIZE_OPTIONS as readonly number[]).includes(parsed.pageSize as number) ? (parsed.pageSize as number) : DEFAULTS.pageSize,
+          pageSize:
+            Number.isInteger(parsed.pageSize) &&
+            (parsed.pageSize as number) >= PAGE_SIZE_MIN &&
+            (parsed.pageSize as number) <= PAGE_SIZE_MAX
+              ? (parsed.pageSize as number)
+              : DEFAULTS.pageSize,
           density: coerce(parsed.density, ["comfortable", "compact"] as const, DEFAULTS.density),
-          tablesInOwnContainer: coerceBool(parsed.tablesInOwnContainer, DEFAULTS.tablesInOwnContainer),
+          tablesInOwnContainer: coerceBool(
+            parsed.tablesInOwnContainer,
+            DEFAULTS.tablesInOwnContainer,
+          ),
         };
       }
     }
-  } catch {  }
+  } catch {}
 
   try {
     const legacy = window.localStorage.getItem(LEGACY_PREFERENCES_KEY_V2);
@@ -121,7 +154,7 @@ export function readPeoplePreferences(): PeoplePreferences {
         return migrated;
       }
     }
-  } catch {  }
+  } catch {}
 
   return DEFAULTS;
 }
@@ -130,7 +163,7 @@ export function writePeoplePreferences(prefs: PeoplePreferences): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(PEOPLE_PREFERENCES_KEY, JSON.stringify(prefs));
-  } catch {  }
+  } catch {}
 }
 
 export type SyncAutoHideResult = {
@@ -140,7 +173,9 @@ export type SyncAutoHideResult = {
 };
 
 export function syncAutoHideKnownPeople(
-  previousCount: number, currentCount: number, prefs: PeoplePreferences,
+  previousCount: number,
+  currentCount: number,
+  prefs: PeoplePreferences,
 ): SyncAutoHideResult {
   const wasAbove = previousCount >= KNOWN_PEOPLE_AUTO_HIDE_THRESHOLD;
   const isAbove = currentCount >= KNOWN_PEOPLE_AUTO_HIDE_THRESHOLD;

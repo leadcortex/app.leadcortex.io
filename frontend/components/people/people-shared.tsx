@@ -8,6 +8,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  FileSpreadsheet,
   LayoutGrid,
   List as ListIcon,
   Mail,
@@ -92,6 +93,9 @@ export type LeadContextActions = {
   onEnrich?: () => void;
   onDelete: () => void;
   onSequence?: () => void;
+  /** Listes où ranger la sélection (une entrée par liste). */
+  lists?: { id: string; name: string }[];
+  onAddToList?: (listId: string) => void;
   isSaved: boolean;
   hasEmail: boolean;
   hasPhone: boolean;
@@ -153,6 +157,20 @@ export function buildLeadContextMenu(actions: LeadContextActions): ContextMenuSe
         },
       ],
     },
+    ...(actions.lists?.length && actions.onAddToList
+      ? [
+          {
+            id: "lists",
+            label: "Ranger dans une liste",
+            items: actions.lists.slice(0, 8).map((l) => ({
+              id: `list-${l.id}`,
+              label: l.name,
+              icon: FileSpreadsheet,
+              onSelect: () => actions.onAddToList!(l.id),
+            })),
+          },
+        ]
+      : []),
     {
       id: "utils",
       label: "Copier / exporter",
@@ -198,7 +216,7 @@ export function SettingsMenu({ prefs, onChange }: SettingsMenuProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const WIDTH = 280;
+  const WIDTH = 320;
   const computeStyle = useCallback(() => {
     if (!triggerRef.current) return;
     const r = triggerRef.current.getBoundingClientRect();
@@ -276,110 +294,128 @@ export function SettingsMenu({ prefs, onChange }: SettingsMenuProps) {
           <div
             ref={panelRef}
             style={style}
-            className="overflow-y-auto rounded-xl border border-border bg-popover shadow-2xl animate-in fade-in-0 zoom-in-95 p-1"
+            className="overflow-y-auto rounded-xl border border-border bg-popover p-3 shadow-2xl animate-in fade-in-0 zoom-in-95"
           >
-            <p className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-              Vue
-            </p>
-            <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg border border-border bg-surface/40 mx-1.5 mb-2">
-              <SegBtn
+            <TileGroup label="Vue">
+              <VisualTile
+                label="Tableau"
                 active={prefs.view === "table"}
                 onClick={() => onChange({ view: "table" })}
-                icon={ListIcon}
-                label="Tableau"
-              />
-              <SegBtn
+              >
+                {[6, 17, 28, 39].map((y) => (
+                  <rect key={y} x="6" y={y} width="100" height="6" rx="2" />
+                ))}
+              </VisualTile>
+              <VisualTile
+                label="Cartes"
                 active={prefs.view === "cards"}
                 onClick={() => onChange({ view: "cards" })}
-                icon={LayoutGrid}
-                label="Cartes"
-              />
-            </div>
+              >
+                {[6, 58].map((x) =>
+                  [4, 26].map((y) => (
+                    <rect key={`${x}-${y}`} x={x} y={y} width="48" height="18" rx="4" />
+                  )),
+                )}
+              </VisualTile>
+            </TileGroup>
 
-            <p className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-              Densité
-            </p>
-            <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg border border-border bg-surface/40 mx-1.5 mb-2">
-              <SegBtn
+            <TileGroup label="Espacement des lignes">
+              <VisualTile
+                label="Aéré"
                 active={prefs.density === "comfortable"}
                 onClick={() => onChange({ density: "comfortable" })}
-                icon={Maximize2}
-                label="Confort"
-              />
-              <SegBtn
+              >
+                {[6, 21, 36].map((y) => (
+                  <rect key={y} x="6" y={y} width="100" height="7" rx="2" />
+                ))}
+              </VisualTile>
+              <VisualTile
+                label="Serré"
                 active={prefs.density === "compact"}
                 onClick={() => onChange({ density: "compact" })}
-                icon={ListIcon}
-                label="Compact"
-              />
-            </div>
+              >
+                {[4, 11, 18, 25, 32, 39].map((y) => (
+                  <rect key={y} x="6" y={y} width="100" height="4" rx="1.5" />
+                ))}
+              </VisualTile>
+            </TileGroup>
 
-            <p className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-              Lignes par page
-            </p>
-            <div className="grid grid-cols-4 gap-1 p-0.5 rounded-lg border border-border bg-surface/40 mx-1.5 mb-2">
-              {PAGE_SIZE_OPTIONS.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => onChange({ pageSize: n })}
-                  className={cn(
-                    "px-2 py-1 text-[11px] rounded-md transition-colors",
-                    prefs.pageSize === n
-                      ? "bg-background shadow-sm text-foreground font-medium"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
+            <TileGroup label="Colonnes du tableau" columns={3}>
+              {(
+                [
+                  ["showSignals", "Signaux", 0],
+                  ["showScores", "Scores", 1],
+                  ["showStages", "Étapes", 2],
+                ] as const
+              ).map(([key, label, col]) => (
+                <VisualTile
+                  key={key}
+                  label={label}
+                  active={prefs[key]}
+                  onClick={() => onChange({ [key]: !prefs[key] })}
+                  toggle
                 >
-                  {n}
-                </button>
+                  {[0, 1, 2].map((c) => (
+                    <rect
+                      key={c}
+                      x={8 + c * 33}
+                      y="6"
+                      width="28"
+                      height="36"
+                      rx="3"
+                      className={c === col ? "text-primary" : undefined}
+                      fill="currentColor"
+                      opacity={c === col ? 1 : 0.6}
+                    />
+                  ))}
+                </VisualTile>
               ))}
-            </div>
+            </TileGroup>
 
-            <p className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-              Colonnes visibles
-            </p>
-            <div className="space-y-0.5 px-1.5 mb-2">
-              <ToggleRow
-                label="Signaux"
-                icon={Radio}
-                active={prefs.showSignals}
-                onToggle={() => onChange({ showSignals: !prefs.showSignals })}
-              />
-              <ToggleRow
-                label="Scores"
-                icon={Sparkles}
-                active={prefs.showScores}
-                onToggle={() => onChange({ showScores: !prefs.showScores })}
-              />
-              <ToggleRow
-                label="Étapes"
-                icon={Bookmark}
-                active={prefs.showStages}
-                onToggle={() => onChange({ showStages: !prefs.showStages })}
-              />
-            </div>
-
-            <p className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-              Affichage avancé
-            </p>
-            <div className="space-y-0.5 px-1.5">
-              <ToggleRow
-                label={
-                  prefs.hideKnownPeople
-                    ? "Afficher les décideurs connus"
-                    : "Masquer les décideurs connus"
-                }
-                icon={prefs.hideKnownPeople ? Eye : EyeOff}
-                active={prefs.hideKnownPeople}
-                onToggle={() => onChange({ hideKnownPeople: !prefs.hideKnownPeople })}
-              />
-              <ToggleRow
-                label="Encadrer chaque tableau"
-                icon={Maximize2}
+            <TileGroup label="Affichage">
+              <VisualTile
+                label="Décideurs connus"
+                active={!prefs.hideKnownPeople}
+                onClick={() => onChange({ hideKnownPeople: !prefs.hideKnownPeople })}
+                toggle
+              >
+                {[18, 46, 74].map((cx) => (
+                  <circle key={cx} cx={cx} cy="18" r="9" />
+                ))}
+                {[18, 46, 74].map((x) => (
+                  <rect key={x} x={x - 12} y="32" width="24" height="5" rx="2" />
+                ))}
+              </VisualTile>
+              <VisualTile
+                label="Tableaux encadrés"
                 active={prefs.tablesInOwnContainer}
-                onToggle={() => onChange({ tablesInOwnContainer: !prefs.tablesInOwnContainer })}
-              />
-            </div>
+                onClick={() => onChange({ tablesInOwnContainer: !prefs.tablesInOwnContainer })}
+                toggle
+              >
+                <rect
+                  x="6"
+                  y="4"
+                  width="100"
+                  height="18"
+                  rx="4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                />
+                <rect
+                  x="6"
+                  y="26"
+                  width="100"
+                  height="18"
+                  rx="4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                />
+                <rect x="14" y="11" width="60" height="4" rx="2" />
+                <rect x="14" y="33" width="60" height="4" rx="2" />
+              </VisualTile>
+            </TileGroup>
           </div>,
           document.body,
         )}
@@ -452,3 +488,62 @@ function ToggleRow({
 
 export { Bookmark, Mail, Phone, Trash2, Minus, Plus, Users, UserRound };
 export type { PeopleView, PeopleDensity };
+
+function TileGroup({
+  label,
+  columns = 2,
+  children,
+}: {
+  label: string;
+  columns?: 2 | 3;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="mb-4 last:mb-0">
+      <p className="mb-2 text-xs font-medium text-muted-foreground">{label}</p>
+      <div className={cn("grid gap-2", columns === 3 ? "grid-cols-3" : "grid-cols-2")}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Choix illustré : un petit dessin montre l'effet, plutôt qu'un nom seul. */
+function VisualTile({
+  label,
+  active,
+  onClick,
+  toggle,
+  children,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+  /** Interrupteur (marche/arrêt) plutôt que choix exclusif. */
+  toggle?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      {...(toggle ? { "aria-pressed": active } : { "aria-checked": active, role: "radio" })}
+      className={cn(
+        "flex flex-col gap-2 rounded-xl border p-2 text-left text-xs transition-colors",
+        active
+          ? "border-primary bg-primary/5 font-medium text-foreground"
+          : "border-border text-muted-foreground hover:bg-surface hover:text-foreground",
+      )}
+    >
+      <svg
+        aria-hidden
+        viewBox="0 0 112 48"
+        fill="currentColor"
+        className={cn("h-auto w-full", active ? "text-primary/50" : "text-foreground/20")}
+      >
+        {children}
+      </svg>
+      {label}
+    </button>
+  );
+}
