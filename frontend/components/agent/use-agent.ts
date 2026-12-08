@@ -18,6 +18,10 @@ import {
   setCompanySiren,
 } from "@server/why-now/why-now.functions";
 import { MAX_AGENT_FILE_CHARS, type AgentCommand } from "@shared/domain/agent";
+import { planTurn } from "@shared/domain/agent-supervisor";
+import { csvFileName, leadsToCsv } from "@/lib/people/csv";
+import { flattenPages } from "@/lib/people/list-layout";
+import { leadListActions, loadedLeadLists } from "@/lib/people/use-lead-lists";
 import type { QuestionnaireQuestion } from "@/components/ai-assistant/assistant-engine";
 import { fileMediaType, sizeRefusal, toBase64 } from "@shared/domain/attachments";
 import type { MapPlace, MapSearchPlan } from "@shared/domain/map";
@@ -33,6 +37,8 @@ import type { AgentFile } from "./agent-composer";
 
 export type SectionId = "prospects" | "companies" | "map" | "enrich" | "mail";
 
+export type AgentDownload = { name: string; url: string; size: number };
+
 export type Line = {
   id: number;
   from: "me" | "agent" | "step";
@@ -40,6 +46,12 @@ export type Line = {
   state?: "running" | "done" | "failed";
   files?: AgentFile[];
   questions?: QuestionnaireQuestion[];
+  /** Étape : la commande tapée par l'agent, sa sortie et sa durée (bloc « A exécuté › », terminal). */
+  command?: AgentCommand;
+  output?: string;
+  startedAt?: number;
+  ms?: number;
+  download?: AgentDownload;
 };
 
 export type AgentDraft = MailDraftFields & {
@@ -62,7 +74,15 @@ const SECTION_OF: Record<AgentCommand["type"], SectionId> = {
   enrich: "enrich",
   mail_search: "mail",
   mail_draft: "mail",
+  open_map: "map",
+  open_sheet: "prospects",
+  to_list: "prospects",
+  export_csv: "prospects",
 };
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+type StepResult = string | { text: string; download: AgentDownload };
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
 
@@ -106,6 +126,8 @@ export function useAgent() {
   const [next, setNext] = useState<{ plan: MapSearchPlan; page: number } | null>(null);
   const [created, setCreated] = useState<ReadonlySet<string>>(new Set());
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
+  /** Prospects créés pendant la conversation : ce que « to_list » range. */
+  const createdIds = useRef<string[]>([]);
   const found = useRef<MapPlace[]>([]);
   const pickedRef = useRef(picked);
   pickedRef.current = picked;
@@ -209,6 +231,7 @@ export function useAgent() {
     if (list.length === 0) throw new Error("Aucune entreprise avec un dirigeant publié.");
     const result = await importLeads(list.flatMap((p) => placeToLead(p) ?? []));
     setCreated((s) => new Set([...s, ...list.map((p) => p.siren)]));
+    createdIds.current.push(...result.ids);
     return `${plural(result.created, "prospect")} créé${result.created > 1 ? "s" : ""}, ${result.duplicates} déjà là`;
   }
 
@@ -332,9 +355,51 @@ export function useAgent() {
     add({ from: "agent", text: `E-mail envoyé à ${draft.to}.` });
   }
 
+  // ---------- Tableur, listes, export ----------
+
+  /** Onglet ouvert dans le Tableur ; null : fermé. */
+  const [sheet, setSheet] = useState<string | null>(null);
+  const leadsRef = useRef(leads);
+  leadsRef.current = leads;
+
+  async function openSheet(name?: string) {
+    const list = name ? (await loadedLeadLists()).find((l) => sameName(l.name, name)) : undefined;
+    setSheet(list?.id ?? "all");
+    return list ? `Tableur ouvert sur « ${list.name} »` : "Tableur ouvert sur tous les prospects";
+  }
+
+  async function toList(name: string) {
+    const ids = createdIds.current.length ? createdIds.current : leadsRef.current.map((l) => l.id);
+    if (ids.length === 0) throw new Error("Aucun prospect à ranger.");
+    const list =
+      (await loadedLeadLists()).find((l) => sameName(l.name, name)) ??
+      (await leadListActions.create(name));
+    if (!list) throw new Error(`Liste « ${name} » impossible à créer.`);
+    const present = new Set(flattenPages(list.pages));
+    const fresh = ids.filter((id) => !present.has(id));
+    leadListActions.add(list.id, fresh);
+    return `${plural(fresh.length, "prospect")} dans « ${list.name} », ${ids.length - fresh.length} déjà là`;
+  }
+
+  async function exportCsv(name?: string): Promise<{ text: string; download: AgentDownload }> {
+    let rows = leadsRef.current;
+    let label = `prospects-${new Date().toISOString().slice(0, 10)}`;
+    if (name) {
+      const list = (await loadedLeadLists()).find((l) => sameName(l.name, name));
+      if (!list) throw new Error(`Aucune liste « ${name} ».`);
+      const ids = new Set(flattenPages(list.pages));
+      rows = rows.filter((l) => ids.has(l.id));
+      label = list.name;
+    }
+    if (rows.length === 0) throw new Error("Aucun prospect à exporter.");
+    const blob = new Blob([leadsToCsv(rows)], { type: "text/csv;charset=utf-8" });
+    const download = { name: csvFileName(label), url: URL.createObjectURL(blob), size: blob.size };
+    return { text: `${plural(rows.length, "prospect")} dans ${download.name}`, download };
+  }
+
   // ---------- Exécution ----------
 
-  async function execute(command: AgentCommand): Promise<string> {
+  async function execute(command: AgentCommand): Promise<StepResult> {
     switch (command.type) {
       case "search":
         return search(command.query);
@@ -349,6 +414,16 @@ export function useAgent() {
       case "mail_draft":
         setDraft({ ...EMPTY_DRAFT, to: command.to, subject: command.subject, body: command.body });
         return "Message prêt dans l'éditeur, non envoyé";
+      case "open_map":
+        return found.current.length
+          ? `${plural(found.current.length, "entreprise")} sur la carte`
+          : "Carte vide : lancez une recherche";
+      case "open_sheet":
+        return openSheet(command.list);
+      case "to_list":
+        return toList(command.name);
+      case "export_csv":
+        return exportCsv(command.list);
     }
   }
 
@@ -359,18 +434,37 @@ export function useAgent() {
     enrich: "Enrichissement",
     mail_search: "Lecture de la boîte",
     mail_draft: "Rédaction d'un e-mail",
+    open_map: "Affichage de la carte",
+    open_sheet: "Ouverture du Tableur",
+    to_list: "Rangement dans une liste",
+    export_csv: "Export CSV",
   };
 
   /** Une action lancée à la main ou par un plan, suivie en direct dans la discussion. */
-  async function step(label: string, section: SectionId, work: () => Promise<string>) {
-    const id = add({ from: "step", text: label, state: "running" });
+  async function step(
+    label: string,
+    section: SectionId,
+    work: () => Promise<StepResult>,
+    command?: AgentCommand,
+  ) {
+    const startedAt = Date.now();
+    const id = add({
+      from: "step",
+      text: label,
+      state: "running",
+      startedAt,
+      ...(command ? { command } : {}),
+    });
     show(section);
     setActive(section);
     try {
-      patch(id, { text: `${label} · ${await work()}`, state: "done" });
+      const result = await work();
+      const { text, download } = typeof result === "string" ? { text: result } : result;
+      patch(id, { output: text, state: "done", ms: Date.now() - startedAt });
+      if (download) add({ from: "agent", text: "", download });
       return true;
     } catch (error) {
-      patch(id, { text: `${label} · ${errorText(error)}`, state: "failed" });
+      patch(id, { output: errorText(error), state: "failed", ms: Date.now() - startedAt });
       return false;
     } finally {
       setActive(null);
@@ -419,32 +513,43 @@ export function useAgent() {
           }
         }
         const brand = selectedConfig.team.work;
-        const plan = await planAgent({
-          data: {
-            instruction,
-            history,
-            found: found.current.length,
-            files: sent,
-            brand,
-            model: resolveModel(brand, selectedConfig.models?.work?.model).id,
-          },
-        });
-        const notes = [
-          plan.note,
-          unread.length ? `Non lus (format ou taille) : ${unread.join(", ")}.` : null,
-        ];
-        add({
-          from: "agent",
-          text: [plan.reply, ...notes, plan.model && `Modèle : ${plan.model}`]
-            .filter(Boolean)
-            .join("\n"),
-          ...(plan.questions?.length ? { questions: plan.questions } : {}),
-        });
-        for (const command of plan.commands) {
+        const askModel = (allowed: AgentCommand["type"][]) =>
+          planAgent({
+            data: {
+              instruction,
+              history,
+              found: found.current.length,
+              files: sent,
+              brand,
+              model: resolveModel(brand, selectedConfig.models?.work?.model).id,
+              allowed,
+            },
+          });
+        // Avec des fichiers joints, le modèle doit les lire : pas de raccourci du superviseur.
+        const turn = sent.length
+          ? { source: "model" as const, ...(await askModel([])) }
+          : await planTurn(instruction, askModel);
+        if (turn.source === "model") {
+          const notes = [
+            turn.note,
+            unread.length ? `Non lus (format ou taille) : ${unread.join(", ")}.` : null,
+          ];
+          add({
+            from: "agent",
+            text: [turn.reply, ...notes, turn.model && `Modèle : ${turn.model}`]
+              .filter(Boolean)
+              .join("\n"),
+            ...(turn.questions?.length ? { questions: turn.questions } : {}),
+          });
+        }
+        for (const command of turn.commands) {
           if (cancelled.current) break;
           if (command.type === "search") show("companies");
-          const ok = await step(LABELS[command.type], SECTION_OF[command.type], () =>
-            execute(command),
+          const ok = await step(
+            LABELS[command.type],
+            SECTION_OF[command.type],
+            () => execute(command),
+            command,
           );
           if (!ok) break;
         }
@@ -487,6 +592,8 @@ export function useAgent() {
     createProspects: () => run("Création des prospects", "prospects", createProspects),
     enrich: () => run("Enrichissement", "enrich", enrich),
     leads,
+    sheet,
+    closeSheet: () => setSheet(null),
     registry,
     candidates,
     loadRegistry,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { autoPlan, candidates, supervise } from "./agent-supervisor";
+import { autoPlan, candidates, planTurn, supervise } from "./agent-supervisor";
 
 const plan = (text: string) => autoPlan(supervise(text));
 
@@ -39,6 +39,28 @@ describe("superviseur", () => {
   it("passe au modèle une relance à rédiger", () => {
     expect(plan("prépare une relance pour mes prospects")).toBeNull();
     expect(candidates(supervise("prépare une relance pour mes prospects"))).toContain("mail_draft");
+  });
+
+  it("n'appelle pas le modèle quand le superviseur est sûr", async () => {
+    const calls: string[][] = [];
+    const fake = async (allowed: string[]) => {
+      calls.push(allowed);
+      return { reply: "faux", commands: [] };
+    };
+    const turn = await planTurn("affiche la carte", fake);
+    expect(calls).toEqual([]);
+    expect(turn).toMatchObject({ source: "supervisor", commands: [{ type: "open_map" }] });
+  });
+
+  it("appelle le faux modèle avec les seuls candidats", async () => {
+    const calls: string[][] = [];
+    const fake = async (allowed: string[]) => {
+      calls.push(allowed);
+      return { reply: "Je prépare la relance.", commands: [] };
+    };
+    const turn = await planTurn("prépare une relance pour mes prospects", fake);
+    expect(calls).toEqual([["mail_draft"]]);
+    expect(turn).toMatchObject({ source: "model", reply: "Je prépare la relance." });
   });
 
   it("ne garde que 5 candidats au plus", () => {

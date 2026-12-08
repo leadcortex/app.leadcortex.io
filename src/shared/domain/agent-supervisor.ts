@@ -113,3 +113,20 @@ export const ruleBasedCommands = (instruction: string): AgentCommand[] =>
     const s = supervise(instruction).find((x) => x.type === t);
     return s?.command && s.confidence >= AUTO_CONFIDENCE ? [s.command] : [];
   });
+
+/**
+ * Un tour de l'agent : le superviseur d'abord ; s'il n'est pas sûr, le modèle
+ * (réel ou faux en test) avec les seules commandes candidates.
+ */
+export async function planTurn<P extends { reply: string; commands: AgentCommand[] }>(
+  instruction: string,
+  askModel: (allowed: AgentCommandType[]) => Promise<P>,
+): Promise<
+  | ({ source: "supervisor" } & { reply: string; commands: AgentCommand[] })
+  | ({ source: "model" } & P)
+> {
+  const scored = supervise(instruction);
+  const commands = autoPlan(scored);
+  if (commands) return { source: "supervisor", reply: "", commands };
+  return { source: "model", ...(await askModel(candidates(scored))) };
+}

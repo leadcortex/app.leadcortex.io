@@ -49,6 +49,12 @@ export function reloadLeadLists(): Promise<void> {
   return loading;
 }
 
+/** Les listes, chargées si besoin (pour l'agent, hors d'un composant). */
+export async function loadedLeadLists(): Promise<LeadListView[]> {
+  if (!lists) await (loading ?? reloadLeadLists());
+  return lists ?? [];
+}
+
 const fail = (e: unknown) => {
   toast.error(errorMessage(e));
   void reloadLeadLists();
