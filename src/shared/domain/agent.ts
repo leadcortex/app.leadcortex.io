@@ -5,18 +5,20 @@
 
 import { z } from "zod";
 
-import { COMMAND_SCHEMAS, type AgentCommandType } from "./agent-commands";
+import { COMMAND_SCHEMAS, COMMAND_TYPES, type AgentCommandType } from "./agent-commands";
 import { attachedFilesSchema } from "./attachments";
-import { extractPlaces } from "./map";
 
 export const MAX_COMMANDS = 6;
 export const MAX_AGENT_FILES = 5;
 export const MAX_AGENT_FILE_CHARS = 40_000;
 
-export const agentCommandSchema = z.discriminatedUnion("type", Object.values(COMMAND_SCHEMAS) as [
-  (typeof COMMAND_SCHEMAS)[AgentCommandType],
-  ...(typeof COMMAND_SCHEMAS)[AgentCommandType][],
-]);
+export const agentCommandSchema = z.discriminatedUnion(
+  "type",
+  Object.values(COMMAND_SCHEMAS) as [
+    (typeof COMMAND_SCHEMAS)[AgentCommandType],
+    ...(typeof COMMAND_SCHEMAS)[AgentCommandType][],
+  ],
+);
 
 export type AgentCommand = z.infer<typeof agentCommandSchema>;
 
@@ -30,6 +32,8 @@ export const agentRequestSchema = z.strictObject({
   files: attachedFilesSchema(MAX_AGENT_FILE_CHARS, MAX_AGENT_FILES),
   brand: z.string().max(20),
   model: z.string().max(60),
+  /** Commandes retenues par le superviseur ; vide : toutes. */
+  allowed: z.array(z.enum(COMMAND_TYPES)).max(COMMAND_TYPES.length).default([]),
 });
 
 export type AgentRequest = z.infer<typeof agentRequestSchema>;
@@ -69,10 +73,12 @@ export function parseAgentReply(
       return parsed.success ? [parsed.data] : [];
     })
     .slice(0, MAX_COMMANDS);
-  const questions = outer.data.questions.flatMap((q) => {
-    const parsed = agentQuestionSchema.safeParse(q);
-    return parsed.success ? [parsed.data] : [];
-  }).slice(0, 4);
+  const questions = outer.data.questions
+    .flatMap((q) => {
+      const parsed = agentQuestionSchema.safeParse(q);
+      return parsed.success ? [parsed.data] : [];
+    })
+    .slice(0, 4);
   const reply = outer.data.reply.trim();
   if (!reply && !commands.length && !questions.length) return null;
   return questions.length ? { reply, commands, questions } : { reply, commands };

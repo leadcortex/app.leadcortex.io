@@ -20,9 +20,10 @@ const NEXT_ACTION =
 
 /** Nom donné après « liste » : « la liste Lyon », « la liste « Clients » ». */
 function listName(text: string): string | undefined {
-  const match = /\bliste\s+(?:nomm[ée]e\s+|appel[ée]e\s+)?[«"]?\s*(.+?)\s*(?:[»"]|,|\s+(?:puis|et|en|dans|au|vers)\b|$)/i.exec(
-    text,
-  );
+  const match =
+    /\bliste\s+(?:nomm[ée]e\s+|appel[ée]e\s+)?[«"]?\s*(.+?)\s*(?:[»"]|,|\s+(?:puis|et|en|dans|au|vers)\b|$)/i.exec(
+      text,
+    );
   const name = match?.[1]?.trim();
   return name && name.length <= 80 ? name : undefined;
 }
@@ -39,7 +40,8 @@ const maybe = (type: AgentCommandType, confidence: number): Scored => ({ type, c
 const MAIL = /\b(e-?mails?|mails?|messages?|bo[iî]te)\b/;
 const ADDS = /\b(ajoute|enregistre|cr[eé]{1,2}e|importe|garde)/;
 const PUT_IN_LIST = /\b(mets?|range|ajoute|envoie|place|regroupe)\b/;
-const DRAFT = /\b(r[eé]dige|[eé]cris|relance|pr[eé]pare (?:un|une) (?:e-?mail|mail|message|relance))/;
+const DRAFT =
+  /\b(r[eé]dige|[eé]cris|relance|pr[eé]pare (?:un|une) (?:e-?mail|mail|message|relance))/;
 
 const SCORERS: Record<AgentCommandType, Scorer> = {
   search: (text, raw) => {
@@ -59,7 +61,8 @@ const SCORERS: Record<AgentCommandType, Scorer> = {
       ? sure({ type: "create_prospects" }, 85)
       : null;
   },
-  enrich: (text) => (/enrichi|compl[eè]te|siren|registre/.test(text) ? sure({ type: "enrich" }, 85) : null),
+  enrich: (text) =>
+    /enrichi|compl[eè]te|siren|registre/.test(text) ? sure({ type: "enrich" }, 85) : null,
   mail_search: (text) => {
     if (!MAIL.test(text) || DRAFT.test(text)) return null;
     const from = /\b(?:de|from)\s+([\w.@-]{3,})/.exec(text)?.[1];

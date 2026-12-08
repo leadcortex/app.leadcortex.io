@@ -38,9 +38,7 @@ describe("superviseur", () => {
 
   it("passe au modèle une relance à rédiger", () => {
     expect(plan("prépare une relance pour mes prospects")).toBeNull();
-    expect(candidates(supervise("prépare une relance pour mes prospects"))).toContain(
-      "mail_draft",
-    );
+    expect(candidates(supervise("prépare une relance pour mes prospects"))).toContain("mail_draft");
   });
 
   it("ne garde que 5 candidats au plus", () => {
