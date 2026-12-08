@@ -75,3 +75,11 @@ export function describeCommands(types: readonly AgentCommandType[]): string {
   const chosen = types.length ? COMMAND_TYPES.filter((t) => types.includes(t)) : COMMAND_TYPES;
   return chosen.map((t) => `- ${SUMMARIES[t][0]} : ${SUMMARIES[t][1]}`).join("\n");
 }
+
+/** Exemples du chat : chacun déclenche ces commandes sans modèle (vérifié par les tests). */
+export const COMMAND_EXAMPLES: [text: string, commands: AgentCommandType[]][] = [
+  ["Trouve des agences web à Lyon puis affiche la carte", ["search", "open_map"]],
+  ["Ouvre mes prospects dans le tableur", ["open_sheet"]],
+  ["Range mes prospects dans la liste Test puis exporte en CSV", ["to_list", "export_csv"]],
+  ["Exporte tous mes prospects en CSV", ["export_csv"]],
+];

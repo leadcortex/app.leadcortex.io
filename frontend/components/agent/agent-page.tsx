@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { useFileDrop } from "@/hooks/use-file-drop";
 import { cn } from "@/lib/core/utils";
 import { addAgentFiles, AgentComposer, type AgentFile } from "./agent-composer";
+import { AgentSuggestions } from "./agent-suggestions";
 import { AgentTerminal, commandText } from "./agent-terminal";
 import { AgentWorkspace } from "./agent-workspace";
 import { useAgent, type Line } from "./use-agent";
@@ -174,16 +175,25 @@ export function AgentPage() {
             className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
             aria-live="polite"
           >
-            {agent.lines.map((line, i) => (
-              <Message
-                key={line.id}
-                line={line}
-                onOpenFile={openFile}
-                {...(i === agent.lines.length - 1 && !agent.running
-                  ? { onAnswer: (t: string) => agent.ask(t, []) }
-                  : {})}
+            {agent.lines.length === 0 ? (
+              <AgentSuggestions
+                onPick={(value) => {
+                  setText(value);
+                  input.current?.focus();
+                }}
               />
-            ))}
+            ) : (
+              agent.lines.map((line, i) => (
+                <Message
+                  key={line.id}
+                  line={line}
+                  onOpenFile={openFile}
+                  {...(i === agent.lines.length - 1 && !agent.running
+                    ? { onAnswer: (t: string) => agent.ask(t, []) }
+                    : {})}
+                />
+              ))
+            )}
             {agent.running && !agent.active && (
               <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" />
             )}
@@ -211,10 +221,10 @@ export function AgentPage() {
           )}
         >
           <AgentWorkspace agent={agent} />
+          {/* En L : le chat garde toute la hauteur, le terminal ne remonte que sous l'aperçu. */}
+          <AgentTerminal lines={agent.lines} />
         </section>
       </div>
-
-      <AgentTerminal lines={agent.lines} />
 
       {agent.sheet && <LeadSheetDialog initialTab={agent.sheet} onClose={agent.closeSheet} />}
 

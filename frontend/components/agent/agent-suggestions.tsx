@@ -6,15 +6,14 @@ import { useState } from "react";
 import { BrandLogoMark } from "@/components/brand/brand-logo-mark";
 import { ChevronDown } from "@/components/icons";
 import { cn } from "@/lib/core/utils";
+import { COMMAND_EXAMPLES } from "@shared/domain/agent-commands";
 
-// Chaque demande ne mène qu'à des commandes que l'agent exécute vraiment.
-const TOP = [
-  "Trouve des agences web à Lyon",
-  "Montre mes mails non lus",
-  "Relie les entreprises de mes prospects au registre",
-];
+// Chaque demande ne mène qu'à des commandes que l'agent exécute vraiment. Les
+// premières passent par le superviseur, sans modèle (testé dans agent-supervisor).
+const TOP = COMMAND_EXAMPLES.slice(0, 3).map(([text]) => text);
 
 const GROUPS: { title: string; items: string[] }[] = [
+  { title: "Tableur et export", items: COMMAND_EXAMPLES.slice(3).map(([text]) => text) },
   {
     title: "Prospects",
     items: [
@@ -31,12 +30,23 @@ const GROUPS: { title: string; items: string[] }[] = [
   },
   {
     title: "Carte",
-    items: ["Place sur la carte les hôtels d'Annecy", "Compare les agences web à Lyon et Grenoble"],
+    items: [
+      "Trouve des agences web à Lyon",
+      "Place sur la carte les hôtels d'Annecy",
+      "Compare les agences web à Lyon et Grenoble",
+    ],
   },
-  { title: "Enrichissement", items: ["Complète la ville de mes prospects depuis le registre"] },
+  {
+    title: "Enrichissement",
+    items: [
+      "Relie les entreprises de mes prospects au registre",
+      "Complète la ville de mes prospects depuis le registre",
+    ],
+  },
   {
     title: "Emails",
     items: [
+      "Montre mes mails non lus",
       "Prépare un premier e-mail pour un directeur commercial",
       "Cherche les mails qui parlent de devis",
     ],

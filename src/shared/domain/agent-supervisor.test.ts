@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { COMMAND_EXAMPLES } from "./agent-commands";
 import { autoPlan, candidates, planTurn, supervise } from "./agent-supervisor";
 
 const plan = (text: string) => autoPlan(supervise(text));
@@ -95,6 +96,11 @@ describe("superviseur", () => {
     );
     expect(calls).toEqual([["search"]]);
     expect(turn.source).toBe("model");
+  });
+
+  it("exécute sans modèle les exemples du chat", () => {
+    const types = (text: string) => plan(text)?.map((c) => c.type);
+    for (const [text, expected] of COMMAND_EXAMPLES) expect(types(text), text).toEqual(expected);
   });
 
   it("ne garde que 5 candidats au plus", () => {

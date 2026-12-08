@@ -110,13 +110,18 @@ export function useAgent() {
   const patch = (id: number, change: Partial<Line>) =>
     setLines((all) => all.map((l) => (l.id === id ? { ...l, ...change } : l)));
 
-  const show = (id: SectionId, value = true) =>
+  /** Sections que l'agent a déjà utilisées : l'aperçu n'affiche qu'elles. */
+  const [used, setUsed] = useState<ReadonlySet<SectionId>>(new Set());
+
+  const show = (id: SectionId, value = true) => {
+    if (value) setUsed((current) => (current.has(id) ? current : new Set([...current, id])));
     setOpen((current) => {
       const copy = new Set(current);
       if (value) copy.add(id);
       else copy.delete(id);
       return copy;
     });
+  };
 
   // ---------- Entreprises et carte ----------
 
@@ -568,6 +573,7 @@ export function useAgent() {
     running,
     active,
     open,
+    used,
     show,
     ask,
     stop: () => {

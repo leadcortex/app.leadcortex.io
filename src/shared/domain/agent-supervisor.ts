@@ -49,7 +49,9 @@ const SCORERS: Record<AgentCommandType, Scorer> = {
   search: (text, raw) => {
     if (MAIL.test(text)) return null;
     // « dans la liste Lyon » désigne une liste, pas un lieu.
-    const places = raw.replace(/\s+(?:à|dans|vers|sur)\s+(?:la|une|ma|cette)\s+liste\b.*$/i, "");
+    const places = raw
+      .replace(/\s+(?:dans|sur|en)\s+(?:le\s+|un\s+)?(?:tableur|tableau)\b/i, "")
+      .replace(/\s+(?:à|dans|vers|sur)\s+(?:la|une|ma|cette)\s+liste\b.*$/i, "");
     if (extractPlaces(places).length > 0) {
       return sure({ type: "search", query: raw.split(NEXT_ACTION)[0]!.slice(0, 300) }, 85);
     }
