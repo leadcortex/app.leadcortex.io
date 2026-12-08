@@ -5,6 +5,7 @@
 
 import { z } from "zod";
 
+import { COMMAND_SCHEMAS, type AgentCommandType } from "./agent-commands";
 import { attachedFilesSchema } from "./attachments";
 import { extractPlaces } from "./map";
 
@@ -12,19 +13,9 @@ export const MAX_COMMANDS = 6;
 export const MAX_AGENT_FILES = 5;
 export const MAX_AGENT_FILE_CHARS = 40_000;
 
-export const agentCommandSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("search"), query: z.string().trim().min(3).max(300) }),
-  z.object({ type: z.literal("save_companies") }),
-  z.object({ type: z.literal("create_prospects") }),
-  z.object({ type: z.literal("enrich") }),
-  z.object({ type: z.literal("mail_search"), query: z.string().trim().max(300) }),
-  // Prépare un message dans l'éditeur : l'envoi reste un clic de l'utilisateur.
-  z.object({
-    type: z.literal("mail_draft"),
-    to: z.string().max(300).catch(""),
-    subject: z.string().max(300),
-    body: z.string().max(8_000),
-  }),
+export const agentCommandSchema = z.discriminatedUnion("type", Object.values(COMMAND_SCHEMAS) as [
+  (typeof COMMAND_SCHEMAS)[AgentCommandType],
+  ...(typeof COMMAND_SCHEMAS)[AgentCommandType][],
 ]);
 
 export type AgentCommand = z.infer<typeof agentCommandSchema>;
