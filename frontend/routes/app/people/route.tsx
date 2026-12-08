@@ -60,13 +60,27 @@ import {
   MobileFilterSheetLocal,
   PageSizeSelect,
 } from "@/components/people/people-filters";
-import { SettingsMenu, buildLeadContextMenu } from "@/components/people/people-shared";
+import {
+  PeopleSettingsPanel,
+  SettingsMenu,
+  buildLeadContextMenu,
+} from "@/components/people/people-shared";
+import { CollapsibleSection, PageRail } from "@/components/common/collapsible-rule";
+import {
+  addPage,
+  applyGlobalPages,
+  globalPages,
+  moveLeads,
+  moveLeadsBefore,
+  pruneEmptied,
+  type ListPage,
+} from "@/lib/people/list-layout";
 import { ImportLeadsDialog } from "@/components/people/import-leads-dialog";
 import { TrashDialog } from "@/components/people/trash-dialog";
 import { LeadSheetDialog } from "@/components/people/lead-sheet-dialog";
 import { LeadListTables } from "@/components/people/lead-list-tables";
 import { leadListActions, reloadLeadLists, useLeadLists } from "@/lib/people/use-lead-lists";
-import { errorMessage, serverReorderLeads } from "@/lib/people/lead-sync";
+import { errorMessage, serverLeadsLayout } from "@/lib/people/lead-sync";
 import { downloadCsv, leadsToCsv } from "@/lib/people/csv";
 import { isDueForFollowUp } from "@/lib/people/follow-up";
 import type { Lead } from "@/lib/data/mock-data";
@@ -211,6 +225,58 @@ function PeopleListContent() {
   const visibleIds = useMemo(() => new Set(searched.map((l) => l.id)), [searched]);
   const filtersActive = searched.length !== leads.length;
 
+  // Pages de « Tous les prospects » : la vraie disposition, la même que dans le Tableur.
+  // Tant qu'aucune page n'est rangée, elles suivent « Lignes par page ».
+  const customPages = useMemo(() => leads.some((l) => (l.page ?? 0) > 0), [leads]);
+  const allPages = useMemo(() => globalPages(leads, prefs.pageSize), [leads, prefs.pageSize]);
+  const pageSizeShown = isMobile ? 10 : prefs.pageSize;
+  const tablePages = useMemo(() => {
+    if (!customPages) {
+      const out: Lead[][] = [];
+      for (let i = 0; i < searched.length; i += pageSizeShown)
+        out.push(searched.slice(i, i + pageSizeShown));
+      return out;
+    }
+    return allPages
+      .map((p) => p.leadIds.filter((id) => visibleIds.has(id)).map((id) => leadsById.get(id)!))
+      .filter((p) => p.length > 0);
+  }, [customPages, allPages, searched, visibleIds, leadsById, pageSizeShown]);
+  const [tablePage, setTablePage] = useState(0);
+  const shownPage = Math.min(tablePage, Math.max(0, tablePages.length - 1));
+
+  const commitPages = useCallback(
+    (pages: ListPage[]) => {
+      const before = leads;
+      setLeads(applyGlobalPages(leads, pages));
+      const filled = pages.filter((p) => p.leadIds.length).map((p) => p.leadIds);
+      serverLeadsLayout(filled.length ? filled : [[]]).catch((error) => {
+        setLeads(before);
+        toast.error(errorMessage(error));
+      });
+    },
+    [leads, setLeads],
+  );
+
+  /** Déplace des prospects vers une page (`page` = nombre de pages : nouvelle page). */
+  const moveToPage = useCallback(
+    (ids: string[], page: number) => {
+      const pages = page >= allPages.length ? addPage(allPages) : allPages;
+      const to = Math.min(page, pages.length - 1);
+      const after = pruneEmptied(pages, moveLeads(pages, ids, to));
+      commitPages(after);
+      // Numéro réel : une page vidée par le déplacement a pu disparaître.
+      const landed = Math.max(
+        0,
+        after.findIndex((p) => p.leadIds.includes(ids[0]!)),
+      );
+      setTablePage(landed);
+      toast.success(
+        `${ids.length > 1 ? `${ids.length} prospects déplacés` : "Prospect déplacé"} en page ${landed + 1}`,
+      );
+    },
+    [allPages, commitPages],
+  );
+
   const searchResults = useFuzzyLeadSearch(searchQuery, leads);
 
   useEffect(() => {
@@ -270,8 +336,8 @@ function PeopleListContent() {
       setPrefs(next);
 
       if (result.justHidden) {
-        toast.info("Suggestions de décideurs masquées", {
-          description: `Vous avez maintenant ${current} prospects dans votre base. Les suggestions sont masquées automatiquement pour garder la liste lisible. Vous pouvez les réactiver dans les préférences de la section Prospects.`,
+        toast.info("Suggestion de prospects masquée", {
+          description: `Vous avez ${current} prospects. Pour la réafficher : Paramètres d'affichage.`,
           duration: 6000,
         });
       }
@@ -386,23 +452,11 @@ function PeopleListContent() {
   const reorderLeads = useCallback(
     (fromId: string, toId: string) => {
       if (fromId === toId) return;
-      // Partir de l'ordre affiché : passer en tri manuel ne doit pas faire sauter les lignes.
-      const shown = new Set(searched.map((l) => l.id));
-      const next = [...searched, ...leads.filter((l) => !shown.has(l.id))];
-      const fromIdx = next.findIndex((l) => l.id === fromId);
-      const toIdx = next.findIndex((l) => l.id === toId);
-      if (fromIdx === -1 || toIdx === -1) return;
-      const [moved] = next.splice(fromIdx, 1);
-      next.splice(toIdx, 0, moved);
-      setLeads(next);
-      // L'ordre « Manuel » est enregistré en base : il survit au rechargement.
-      serverReorderLeads(next.map((l) => l.id)).catch((error) => {
-        setLeads(leads);
-        toast.error(errorMessage(error));
-      });
-      toast.success("Ordre mis à jour");
+      // La sélection se déplace d'un bloc quand la ligne tirée en fait partie.
+      const ids = selectedIds.has(fromId) && selectedIds.size > 1 ? [...selectedIds] : [fromId];
+      commitPages(pruneEmptied(allPages, moveLeadsBefore(allPages, ids, toId)));
     },
-    [leads, searched, setLeads],
+    [allPages, commitPages, selectedIds],
   );
 
   const bindContext = useCallback(
@@ -464,6 +518,17 @@ function PeopleListContent() {
           lists: lists ?? [],
           onAddToList: (listId) =>
             leadListActions.add(listId, multi ? Array.from(selectedIds) : [id]),
+          onNewList: async () => {
+            const ids = multi ? Array.from(selectedIds) : [id];
+            const created = await leadListActions.create(`Liste ${(lists?.length ?? 0) + 1}`);
+            if (created) {
+              await leadListActions.add(created.id, ids);
+              toast.success(`« ${created.name} » créée en haut de la page`);
+            }
+          },
+          pageCount: allPages.length,
+          currentPage: allPages.findIndex((p) => p.leadIds.includes(id)),
+          onMoveToPage: (page) => moveToPage(multi ? Array.from(selectedIds) : [id], page),
         })}
       />
     );
@@ -477,6 +542,8 @@ function PeopleListContent() {
     bulkExport,
     askDelete,
     lists,
+    allPages,
+    moveToPage,
   ]);
 
   const searchDropdownNode = (
@@ -511,6 +578,7 @@ function PeopleListContent() {
       {sheetTab && (
         <LeadSheetDialog
           initialTab={sheetTab}
+          pageSize={prefs.pageSize}
           onClose={() => {
             setSheetTab(null);
             void reloadLeadLists();
@@ -645,8 +713,9 @@ function PeopleListContent() {
           title="Préférences"
         >
           <div className="space-y-2 px-4 pt-2">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid gap-2 [grid-template-columns:repeat(2,minmax(0,1fr))]">
               {[
+                { label: "Nouvelle liste", icon: Plus, onClick: () => void createList() },
                 { label: "Importer", icon: Upload, onClick: () => setImportOpen(true) },
                 { label: "Exporter", icon: Download, onClick: () => bulkExport() },
                 { label: "Corbeille", icon: Trash2, onClick: () => setTrashOpen(true) },
@@ -665,55 +734,9 @@ function PeopleListContent() {
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={() => updatePrefs({ hideKnownPeople: !prefs.hideKnownPeople })}
-              className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3 text-left text-[14px] active:bg-surface"
-            >
-              <span className="min-w-0 flex-1">Masquer les suggestions de décideurs</span>
-              <span
-                className={cn(
-                  "grid size-6 shrink-0 place-items-center rounded-full border transition-colors",
-                  prefs.hideKnownPeople
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border",
-                )}
-              >
-                {prefs.hideKnownPeople && <span className="block size-2 rounded-full bg-current" />}
-              </span>
-            </button>
-
-            <div className="rounded-xl border border-border bg-background px-4 py-3 space-y-2">
-              <p className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                Vue des prospects
-              </p>
-              <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg border border-border bg-surface/40">
-                <button
-                  type="button"
-                  onClick={() => updatePrefs({ view: "table" })}
-                  className={cn(
-                    "px-2 py-1.5 text-[12px] rounded-md transition-colors inline-flex items-center justify-center gap-1",
-                    prefs.view === "table"
-                      ? "bg-background shadow-sm text-foreground font-medium"
-                      : "text-muted-foreground active:bg-surface",
-                  )}
-                >
-                  <ListIcon className="size-3.5" /> Tableau
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updatePrefs({ view: "cards" })}
-                  className={cn(
-                    "px-2 py-1.5 text-[12px] rounded-md transition-colors inline-flex items-center justify-center gap-1",
-                    prefs.view === "cards"
-                      ? "bg-background shadow-sm text-foreground font-medium"
-                      : "text-muted-foreground active:bg-surface",
-                  )}
-                >
-                  <LayoutGrid className="size-3.5" /> Cartes
-                </button>
-              </div>
-            </div>
+          </div>
+          <div className="px-4 pb-4 pt-6">
+            <PeopleSettingsPanel prefs={prefs} onChange={updatePrefs} mobile />
           </div>
         </MobileSheet>
 
@@ -767,25 +790,44 @@ function PeopleListContent() {
               </div>
             </div>
 
-            {prefs.view === "table" ? (
-              <MobileNotificationStack
-                leads={searched}
-                selectedIds={selectedIds}
-                onSelectRow={toggleSelectRow}
-                onOpen={(lead) => navigate({ to: "/app/people/$id", params: { id: lead.id } })}
-                bindContext={bindContext}
-                tablesInOwnContainer={prefs.tablesInOwnContainer}
-              />
-            ) : (
-              <CardsView
-                leads={searched}
-                selectedIds={selectedIds}
-                onSelectRow={toggleSelectRow}
-                bindContext={bindContext}
-                onReorder={reorderLeads}
-                cardsPerRow={CARDS_PER_ROW_MOBILE}
-              />
+            {lists && lists.length > 0 && (
+              <div className="mt-6 px-3">
+                <LeadListTables
+                  lists={lists}
+                  byId={leadsById}
+                  visible={visibleIds}
+                  filtered={filtersActive}
+                  onOpenSheet={(id) => setSheetTab(id)}
+                />
+              </div>
             )}
+
+            <CollapsibleSection
+              title="Tous les prospects"
+              meta={searched.length}
+              storageKey="prospects:tous"
+              className="mt-6 px-3"
+            >
+              {prefs.view === "table" ? (
+                <MobileNotificationStack
+                  leads={searched}
+                  selectedIds={selectedIds}
+                  onSelectRow={toggleSelectRow}
+                  onOpen={(lead) => navigate({ to: "/app/people/$id", params: { id: lead.id } })}
+                  bindContext={bindContext}
+                  tablesInOwnContainer={prefs.tablesInOwnContainer}
+                />
+              ) : (
+                <CardsView
+                  leads={searched}
+                  selectedIds={selectedIds}
+                  onSelectRow={toggleSelectRow}
+                  bindContext={bindContext}
+                  onReorder={reorderLeads}
+                  cardsPerRow={CARDS_PER_ROW_MOBILE}
+                />
+              )}
+            </CollapsibleSection>
           </>
         )}
 
@@ -902,9 +944,13 @@ function PeopleListContent() {
         />
 
         {!prefs.hideKnownPeople && (
-          <div className="px-3 pb-6 mt-3">
-            <KnownPeopleExplorer preselect={!hasItems} />
-          </div>
+          <CollapsibleSection
+            title="Suggestion de prospects"
+            storageKey="prospects:suggestions"
+            className="mt-8 px-3 pb-6"
+          >
+            <KnownPeopleExplorer preselect={!hasItems} showTitle={false} />
+          </CollapsibleSection>
         )}
 
         {contextMenuNode}
@@ -983,14 +1029,6 @@ function PeopleListContent() {
               </button>
               {hasItems && (
                 <button
-                  onClick={() => setSheetTab("all")}
-                  className="inline-flex items-center gap-1 px-2 md:px-3 py-1 text-[11px] md:text-xs border border-border rounded-md hover:bg-surface transition-colors"
-                >
-                  <FileSpreadsheet className="size-3 md:size-3.5" /> Tableur
-                </button>
-              )}
-              {hasItems && (
-                <button
                   onClick={() => bulkExport()}
                   className="inline-flex items-center gap-1 px-2 md:px-3 py-1 text-[11px] md:text-xs border border-border rounded-md hover:bg-surface transition-colors"
                 >
@@ -1060,7 +1098,14 @@ function PeopleListContent() {
 
                 <PageSizeSelect
                   value={prefs.pageSize}
-                  onChange={(n) => updatePrefs({ pageSize: n })}
+                  onChange={(n) => {
+                    updatePrefs({ pageSize: n });
+                    // Pages rangées à la main : les refaire à la nouvelle taille.
+                    if (customPages) {
+                      commitPages([{ name: "", leadIds: leads.map((l) => l.id) }]);
+                      toast.success(`Pages refaites : ${n} prospects par page`);
+                    }
+                  }}
                 />
               </FilterGrid>
 
@@ -1106,127 +1151,139 @@ function PeopleListContent() {
               />
             )}
 
-            {lists && lists.length > 0 && (
-              <h2 className="pt-2 text-sm font-semibold">Tous les prospects</h2>
-            )}
-
-            {prefs.view === "table" && (
-              <div
-                ref={tableDockRef}
-                className="relative z-40 flex min-h-0 flex-col"
-                style={{ maxHeight: tableDockMaxHeight, overflowAnchor: "none" }}
-              >
-                <AutoScrollOnDrag className="force-visible-scrollbar relative bg-background section-atelier p-0 shadow-sm rounded-2xl border border-border overflow-hidden flex min-h-0 flex-col">
-                  <DataTable
-                    data={searched}
-                    columns={columns}
-                    keyExtractor={(row: any) => row.id}
-                    onRowClick={() => {}}
-                    onRowContextMenu={(e: React.MouseEvent, id: string) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      const multi = selectedIds.has(id) && selectedIds.size > 1;
-                      if (!multi) setSelectedIds(new Set([id]));
-                      ctx.open(e.clientX, e.clientY, { id, multi });
-                    }}
-                    reorderable
-                    onReorder={reorderLeads}
-                    selectedIds={selectedIds}
-                    onSelectRow={toggleSelectRow}
-                    onSelectRange={(updates) => {
-                      setSelectedIds((previous) => {
-                        const next = new Set(previous);
-                        updates.forEach(({ id, selected }) => {
-                          if (selected) next.add(id);
-                          else next.delete(id);
-                        });
-                        return next;
-                      });
-                    }}
-                    onRangeAction={(action, id, active) => {
-                      if (action === "saved") updateLead(id, { saved: active });
-                    }}
-                    emptyMessage="Aucun prospect ne correspond à ces filtres."
-                    stickyHeader={true}
-                    compact={prefs.density === "compact"}
-                    comfortable={prefs.density === "comfortable"}
-                    pageSize={isMobile ? 10 : prefs.pageSize}
-                    showPagination={true}
-                    forceVisibleScrollbar
-                    disableHorizontalScroll={false}
-                    extraHeader={
-                      <Popover open={columnsMenuOpen} onOpenChange={setColumnsMenuOpen}>
-                        <PopoverTrigger asChild>
-                          <button className="grid size-6 place-items-center rounded hover:bg-surface text-muted-foreground border border-dashed border-border">
-                            <Plus className="size-3.5" />
-                          </button>
-                        </PopoverTrigger>
-                        <PopoverContent align="end" className="w-56 p-2">
-                          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2 px-1">
-                            Colonnes
-                          </p>
-                          <div className="space-y-1">
-                            {[
-                              { key: "showPoste", label: "Poste" },
-                              { key: "showLangue", label: "Langue" },
-                              { key: "showPays", label: "Pays" },
-                              { key: "showSite", label: "Site Web" },
-                              { key: "showCompanySize", label: "Taille entreprise" },
-                              { key: "showIndustry", label: "Secteur" },
-                              { key: "showTrader", label: "Trader" },
-                            ].map((col) => (
-                              <label
-                                key={col.key}
-                                className="flex items-center gap-2 px-1 py-1.5 hover:bg-surface rounded cursor-pointer text-xs"
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={(prefs as any)[col.key]}
-                                  onChange={(e) =>
-                                    updatePrefs({ [col.key]: e.target.checked } as any)
-                                  }
-                                  className="rounded border-border text-primary focus:ring-primary"
-                                />
-                                {col.label}
-                              </label>
-                            ))}
-                          </div>
-                        </PopoverContent>
-                      </Popover>
-                    }
+            <CollapsibleSection
+              title="Tous les prospects"
+              meta={searched.length}
+              storageKey="prospects:tous"
+              actions={
+                <button
+                  type="button"
+                  onClick={() => setSheetTab("all")}
+                  className="inline-flex h-8 items-center gap-2 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+                >
+                  <FileSpreadsheet className="size-4" /> Tableur
+                </button>
+              }
+            >
+              {prefs.view === "table" && (
+                <div className="flex gap-2">
+                  <PageRail
+                    count={tablePages.length}
+                    current={shownPage}
+                    onSelect={setTablePage}
+                    className="sticky top-20 self-start"
                   />
-                </AutoScrollOnDrag>
-              </div>
-            )}
+                  <div
+                    ref={tableDockRef}
+                    className="relative z-40 flex min-h-0 min-w-0 flex-1 flex-col"
+                    style={{ maxHeight: tableDockMaxHeight, overflowAnchor: "none" }}
+                  >
+                    <AutoScrollOnDrag className="force-visible-scrollbar relative bg-background section-atelier p-0 shadow-sm rounded-2xl border border-border overflow-hidden flex min-h-0 flex-col">
+                      <DataTable
+                        data={searched}
+                        columns={columns}
+                        keyExtractor={(row: any) => row.id}
+                        onRowClick={() => {}}
+                        onRowContextMenu={(e: React.MouseEvent, id: string) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          const multi = selectedIds.has(id) && selectedIds.size > 1;
+                          if (!multi) setSelectedIds(new Set([id]));
+                          ctx.open(e.clientX, e.clientY, { id, multi });
+                        }}
+                        reorderable
+                        onReorder={reorderLeads}
+                        selectedIds={selectedIds}
+                        onSelectRow={toggleSelectRow}
+                        onSelectRange={(updates) => {
+                          setSelectedIds((previous) => {
+                            const next = new Set(previous);
+                            updates.forEach(({ id, selected }) => {
+                              if (selected) next.add(id);
+                              else next.delete(id);
+                            });
+                            return next;
+                          });
+                        }}
+                        onRangeAction={(action, id, active) => {
+                          if (action === "saved") updateLead(id, { saved: active });
+                        }}
+                        emptyMessage="Aucun prospect ne correspond à ces filtres."
+                        stickyHeader={true}
+                        compact={prefs.density === "compact"}
+                        comfortable={prefs.density === "comfortable"}
+                        pageSize={pageSizeShown}
+                        pages={tablePages}
+                        page={shownPage}
+                        onPageChange={setTablePage}
+                        showPagination={true}
+                        forceVisibleScrollbar
+                        disableHorizontalScroll={false}
+                        extraHeader={
+                          <Popover open={columnsMenuOpen} onOpenChange={setColumnsMenuOpen}>
+                            <PopoverTrigger asChild>
+                              <button className="grid size-6 place-items-center rounded hover:bg-surface text-muted-foreground border border-dashed border-border">
+                                <Plus className="size-3.5" />
+                              </button>
+                            </PopoverTrigger>
+                            <PopoverContent align="end" className="w-56 p-2">
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2 px-1">
+                                Colonnes
+                              </p>
+                              <div className="space-y-1">
+                                {[
+                                  { key: "showPoste", label: "Poste" },
+                                  { key: "showLangue", label: "Langue" },
+                                  { key: "showPays", label: "Pays" },
+                                  { key: "showSite", label: "Site Web" },
+                                  { key: "showCompanySize", label: "Taille entreprise" },
+                                  { key: "showIndustry", label: "Secteur" },
+                                  { key: "showTrader", label: "Trader" },
+                                ].map((col) => (
+                                  <label
+                                    key={col.key}
+                                    className="flex items-center gap-2 px-1 py-1.5 hover:bg-surface rounded cursor-pointer text-xs"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={(prefs as any)[col.key]}
+                                      onChange={(e) =>
+                                        updatePrefs({ [col.key]: e.target.checked } as any)
+                                      }
+                                      className="rounded border-border text-primary focus:ring-primary"
+                                    />
+                                    {col.label}
+                                  </label>
+                                ))}
+                              </div>
+                            </PopoverContent>
+                          </Popover>
+                        }
+                      />
+                    </AutoScrollOnDrag>
+                  </div>
+                </div>
+              )}
 
-            {prefs.view === "cards" && (
-              <CardsView
-                leads={searched}
-                selectedIds={selectedIds}
-                onSelectRow={toggleSelectRow}
-                bindContext={bindContext}
-                onReorder={reorderLeads}
-                cardsPerRow={CARDS_PER_ROW}
-              />
-            )}
+              {prefs.view === "cards" && (
+                <CardsView
+                  leads={searched}
+                  selectedIds={selectedIds}
+                  onSelectRow={toggleSelectRow}
+                  bindContext={bindContext}
+                  onReorder={reorderLeads}
+                  cardsPerRow={CARDS_PER_ROW}
+                />
+              )}
+            </CollapsibleSection>
           </>
         )}
 
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={() => updatePrefs({ hideKnownPeople: !prefs.hideKnownPeople })}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
-            aria-pressed={!prefs.hideKnownPeople}
-          >
-            {prefs.hideKnownPeople ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
-            {prefs.hideKnownPeople
-              ? "Afficher les décideurs connus"
-              : "Masquer les décideurs connus"}
-          </button>
-        </div>
-
-        {!prefs.hideKnownPeople && <KnownPeopleExplorer preselect={!hasItems} />}
+        {!prefs.hideKnownPeople && (
+          <CollapsibleSection title="Suggestion de prospects" storageKey="prospects:suggestions">
+            <KnownPeopleExplorer preselect={!hasItems} showTitle={false} />
+          </CollapsibleSection>
+        )}
       </div>
 
       {selectedIds.size > 0 && (

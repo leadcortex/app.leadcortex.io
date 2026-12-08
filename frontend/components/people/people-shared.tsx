@@ -9,6 +9,7 @@ import {
   Eye,
   EyeOff,
   FileSpreadsheet,
+  Layers,
   LayoutGrid,
   List as ListIcon,
   Mail,
@@ -26,6 +27,7 @@ import {
   type LucideIcon,
 } from "@/components/icons";
 import { LetterAvatar } from "@/components/ui/letter-avatar";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CompanyLogo } from "@/components/company-logo";
 import type { ContextMenuSection } from "@/components/common/context-menu";
 import { cn } from "@/lib/core/utils";
@@ -96,6 +98,12 @@ export type LeadContextActions = {
   /** Listes où ranger la sélection (une entrée par liste). */
   lists?: { id: string; name: string }[];
   onAddToList?: (listId: string) => void;
+  /** Nouvelle liste qui contient la sélection. */
+  onNewList?: () => void;
+  /** Pages de « Tous les prospects » : « Déplacer vers › Page N ». */
+  pageCount?: number;
+  currentPage?: number;
+  onMoveToPage?: (page: number) => void;
   isSaved: boolean;
   hasEmail: boolean;
   hasPhone: boolean;
@@ -157,20 +165,64 @@ export function buildLeadContextMenu(actions: LeadContextActions): ContextMenuSe
         },
       ],
     },
-    ...(actions.lists?.length && actions.onAddToList
-      ? [
-          {
-            id: "lists",
-            label: "Ranger dans une liste",
-            items: actions.lists.slice(0, 8).map((l) => ({
-              id: `list-${l.id}`,
-              label: l.name,
-              icon: FileSpreadsheet,
-              onSelect: () => actions.onAddToList!(l.id),
-            })),
-          },
-        ]
-      : []),
+    {
+      id: "ranger",
+      label: "Ranger",
+      items: [
+        ...(actions.onMoveToPage && (actions.pageCount ?? 0) > 0
+          ? [
+              {
+                id: "move-page",
+                label: "Déplacer vers",
+                icon: Layers,
+                onSelect: () => {},
+                children: [
+                  ...Array.from({ length: actions.pageCount! }, (_, i) => ({
+                    id: `page-${i}`,
+                    label: `Page ${i + 1}${i === actions.currentPage ? " (actuelle)" : ""}`,
+                    onSelect: () => actions.onMoveToPage!(i),
+                  })),
+                  {
+                    id: "page-new",
+                    label: "Nouvelle page",
+                    icon: Plus,
+                    separatorBefore: true,
+                    onSelect: () => actions.onMoveToPage!(actions.pageCount!),
+                  },
+                ],
+              },
+            ]
+          : []),
+        ...(actions.onAddToList || actions.onNewList
+          ? [
+              {
+                id: "lists",
+                label: "Ajouter à une liste",
+                icon: FileSpreadsheet,
+                onSelect: () => {},
+                children: [
+                  ...(actions.lists ?? []).map((l) => ({
+                    id: `list-${l.id}`,
+                    label: l.name,
+                    onSelect: () => actions.onAddToList?.(l.id),
+                  })),
+                  ...(actions.onNewList
+                    ? [
+                        {
+                          id: "list-new",
+                          label: "Nouvelle liste",
+                          icon: Plus,
+                          separatorBefore: !!actions.lists?.length,
+                          onSelect: actions.onNewList,
+                        },
+                      ]
+                    : []),
+                ],
+              },
+            ]
+          : []),
+      ],
+    },
     {
       id: "utils",
       label: "Copier / exporter",
@@ -212,214 +264,141 @@ export type SettingsMenuProps = {
 
 export function SettingsMenu({ prefs, onChange }: SettingsMenuProps) {
   const [open, setOpen] = useState(false);
-  const [style, setStyle] = useState<CSSProperties | null>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  const WIDTH = 320;
-  const computeStyle = useCallback(() => {
-    if (!triggerRef.current) return;
-    const r = triggerRef.current.getBoundingClientRect();
-    const vh = window.innerHeight;
-    const vw = window.innerWidth;
-    const spaceBelow = vh - r.bottom - 8;
-    const spaceAbove = r.top - 8;
-    const openUp = spaceBelow < 400 && spaceAbove > spaceBelow;
-
-    setStyle({
-      position: "fixed",
-      top: openUp ? undefined : r.bottom + 6,
-      bottom: openUp ? vh - r.top + 6 : undefined,
-      left: Math.max(8, Math.min(r.left, vw - WIDTH - 8)),
-      width: WIDTH,
-      maxHeight: Math.min(520, openUp ? spaceAbove - 4 : spaceBelow - 4),
-      zIndex: 9999,
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    computeStyle();
-    const onResize = () => computeStyle();
-    const onScroll = () => computeStyle();
-    window.addEventListener("resize", onResize);
-    window.addEventListener("scroll", onScroll, true);
-    return () => {
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("scroll", onScroll, true);
-    };
-  }, [open, computeStyle]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as HTMLElement;
-      if (triggerRef.current?.contains(t)) return;
-      if (panelRef.current?.contains(t)) return;
-      setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
   return (
     <>
       <button
-        ref={triggerRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(true)}
         aria-label="Paramètres d'affichage"
         title="Paramètres d'affichage"
         className={cn(
           "pointer-events-auto grid size-9 md:size-10 shrink-0 place-items-center rounded-full",
           "border border-border bg-background text-foreground",
           "shadow-[0_8px_24px_-8px_color-mix(in_oklab,var(--foreground)_25%,transparent)]",
-          "hover:bg-surface active:translate-y-[1px] transition-all",
+          "hover:bg-surface transition-colors",
           open && "border-primary/50 bg-primary/5 text-primary",
         )}
       >
         <Settings className="size-4 md:size-[15px]" />
       </button>
-
-      {open &&
-        style &&
-        createPortal(
-          <div
-            ref={panelRef}
-            style={style}
-            className="overflow-y-auto rounded-xl border border-border bg-popover p-3 shadow-2xl animate-in fade-in-0 zoom-in-95"
-          >
-            <TileGroup label="Vue">
-              <VisualTile
-                label="Tableau"
-                active={prefs.view === "table"}
-                onClick={() => onChange({ view: "table" })}
-              >
-                {[6, 17, 28, 39].map((y) => (
-                  <rect key={y} x="6" y={y} width="100" height="6" rx="2" />
-                ))}
-              </VisualTile>
-              <VisualTile
-                label="Cartes"
-                active={prefs.view === "cards"}
-                onClick={() => onChange({ view: "cards" })}
-              >
-                {[6, 58].map((x) =>
-                  [4, 26].map((y) => (
-                    <rect key={`${x}-${y}`} x={x} y={y} width="48" height="18" rx="4" />
-                  )),
-                )}
-              </VisualTile>
-            </TileGroup>
-
-            <TileGroup label="Espacement des lignes">
-              <VisualTile
-                label="Aéré"
-                active={prefs.density === "comfortable"}
-                onClick={() => onChange({ density: "comfortable" })}
-              >
-                {[6, 21, 36].map((y) => (
-                  <rect key={y} x="6" y={y} width="100" height="7" rx="2" />
-                ))}
-              </VisualTile>
-              <VisualTile
-                label="Serré"
-                active={prefs.density === "compact"}
-                onClick={() => onChange({ density: "compact" })}
-              >
-                {[4, 11, 18, 25, 32, 39].map((y) => (
-                  <rect key={y} x="6" y={y} width="100" height="4" rx="1.5" />
-                ))}
-              </VisualTile>
-            </TileGroup>
-
-            <TileGroup label="Colonnes du tableau" columns={3}>
-              {(
-                [
-                  ["showSignals", "Signaux", 0],
-                  ["showScores", "Scores", 1],
-                  ["showStages", "Étapes", 2],
-                ] as const
-              ).map(([key, label, col]) => (
-                <VisualTile
-                  key={key}
-                  label={label}
-                  active={prefs[key]}
-                  onClick={() => onChange({ [key]: !prefs[key] })}
-                  toggle
-                >
-                  {[0, 1, 2].map((c) => (
-                    <rect
-                      key={c}
-                      x={8 + c * 33}
-                      y="6"
-                      width="28"
-                      height="36"
-                      rx="3"
-                      className={c === col ? "text-primary" : undefined}
-                      fill="currentColor"
-                      opacity={c === col ? 1 : 0.6}
-                    />
-                  ))}
-                </VisualTile>
-              ))}
-            </TileGroup>
-
-            <TileGroup label="Affichage">
-              <VisualTile
-                label="Décideurs connus"
-                active={!prefs.hideKnownPeople}
-                onClick={() => onChange({ hideKnownPeople: !prefs.hideKnownPeople })}
-                toggle
-              >
-                {[18, 46, 74].map((cx) => (
-                  <circle key={cx} cx={cx} cy="18" r="9" />
-                ))}
-                {[18, 46, 74].map((x) => (
-                  <rect key={x} x={x - 12} y="32" width="24" height="5" rx="2" />
-                ))}
-              </VisualTile>
-              <VisualTile
-                label="Tableaux encadrés"
-                active={prefs.tablesInOwnContainer}
-                onClick={() => onChange({ tablesInOwnContainer: !prefs.tablesInOwnContainer })}
-                toggle
-              >
-                <rect
-                  x="6"
-                  y="4"
-                  width="100"
-                  height="18"
-                  rx="4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-                <rect
-                  x="6"
-                  y="26"
-                  width="100"
-                  height="18"
-                  rx="4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-                <rect x="14" y="11" width="60" height="4" rx="2" />
-                <rect x="14" y="33" width="60" height="4" rx="2" />
-              </VisualTile>
-            </TileGroup>
-          </div>,
-          document.body,
-        )}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Affichage des prospects</DialogTitle>
+          </DialogHeader>
+          <div className="max-h-[70dvh] overflow-y-auto pr-1">
+            <PeopleSettingsPanel prefs={prefs} onChange={onChange} />
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
+  );
+}
+
+/** Réglages illustrés de la page Prospects : modale sur ordinateur, feuille sur mobile. */
+export function PeopleSettingsPanel({
+  prefs,
+  onChange,
+  mobile,
+}: SettingsMenuProps & { mobile?: boolean }) {
+  return (
+    <div className="space-y-6">
+      <TileGroup label="Vue">
+        <VisualTile
+          label="Tableau"
+          active={prefs.view === "table"}
+          onClick={() => onChange({ view: "table" })}
+        >
+          {[6, 17, 28, 39].map((y) => (
+            <rect key={y} x="6" y={y} width="100" height="6" rx="2" />
+          ))}
+        </VisualTile>
+        <VisualTile
+          label="Cartes"
+          active={prefs.view === "cards"}
+          onClick={() => onChange({ view: "cards" })}
+        >
+          {[6, 58].map((x) =>
+            [4, 26].map((y) => (
+              <rect key={`${x}-${y}`} x={x} y={y} width="48" height="18" rx="4" />
+            )),
+          )}
+        </VisualTile>
+      </TileGroup>
+
+      {!mobile && (
+        <TileGroup label="Espacement des lignes">
+          <VisualTile
+            label="Aéré"
+            active={prefs.density === "comfortable"}
+            onClick={() => onChange({ density: "comfortable" })}
+          >
+            {[6, 21, 36].map((y) => (
+              <rect key={y} x="6" y={y} width="100" height="7" rx="2" />
+            ))}
+          </VisualTile>
+          <VisualTile
+            label="Serré"
+            active={prefs.density === "compact"}
+            onClick={() => onChange({ density: "compact" })}
+          >
+            {[4, 11, 18, 25, 32, 39].map((y) => (
+              <rect key={y} x="6" y={y} width="100" height="4" rx="1.5" />
+            ))}
+          </VisualTile>
+        </TileGroup>
+      )}
+
+      {!mobile && (
+        <TileGroup label="Colonnes du tableau" columns={3}>
+          {(
+            [
+              ["showSignals", "Signaux", 0],
+              ["showScores", "Scores", 1],
+              ["showStages", "Étapes", 2],
+            ] as const
+          ).map(([key, label, col]) => (
+            <VisualTile
+              key={key}
+              label={label}
+              active={prefs[key]}
+              onClick={() => onChange({ [key]: !prefs[key] })}
+              toggle
+            >
+              {[0, 1, 2].map((c) => (
+                <rect
+                  key={c}
+                  x={8 + c * 33}
+                  y="6"
+                  width="28"
+                  height="36"
+                  rx="3"
+                  className={c === col ? "text-primary" : undefined}
+                  fill="currentColor"
+                  opacity={c === col ? 1 : 0.6}
+                />
+              ))}
+            </VisualTile>
+          ))}
+        </TileGroup>
+      )}
+
+      <TileGroup label="Sections">
+        <VisualTile
+          label="Suggestion de prospects"
+          active={!prefs.hideKnownPeople}
+          onClick={() => onChange({ hideKnownPeople: !prefs.hideKnownPeople })}
+          toggle
+        >
+          {[18, 46, 74].map((cx) => (
+            <circle key={cx} cx={cx} cy="18" r="9" />
+          ))}
+          {[18, 46, 74].map((x) => (
+            <rect key={x} x={x - 12} y="32" width="24" height="5" rx="2" />
+          ))}
+        </VisualTile>
+      </TileGroup>
+    </div>
   );
 }
 
@@ -501,7 +480,14 @@ function TileGroup({
   return (
     <div className="mb-4 last:mb-0">
       <p className="mb-2 text-xs font-medium text-muted-foreground">{label}</p>
-      <div className={cn("grid gap-2", columns === 3 ? "grid-cols-3" : "grid-cols-2")}>
+      <div
+        className={cn(
+          "grid gap-2",
+          columns === 3
+            ? "[grid-template-columns:repeat(3,minmax(0,1fr))]"
+            : "[grid-template-columns:repeat(2,minmax(0,1fr))]",
+        )}
+      >
         {children}
       </div>
     </div>

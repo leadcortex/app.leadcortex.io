@@ -37,6 +37,99 @@ export function moveLeadBefore(pages: ListPage[], leadId: string, beforeId: stri
   return moveLead(without, leadId, page, without[page]!.leadIds.indexOf(beforeId));
 }
 
+/** Déplace plusieurs prospects (dans leur ordre d'affichage) vers la page `toPage`. */
+export function moveLeads(
+  pages: ListPage[],
+  leadIds: string[],
+  toPage: number,
+  toIndex?: number,
+): ListPage[] {
+  if (toPage < 0 || toPage >= pages.length || leadIds.length === 0) return pages;
+  const moving = new Set(leadIds);
+  const ordered = flattenPages(pages).filter((id) => moving.has(id));
+  const next = pages.map((p) => ({ ...p, leadIds: p.leadIds.filter((id) => !moving.has(id)) }));
+  const target = next[toPage]!.leadIds;
+  const at = toIndex === undefined ? target.length : Math.max(0, Math.min(toIndex, target.length));
+  target.splice(at, 0, ...ordered);
+  return next;
+}
+
+/** Place plusieurs prospects juste avant `beforeId` (dans la page de celui-ci). */
+export function moveLeadsBefore(
+  pages: ListPage[],
+  leadIds: string[],
+  beforeId: string,
+): ListPage[] {
+  if (leadIds.includes(beforeId)) return pages;
+  const page = pages.findIndex((p) => p.leadIds.includes(beforeId));
+  if (page === -1) return pages;
+  const moving = new Set(leadIds);
+  const index = pages[page]!.leadIds.filter((id) => !moving.has(id)).indexOf(beforeId);
+  return moveLeads(pages, leadIds, page, index);
+}
+
+/**
+ * Retire les pages vidées par un déplacement (non vides avant, vides après).
+ * Une page créée vide reste : elle attend la fermeture du Tableur.
+ */
+export function pruneEmptied(before: ListPage[], after: ListPage[]): ListPage[] {
+  if (after.length !== before.length) return after;
+  const kept = after.filter((p, i) => p.leadIds.length > 0 || before[i]!.leadIds.length === 0);
+  return kept.length ? kept : [after[0]!];
+}
+
+/** Sans les pages vides (au moins une page reste). */
+export function dropEmptyPages(pages: ListPage[]): ListPage[] {
+  const kept = pages.filter((p) => p.leadIds.length > 0);
+  return kept.length ? kept : [pages[0] ?? { name: "", leadIds: [] }];
+}
+
+/**
+ * Pages de « Tous les prospects ». Tant qu'aucun prospect n'a de page (> 0), les pages
+ * sont automatiques : `pageSize` prospects chacune. Sinon chaque prospect est dans sa page.
+ */
+export function globalPages(leads: Lead[], pageSize: number): ListPage[] {
+  const size = Math.max(1, pageSize);
+  if (!leads.some((l) => (l.page ?? 0) > 0)) {
+    const pages: ListPage[] = [];
+    for (let i = 0; i < leads.length; i += size)
+      pages.push({ name: "", leadIds: leads.slice(i, i + size).map((l) => l.id) });
+    return pages.length ? pages : [{ name: "", leadIds: [] }];
+  }
+  const groups = new Map<number, string[]>();
+  for (const l of leads) {
+    const p = l.page ?? 0;
+    const ids = groups.get(p) ?? [];
+    ids.push(l.id);
+    groups.set(p, ids);
+  }
+  return [...groups.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, leadIds]) => ({ name: "", leadIds }));
+}
+
+/** Applique des pages globales aux prospects : ordre et numéro de page (local). */
+export function applyGlobalPages(leads: Lead[], pages: ListPage[]): Lead[] {
+  const byId = new Map(leads.map((l) => [l.id, l]));
+  const placed = new Set<string>();
+  const single = pages.filter((p) => p.leadIds.length).length <= 1;
+  const next: Lead[] = [];
+  let index = 0;
+  for (const p of pages) {
+    if (!p.leadIds.length) continue;
+    for (const id of p.leadIds) {
+      const l = byId.get(id);
+      if (!l || placed.has(id)) continue;
+      placed.add(id);
+      next.push({ ...l, page: single ? 0 : index });
+    }
+    index++;
+  }
+  const last = single ? 0 : Math.max(0, index - 1);
+  for (const l of leads) if (!placed.has(l.id)) next.push({ ...l, page: last });
+  return next;
+}
+
 export const addPage = (pages: ListPage[], name = ""): ListPage[] => [
   ...pages,
   { name, leadIds: [] },

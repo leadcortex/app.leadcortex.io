@@ -212,6 +212,8 @@ export const prospects = pgTable(
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "date" }),
     // Ordre global du tableur ; null = jamais rangé, affiché après les autres.
     position: integer("position"),
+    // Page de « Tous les prospects » (pagination du tableau) ; toutes à 0 = pages automatiques.
+    page: integer("page").notNull().default(0),
     createdAt: createdAt(),
     updatedAt: createdAt("updated_at"),
   },
@@ -222,6 +224,7 @@ export const prospects = pgTable(
     // Cible de la clé étrangère composée des activités : une activité ne peut
     // viser qu'un prospect du même utilisateur.
     uniqueIndex("prospects_id_user_uidx").on(table.id, table.userId),
+    check("prospects_page_check", sql`${table.page} between 0 and 499`),
   ],
 );
 

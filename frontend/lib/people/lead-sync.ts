@@ -21,7 +21,7 @@ import {
   trashLeads,
   updateLead,
 } from "@server/prospects/prospects.functions";
-import { reorderLeads } from "@server/prospects/lead-lists.functions";
+import { reorderLeads, setLeadsLayout } from "@server/prospects/lead-lists.functions";
 
 import type { Lead } from "@/lib/data/mock-data";
 
@@ -137,3 +137,7 @@ export function errorMessage(error: unknown, fallback = "L'enregistrement a éch
 /** Ordre « Manuel » enregistré en base (les prospects pas encore créés côté serveur sont ignorés). */
 export const serverReorderLeads = (ids: string[]) =>
   reorderLeads({ data: { leadIds: ids.filter(isServerId) } });
+
+/** Pages de « Tous les prospects » : une seule page = pages automatiques. */
+export const serverLeadsLayout = (pages: string[][]) =>
+  setLeadsLayout({ data: { pages: pages.map((ids) => ids.filter(isServerId)) } });

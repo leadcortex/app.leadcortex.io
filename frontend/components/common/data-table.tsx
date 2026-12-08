@@ -43,6 +43,11 @@ export type DataTableProps<T> = {
   onRangeAction?: (action: string, id: string, active: boolean) => void;
   onSelectAll?: (selected: boolean) => void;
   pageSize?: number;
+  /** Pages libres (taille variable) : remplacent le découpage par `pageSize`. */
+  pages?: T[][];
+  /** Page affichée (0 = première), pour piloter la pagination de l'extérieur. */
+  page?: number;
+  onPageChange?: (page: number) => void;
   showPagination?: boolean;
   forceVisibleScrollbar?: boolean;
   showSearch?: boolean;
@@ -83,6 +88,9 @@ function DataTable<T extends object>({
   onRangeAction,
   onSelectAll,
   pageSize = 10,
+  pages,
+  page,
+  onPageChange,
   showPagination = true,
   forceVisibleScrollbar = false,
   showSearch = true,
@@ -107,7 +115,12 @@ function DataTable<T extends object>({
   onColumnsChange,
 }: DataTableProps<T>) {
   const [search, setSearch] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
+  const [innerPage, setInnerPage] = useState(1);
+  const currentPage = page !== undefined ? page + 1 : innerPage;
+  const setCurrentPage = (p: number) => {
+    if (onPageChange) onPageChange(p - 1);
+    if (page === undefined) setInnerPage(p);
+  };
 
   const [columns, setColumns] = useState<Column<T>[]>(initialColumns);
   const [colWidths, setColWidths] = useState<Record<string, number>>({});
@@ -231,14 +244,21 @@ function DataTable<T extends object>({
     });
   }, [data, search, searchFields]);
 
-  const totalPages = Math.ceil(filteredData.length / pageSize) || 1;
+  const totalPages = pages
+    ? Math.max(1, pages.length)
+    : Math.ceil(filteredData.length / pageSize) || 1;
   // Après une suppression, la page courante peut ne plus exister : revenir à la dernière.
-  if (currentPage > totalPages) setCurrentPage(totalPages);
+  if (page === undefined && innerPage > totalPages) setInnerPage(totalPages);
+  const pageStart = pages
+    ? pages.slice(0, currentPage - 1).reduce((n, p) => n + p.length, 0)
+    : (currentPage - 1) * pageSize;
   const paginatedData = useMemo(() => {
     if (!showPagination) return filteredData;
+    if (pages) return pages[currentPage - 1] ?? [];
     const start = (currentPage - 1) * pageSize;
     return filteredData.slice(start, start + pageSize);
-  }, [filteredData, currentPage, pageSize, showPagination]);
+  }, [filteredData, currentPage, pageSize, showPagination, pages]);
+  const paginated = pages ? pages.length > 1 : filteredData.length > pageSize;
 
   const rangeRowsRef = useRef(paginatedData);
   const rangeSelectedIdsRef = useRef(selectedIds);
@@ -1086,12 +1106,11 @@ function DataTable<T extends object>({
 
       {tableWrapper}
 
-      {showPagination && filteredData.length > pageSize && (
+      {showPagination && paginated && (
         <div className="flex shrink-0 items-center justify-between text-xs text-muted-foreground px-2 py-1">
           <span>
             <span className="font-medium text-foreground">
-              {(currentPage - 1) * pageSize + 1}-
-              {Math.min(currentPage * pageSize, filteredData.length)}
+              {pageStart + 1}-{pageStart + paginatedData.length}
             </span>{" "}
             sur {filteredData.length}
           </span>

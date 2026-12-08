@@ -523,7 +523,11 @@ function PersonPreview({
           </div>
         </TitledBox>
 
-        <TitledBox title="Contact probable" aside="À vérifier avant tout envoi" boxClassName="space-y-2">
+        <TitledBox
+          title="Contact probable"
+          aside="À vérifier avant tout envoi"
+          boxClassName="space-y-2"
+        >
           <div className="flex items-center gap-2 text-xs md:text-sm">
             <Mail className="size-3.5 text-muted-foreground shrink-0" />
             <span className="truncate font-mono">{person.email}</span>
@@ -580,15 +584,7 @@ function PersonPreview({
   );
 }
 
-function Stat({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: typeof MapPin;
-  label: string;
-  value: string;
-}) {
+function Stat({ icon: Icon, label, value }: { icon: typeof MapPin; label: string; value: string }) {
   return (
     <TitledBox title={label} boxClassName="flex items-center gap-2 px-3 py-2">
       <Icon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -598,7 +594,14 @@ function Stat({
 }
 
 /** preselect : la page est vide et affiche déjà la même illustration, on montre donc une fiche. */
-export function KnownPeopleExplorer({ preselect = false }: { preselect?: boolean }) {
+export function KnownPeopleExplorer({
+  preselect = false,
+  showTitle = true,
+}: {
+  preselect?: boolean;
+  /** Faux quand la section a déjà son titre (ligne repliable de la page Prospects). */
+  showTitle?: boolean;
+}) {
   const { addLead, addActivity } = useAppStore();
   const isMobile = useIsMobile();
 
@@ -842,9 +845,14 @@ export function KnownPeopleExplorer({ preselect = false }: { preselect?: boolean
   return (
     <>
       <section>
-        <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
+        <div
+          className={cn(
+            "mb-2 flex items-baseline justify-between gap-2 px-1",
+            !showTitle && !query.trim() && "hidden",
+          )}
+        >
           <h2 className="truncate text-base font-semibold md:text-lg">
-            {query.trim() ? "Résultats" : "Décideurs connus"}
+            {query.trim() ? "Résultats" : "Suggestion de prospects"}
           </h2>
           <span className="shrink-0 text-xs text-muted-foreground">
             {query.trim() ? filtered.length : KNOWN_PEOPLE.length}

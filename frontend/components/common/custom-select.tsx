@@ -24,6 +24,10 @@ type Props = {
   /** Icône affichée avant la valeur (variante field). */
   icon?: ReactNode;
   id?: string;
+  /** Ouvert dès l'affichage (éditeur de cellule). */
+  defaultOpen?: boolean;
+  /** Appelé à la fermeture du menu (choix, clic dehors, Échap). */
+  onClose?: () => void;
 };
 
 const GAP = 6;
@@ -45,8 +49,17 @@ export function CustomSelect({
   className,
   icon,
   id,
+  defaultOpen = false,
+  onClose,
 }: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
+  const wasOpen = useRef(open);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    if (wasOpen.current && !open) onCloseRef.current?.();
+    wasOpen.current = open;
+  }, [open]);
   const [pos, setPos] = useState<{ top: number; left: number; width?: number } | null>(null);
   const anchorRef = useRef<HTMLSpanElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -98,6 +111,8 @@ export function CustomSelect({
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        // La fenêtre qui contient le menu (Tableur…) ne se ferme pas avec lui.
+        e.preventDefault();
         setOpen(false);
         anchor()?.focus({ preventScroll: true });
       }

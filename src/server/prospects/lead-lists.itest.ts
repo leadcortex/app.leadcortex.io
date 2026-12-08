@@ -22,11 +22,13 @@ import {
   parseRenameLeadList,
   parseReorderLeadList,
   parseReorderLeads,
+  parseLeadsLayout,
   removeLeadsFromListForRequest,
   renameLeadListForRequest,
   reorderLeadListForRequest,
   reorderLeadsForRequest,
   setLeadListLayoutForRequest,
+  setLeadsLayoutForRequest,
   trashLeadListForRequest,
 } from "./lead-lists.server";
 import {
@@ -224,6 +226,44 @@ describe("listes de prospects", () => {
       id: listOfA,
     });
     expect(await listLeadListsForRequest(requestAs(userA))).toEqual([]);
+  });
+});
+
+describe("pages de « Tous les prospects »", () => {
+  const userC = randomUUID();
+  beforeAll(async () => {
+    await getAuthDatabase()
+      .insert(users)
+      .values({ id: userC, email: `c-${userC}@listes.test` });
+  });
+  afterAll(async () => {
+    await getAuthDatabase()
+      .delete(users)
+      .where(inArray(users.id, [userC]));
+  });
+
+  test("pages et ordre enregistrés, absents en fin de dernière page, B ignoré", async () => {
+    const c1 = await lead(userC, "C1");
+    const c2 = await lead(userC, "C2");
+    const c3 = await lead(userC, "C3");
+    const other = await lead(userB, "B9");
+    await setLeadsLayoutForRequest(
+      requestAs(userC),
+      parseLeadsLayout({ pages: [[c2], [c1, other], []] }),
+    );
+    const page = await listLeadsForRequest(requestAs(userC), parseListLeads(undefined));
+    expect(page.leads.map((l) => [l.id, l.page ?? 0])).toEqual([
+      [c2, 0],
+      [c1, 1],
+      [c3, 2],
+    ]);
+    const ofB = await listLeadsForRequest(requestAs(userB), parseListLeads(undefined));
+    expect(ofB.leads.find((l) => l.id === other)?.page).toBeUndefined();
+    await expect(
+      setLeadsLayoutForRequest(requestAs(userC, hostile), parseLeadsLayout({ pages: [[c1]] })),
+    ).rejects.toThrow("Origine de requête invalide.");
+    expect(() => parseLeadsLayout({ pages: [[c1], [c1]] })).toThrow();
+    expect(() => parseLeadsLayout({ pages: [] })).toThrow();
   });
 });
 

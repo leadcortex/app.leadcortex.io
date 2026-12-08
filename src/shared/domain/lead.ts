@@ -35,6 +35,8 @@ export type Lead = {
   deletedAt?: string;
   /** Ordre global du tableur ; absent = jamais rangé (affiché après). */
   position?: number;
+  /** Page de « Tous les prospects » ; 0 partout = pages automatiques. */
+  page?: number;
 };
 
 export const shortText = z.string().trim().max(200);

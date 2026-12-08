@@ -5,7 +5,13 @@ import { describe, expect, test } from "vitest";
 import type { Lead } from "@/lib/data/mock-data";
 import {
   addPage,
+  applyGlobalPages,
+  dropEmptyPages,
   flattenPages,
+  globalPages,
+  moveLeads,
+  moveLeadsBefore,
+  pruneEmptied,
   moveLead,
   moveLeadBefore,
   normalizePages,
@@ -64,5 +70,53 @@ describe("pages d'une liste", () => {
     const sorted = sortPages(pages(), byId, "name");
     expect(sorted.map((p) => p.leadIds)).toEqual([["b", "a"], ["c"], []]);
     expect(sortPages(pages(), byId, "score")[0]!.leadIds).toEqual(["b", "a"]);
+  });
+});
+
+const ids = (p: { leadIds: string[] }[]) => p.map((x) => x.leadIds);
+const lead = (id: string, page = 0) => ({ id, name: id, page }) as unknown as Lead;
+
+describe("plusieurs prospects et pages vidées", () => {
+  test("déplacer une sélection garde l'ordre affiché", () => {
+    expect(ids(moveLeads(pages(), ["c", "a"], 2))).toEqual([["b"], [], ["a", "c"]]);
+    expect(ids(moveLeadsBefore(pages(), ["c", "b"], "a"))).toEqual([["b", "c", "a"], [], []]);
+    expect(moveLeadsBefore(pages(), ["a"], "a")).toEqual(pages());
+  });
+
+  test("une page vidée par un déplacement disparaît, une page créée vide reste", () => {
+    const before = pages();
+    const after = moveLeads(before, ["c"], 0);
+    expect(ids(pruneEmptied(before, after))).toEqual([["a", "b", "c"], []]);
+    expect(ids(dropEmptyPages(after))).toEqual([["a", "b", "c"]]);
+  });
+});
+
+describe("pages de « Tous les prospects »", () => {
+  test("automatiques tant qu'aucune page n'est rangée", () => {
+    const leads = ["a", "b", "c"].map((id) => lead(id));
+    expect(ids(globalPages(leads, 2))).toEqual([["a", "b"], ["c"]]);
+    expect(ids(globalPages([], 2))).toEqual([[]]);
+  });
+
+  test("rangées : regroupées par page, dans l'ordre", () => {
+    const leads = [lead("a", 1), lead("b", 0), lead("c", 3)];
+    expect(ids(globalPages(leads, 50))).toEqual([["b"], ["a"], ["c"]]);
+  });
+
+  test("appliquer des pages renumérote et ignore les pages vides", () => {
+    const leads = ["a", "b", "c"].map((id) => lead(id));
+    const out = applyGlobalPages(leads, [
+      { name: "", leadIds: ["c"] },
+      { name: "", leadIds: [] },
+      { name: "", leadIds: ["a"] },
+    ]);
+    expect(out.map((l) => [l.id, l.page])).toEqual([
+      ["c", 0],
+      ["a", 1],
+      ["b", 1],
+    ]);
+    expect(applyGlobalPages(leads, [{ name: "", leadIds: ["b"] }]).map((l) => l.page)).toEqual([
+      0, 0, 0,
+    ]);
   });
 });

@@ -39,6 +39,7 @@ function row(overrides: Partial<ProspectRow> = {}): ProspectRow {
     lastContactedAt: null,
     deletedAt: null,
     position: null,
+    page: 0,
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,

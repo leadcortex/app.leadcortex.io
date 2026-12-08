@@ -20,6 +20,8 @@ import {
   reorderLeadListForRequest,
   reorderLeadsForRequest,
   setLeadListLayoutForRequest,
+  setLeadsLayoutForRequest,
+  parseLeadsLayout,
   trashLeadListForRequest,
 } from "./lead-lists.server";
 
@@ -58,3 +60,7 @@ export const reorderLeads = createServerFn({ method: "POST" })
 export const setLeadListLayout = createServerFn({ method: "POST" })
   .validator((data: unknown) => parseLeadListLayout(data))
   .handler(async ({ data }) => setLeadListLayoutForRequest(getRequest(), data));
+
+export const setLeadsLayout = createServerFn({ method: "POST" })
+  .validator((data: unknown) => parseLeadsLayout(data))
+  .handler(async ({ data }) => setLeadsLayoutForRequest(getRequest(), data));

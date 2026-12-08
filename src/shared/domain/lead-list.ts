@@ -46,6 +46,19 @@ export const reorderLeadListSchema = z.strictObject({
   leadIds: uniqueIds(LEAD_ORDER_MAX),
 });
 export const reorderLeadsSchema = z.strictObject({ leadIds: uniqueIds(LEAD_ORDER_MAX) });
+// Pages de « Tous les prospects » (même limite que la contrainte en base).
+export const LEAD_PAGE_MAX = 500;
+/** Une page = la liste ordonnée de ses prospects ; une seule page = pages automatiques. */
+export const leadsLayoutSchema = z.strictObject({
+  pages: z
+    .array(z.array(z.uuid()).max(LEAD_ORDER_MAX))
+    .min(1)
+    .max(LEAD_PAGE_MAX)
+    .refine((pages) => {
+      const ids = pages.flat();
+      return ids.length <= LEAD_ORDER_MAX && new Set(ids).size === ids.length;
+    }),
+});
 export const leadListLayoutSchema = z.strictObject({
   listId: z.uuid(),
   pages: z

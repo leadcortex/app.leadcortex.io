@@ -13,6 +13,7 @@ import {
   renameLeadListSchema,
   reorderLeadListSchema,
   reorderLeadsSchema,
+  leadsLayoutSchema,
   type LeadList,
 } from "../../shared/domain/lead-list";
 import { leadListItems, leadLists, prospects } from "../db/auth-schema";
@@ -28,6 +29,7 @@ export type AddLeadsToListInput = z.output<typeof addLeadsToListSchema>;
 export type LeadListLayoutInput = z.output<typeof leadListLayoutSchema>;
 export type ReorderLeadListInput = z.output<typeof reorderLeadListSchema>;
 export type ReorderLeadsInput = z.output<typeof reorderLeadsSchema>;
+export type LeadsLayoutInput = z.output<typeof leadsLayoutSchema>;
 
 export const parseCreateLeadList = (data: unknown): CreateLeadListInput =>
   parseOrRefuse(createLeadListSchema, data);
@@ -45,6 +47,8 @@ export const parseReorderLeadList = (data: unknown): ReorderLeadListInput =>
   parseOrRefuse(reorderLeadListSchema, data);
 export const parseReorderLeads = (data: unknown): ReorderLeadsInput =>
   parseOrRefuse(reorderLeadsSchema, data);
+export const parseLeadsLayout = (data: unknown): LeadsLayoutInput =>
+  parseOrRefuse(leadsLayoutSchema, data);
 
 const LIST_NOT_FOUND = "Liste introuvable.";
 const TOO_MANY_LISTS = `Limite de ${LEAD_LIST_MAX} listes atteinte.`;
@@ -325,6 +329,43 @@ export async function reorderLeadsForRequest(
         from ranked
         where t.id = ranked.id and t.user_id = ${user.id}::uuid
           and t.position is distinct from ranked.pos`),
+    ),
+  );
+}
+
+/**
+ * Pages de « Tous les prospects » : page et ordre de chaque prospect cité.
+ * Les prospects actifs absents du layout vont à la fin de la dernière page ;
+ * les identifiants qui ne sont pas à l'utilisateur sont ignorés.
+ */
+export async function setLeadsLayoutForRequest(
+  request: Request,
+  data: LeadsLayoutInput,
+): Promise<void> {
+  const user = await requireUser(request, true);
+  const ids = data.pages.flat();
+  const pageOf = data.pages.flatMap((page, index) => page.map(() => index));
+  const last = data.pages.length - 1;
+  await guarded(() =>
+    withUser(user.id, (tx) =>
+      tx.execute(sql`
+        with o as (
+          select id, page, ord
+          from unnest(${uuidArray(ids)}, ${intArray(pageOf)}) with ordinality as o(id, page, ord)
+        ),
+        ranked as (
+          select p.id, coalesce(o.page, ${last}::int) as page,
+            (row_number() over (
+              order by coalesce(o.page, ${last}::int), o.ord nulls last,
+                p.position nulls last, p.created_at desc, p.id desc
+            ) - 1)::int as pos
+          from ${prospects} p left join o on o.id = p.id
+          where p.user_id = ${user.id}::uuid and p.deleted_at is null
+        )
+        update ${prospects} t set page = ranked.page, position = ranked.pos
+        from ranked
+        where t.id = ranked.id and t.user_id = ${user.id}::uuid
+          and (t.page, t.position) is distinct from (ranked.page, ranked.pos)`),
     ),
   );
 }
