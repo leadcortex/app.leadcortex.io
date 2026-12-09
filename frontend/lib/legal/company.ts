@@ -151,14 +151,5 @@ export const COMPANY = {
       usage: "optional",
       // Source dans le code : frontend/components/map/map-canvas.tsx
     },
-    {
-      name: "Google Fonts (polices de caractères)",
-      purpose: "Chargement des polices d'affichage du site",
-      data: "Adresse IP et en-têtes de votre navigateur, transmis directement à Google (hébergement des polices prévu en interne prochainement)",
-      location: "À confirmer (Google)",
-      transfer: "À confirmer",
-      usage: "always",
-      // Source dans le code : frontend/routes/__root.tsx
-    },
   ] satisfies Processor[],
 };

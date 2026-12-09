@@ -9,8 +9,8 @@ function contentSecurityPolicy(): string {
     "default-src 'self'",
     // 'unsafe-eval' : Vite (rechargement à chaud) en dev seulement.
     `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' data: blob: https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data: blob:",
     // Logos d'entreprises, photos Google, images des e-mails (affichées à la demande).
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob:",
@@ -19,9 +19,6 @@ function contentSecurityPolicy(): string {
       "https://tiles.openfreemap.org",
       "https://recherche-entreprises.api.gouv.fr",
       "https://api.gleif.org",
-      // Feuille de polices relue en fetch (vue sur /app/carte puis /app/agent).
-      "https://fonts.googleapis.com",
-      "https://fonts.gstatic.com",
       ...(dev ? ["ws:", "wss:"] : []),
     ].join(" "),
     "worker-src 'self' blob:",

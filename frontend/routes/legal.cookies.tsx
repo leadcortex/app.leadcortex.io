@@ -71,10 +71,8 @@ function Page() {
           consentement, que vous pourrez refuser ou retirer aussi simplement que l'accepter.
         </p>
         <p>
-          <strong>Polices Google Fonts :</strong> actuellement, les polices du site sont chargées
-          depuis les serveurs de Google, ce qui transmet votre adresse IP à Google lors de
-          l'affichage des pages. Ce chargement ne dépose pas de cookie de notre part. Nous prévoyons
-          de les héberger nous-mêmes prochainement, ce qui supprimera cet échange.
+          <strong>Polices :</strong> les polices du site sont servies par nos propres serveurs.
+          Leur affichage ne contacte aucun service tiers.
         </p>
         <p>
           <strong>Carte et paiement :</strong> l'affichage de la carte appelle le service de fonds
