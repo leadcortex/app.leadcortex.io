@@ -11,6 +11,7 @@ import { getCurrentUser } from "../auth/session.server";
 import {
   prospects,
   sequenceEnrollments,
+  sequenceOptOuts,
   sequenceSteps,
   sequences,
   userProfiles,
@@ -18,6 +19,8 @@ import {
 import { withUser, type UserTransaction } from "../db/with-user.server";
 import { isSameOriginRequest } from "../http/web.server";
 import { assertCreateQuota } from "../security/create-quota.server";
+import { sendStatusForUser } from "./sequence-engine.server";
+import { emailHash } from "./sending-rules";
 import { generateSequenceForRequest, type GenerateSequenceInput } from "./generate-sequence.server";
 import type { SequenceResult } from "./sequence-ai.server";
 import {
@@ -411,6 +414,22 @@ export async function enrollProspectsForRequest(
             )
         ).map((row) => row.prospectId),
       );
+      const hashes = people.flatMap((p) => (p.email?.trim() ? [emailHash(p.email)] : []));
+      const optedOut = new Set(
+        hashes.length
+          ? (
+              await tx
+                .select({ hash: sequenceOptOuts.emailHash })
+                .from(sequenceOptOuts)
+                .where(
+                  and(
+                    eq(sequenceOptOuts.userId, user.id),
+                    inArray(sequenceOptOuts.emailHash, hashes),
+                  ),
+                )
+            ).map((row) => row.hash)
+          : [],
+      );
       const signature = await loadSignature(tx, user.id);
       const hasEmail = steps.some((step) => step.type === "email");
       const byId = new Map(people.map((p) => [p.id, p]));
@@ -425,7 +444,9 @@ export async function enrollProspectsForRequest(
             ? "Déjà inscrit à cette séquence."
             : hasEmail && !person.email?.trim()
               ? "Pas d'adresse e-mail."
-              : emailStepsProblem(steps, prospectTemplateValues(person, signature));
+              : person.email?.trim() && optedOut.has(emailHash(person.email))
+                ? "S'est désinscrit de vos envois."
+                : emailStepsProblem(steps, prospectTemplateValues(person, signature));
         if (reason) refused.push({ prospectId, reason });
         else accepted.push(prospectId);
       }
@@ -536,4 +557,10 @@ export async function previewStepForRequest(
       }
     }),
   );
+}
+
+/** Envoyés aujourd'hui, plafond, prochain envoi, Gmail prêt ou non. */
+export async function sendStatusForRequest(request: Request, data: SequenceId) {
+  const user = await requireUser(request, false);
+  return guarded(() => sendStatusForUser(user.id, data.id));
 }

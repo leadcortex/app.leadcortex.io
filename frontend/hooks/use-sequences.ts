@@ -4,6 +4,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getSequence,
+  getSequenceSendStatus,
   listEnrollments,
   listSequences,
   previewSequenceStep,
@@ -28,6 +29,15 @@ export function useEnrollments(id: string) {
     queryKey: [...SEQUENCES_KEY, id, "enrollments"],
     queryFn: () => listEnrollments({ data: { id } }),
     retry: false,
+  });
+}
+
+export function useSendStatus(id: string) {
+  return useQuery({
+    queryKey: [...SEQUENCES_KEY, id, "send-status"],
+    queryFn: () => getSequenceSendStatus({ data: { id } }),
+    retry: false,
+    refetchInterval: 60_000,
   });
 }
 

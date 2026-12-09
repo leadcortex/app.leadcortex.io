@@ -47,7 +47,7 @@ const GMAIL_ID = /^[\w-]{1,1024}$/;
 const MAX_SEND_BYTES = 12 * 1024 * 1024;
 const MAX_INLINE_BYTES = 8 * 1024 * 1024;
 
-class MailError extends Error {
+export class MailError extends Error {
   constructor(
     message: string,
     readonly status: number,
@@ -56,7 +56,7 @@ class MailError extends Error {
   }
 }
 
-type Gmail = {
+export type Gmail = {
   accountId: string;
   address: string;
   canWrite: boolean;
@@ -64,7 +64,7 @@ type Gmail = {
   call<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T>;
 };
 
-async function openGmail(userId: string, accountId: string | null): Promise<Gmail> {
+export async function openGmail(userId: string, accountId: string | null): Promise<Gmail> {
   if (accountId && !UUID.test(accountId)) {
     throw new MailError("Identifiant de compte Gmail invalide.", 400);
   }

@@ -20,6 +20,9 @@ const databaseAccessFiles = [
   "src/server/auth/session.server.ts",
   // Accès offert : écriture par lc_auth, appelée seulement par admin.server.ts (runAdminAction).
   "src/server/billing/complimentary.server.ts",
+  // Moteur d'envoi : seule lecture hors utilisateur (fonction SQL sequence_due_user_ids,
+  // identifiants seulement) ; tout le reste passe par withUser.
+  "src/server/sequences/sequence-engine.server.ts",
   "**/*.itest.ts",
 ];
 

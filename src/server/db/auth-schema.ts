@@ -510,6 +510,8 @@ export const sequenceEnrollments = pgTable(
     lastSentAt: timestamp("last_sent_at", { withTimezone: true, mode: "date" }),
     gmailThreadId: text("gmail_thread_id"),
     lastError: text("last_error"),
+    // Dernière lecture du fil Gmail (réponse, rebond) par le moteur d'envoi.
+    replyCheckedAt: timestamp("reply_checked_at", { withTimezone: true, mode: "date" }),
     createdAt: createdAt(),
     updatedAt: createdAt("updated_at"),
   },
@@ -537,6 +539,50 @@ export const sequenceEnrollments = pgTable(
     check("sequence_enrollments_step_check", sql`${table.currentStep} between 0 and 12`),
     check("sequence_enrollments_thread_check", sql`char_length(${table.gmailThreadId}) <= 200`),
     check("sequence_enrollments_error_check", sql`char_length(${table.lastError}) <= 500`),
+  ],
+);
+
+// Journal des envois du moteur. La ligne est posée AVANT l'appel à Gmail :
+// l'index unique (enrollment_id, step_position) garantit « au plus une fois ».
+// Pas de clé étrangère vers l'inscription : le compte du jour survit à un retrait.
+export const sequenceSends = pgTable(
+  "sequence_sends",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    enrollmentId: uuid("enrollment_id").notNull(),
+    stepPosition: integer("step_position").notNull(),
+    status: text("status").notNull().default("pending"),
+    gmailMessageId: text("gmail_message_id"),
+    createdAt: createdAt(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [
+    uniqueIndex("sequence_sends_enrollment_step_uidx").on(table.enrollmentId, table.stepPosition),
+    index("sequence_sends_user_created_idx").on(table.userId, table.createdAt),
+    check("sequence_sends_status_check", sql`${table.status} in ('pending', 'sent', 'failed')`),
+    check("sequence_sends_step_check", sql`${table.stepPosition} between 0 and 11`),
+    check("sequence_sends_message_check", sql`char_length(${table.gmailMessageId}) <= 200`),
+  ],
+);
+
+// Liste d'opposition par utilisateur : empreinte SHA-256 de l'adresse
+// normalisée (pas l'adresse en clair), lue avant inscription et avant envoi.
+export const sequenceOptOuts = pgTable(
+  "sequence_opt_outs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    emailHash: text("email_hash").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("sequence_opt_outs_user_hash_uidx").on(table.userId, table.emailHash),
+    check("sequence_opt_outs_hash_check", sql`${table.emailHash} ~ '^[0-9a-f]{64}$'`),
   ],
 );
 

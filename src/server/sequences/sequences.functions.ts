@@ -18,6 +18,7 @@ import {
   parseSequenceId,
   parseUpdateSequence,
   previewStepForRequest,
+  sendStatusForRequest,
   unenrollProspectsForRequest,
   updateSequenceForRequest,
 } from "./sequences.server";
@@ -65,3 +66,7 @@ export const unenrollProspects = createServerFn({ method: "POST" })
 export const previewSequenceStep = createServerFn({ method: "GET" })
   .validator((data: unknown) => parsePreviewStep(data))
   .handler(async ({ data }) => previewStepForRequest(getRequest(), data));
+
+export const getSequenceSendStatus = createServerFn({ method: "GET" })
+  .validator((data: unknown) => parseSequenceId(data))
+  .handler(async ({ data }) => sendStatusForRequest(getRequest(), data));

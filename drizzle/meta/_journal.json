@@ -218,6 +218,20 @@
       "when": 1796829504794,
       "tag": "0030_sequences_droits_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796831551081,
+      "tag": "0031_sequences_envoi",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796831555224,
+      "tag": "0032_sequences_envoi_droits_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -75,6 +75,7 @@ function Detail({
   const navigate = useNavigate();
   const refresh = useRefreshSequences();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmActivate, setConfirmActivate] = useState(false);
   const [enrollOpen, setEnrollOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -130,7 +131,7 @@ function Detail({
               <Button
                 variant="outline"
                 disabled={busy || sequence.status === "archived"}
-                onClick={() => setStatus(active ? "paused" : "active")}
+                onClick={() => (active ? setStatus("paused") : setConfirmActivate(true))}
               >
                 {busy ? <Loader2 className="animate-spin" /> : active ? <Pause /> : <Play />}
                 {active ? "Mettre en pause" : "Activer"}
@@ -153,7 +154,7 @@ function Detail({
         />
       </div>
 
-      <SequenceSendNotice />
+      <SequenceSendNotice sequenceId={sequence.id} active={active} />
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Étapes</h2>
@@ -218,6 +219,14 @@ function Detail({
       </section>
 
       <EnrollDialog open={enrollOpen} onOpenChange={setEnrollOpen} sequenceId={sequence.id} />
+      <ConfirmDialog
+        open={confirmActivate}
+        onOpenChange={setConfirmActivate}
+        onConfirm={() => setStatus("active")}
+        title="Activer la séquence ?"
+        description="Les e-mails partiront depuis votre Gmail aux prospects inscrits, du lundi au vendredi de 8 h à 18 h, avec un plafond par jour. Chaque e-mail contient un lien de désinscription, et l'envoi s'arrête pour un prospect dès qu'il répond."
+        confirmLabel="Activer et envoyer"
+      />
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}

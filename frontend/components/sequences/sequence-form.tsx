@@ -202,11 +202,14 @@ export function SequenceForm({ existing }: { existing?: SequenceRecord }) {
               value={status}
               onChange={(e) => setStatus(e.target.value as SequenceStatus)}
             >
-              {(Object.keys(STATUS_LABEL) as SequenceStatus[]).map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_LABEL[s]}
-                </option>
-              ))}
+              {/* Activation seulement par le bouton confirmé de la fiche (les envois partent). */}
+              {(Object.keys(STATUS_LABEL) as SequenceStatus[])
+                .filter((s) => s !== "active" || existing.status === "active")
+                .map((s) => (
+                  <option key={s} value={s}>
+                    {STATUS_LABEL[s]}
+                  </option>
+                ))}
               {status === "archived" && <option value="archived">Archivée</option>}
             </select>
           </Field>
@@ -326,7 +329,9 @@ export function SequenceForm({ existing }: { existing?: SequenceRecord }) {
         </p>
       </section>
 
-      <SequenceSendNotice />
+      {existing && (
+        <SequenceSendNotice sequenceId={existing.id} active={existing.status === "active"} />
+      )}
 
       <div className="flex gap-3">
         <Button onClick={save} disabled={!valid || saving}>

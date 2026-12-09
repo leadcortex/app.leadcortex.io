@@ -300,6 +300,8 @@ describe("droits des rôles", () => {
         "sequences",
         "sequence_steps",
         "sequence_enrollments",
+        "sequence_sends",
+        "sequence_opt_outs",
         ...authOnly,
       ]),
     );
@@ -341,6 +343,8 @@ describe("droits des rôles", () => {
       prospect_activities: { lc_app: crud },
       prospects: { lc_app: crud },
       sequence_enrollments: { lc_app: crud },
+      sequence_opt_outs: { lc_app: ["INSERT", "SELECT"] },
+      sequence_sends: { lc_app: ["INSERT", "SELECT", "UPDATE"] },
       sequence_steps: { lc_app: crud },
       sequences: { lc_app: crud },
       subscriptions: { lc_app: ["INSERT", "SELECT", "UPDATE"] },

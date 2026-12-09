@@ -14,6 +14,7 @@ import { Route as rootRouteImport } from './../frontend/routes/__root'
 import { Route as IndexRouteImport } from './../frontend/routes/index'
 import { Route as AdminRouteImport } from './../frontend/routes/admin'
 import { Route as AppRouteImport } from './../frontend/routes/app'
+import { Route as DesinscriptionRouteImport } from './../frontend/routes/desinscription'
 import { Route as DocsRouteImport } from './../frontend/routes/docs'
 import { Route as ForgotPasswordRouteImport } from './../frontend/routes/forgot-password'
 import { Route as LoginRouteImport } from './../frontend/routes/login'
@@ -54,6 +55,7 @@ import { Route as ApiBillingCheckoutRouteImport } from './../frontend/routes/api
 import { Route as ApiBillingPortalRouteImport } from './../frontend/routes/api/billing/portal'
 import { Route as ApiBillingStatusRouteImport } from './../frontend/routes/api/billing/status'
 import { Route as ApiBillingWebhookRouteImport } from './../frontend/routes/api/billing/webhook'
+import { Route as ApiInternalSequencesRunRouteImport } from './../frontend/routes/api/internal/sequences-run'
 import { Route as ApiMailSplatRouteImport } from './../frontend/routes/api/mail/$'
 import { Route as ApiMailAccountsRouteImport } from './../frontend/routes/api/mail/accounts'
 import { Route as AppCompaniesIdRouteImport } from './../frontend/routes/app/companies/$id'
@@ -84,6 +86,11 @@ const AdminRoute = AdminRouteImport.update({
 const AppRoute = AppRouteImport.update({
   id: '/app',
   path: '/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesinscriptionRoute = DesinscriptionRouteImport.update({
+  id: '/desinscription',
+  path: '/desinscription',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocsRoute = DocsRouteImport.update({
@@ -286,6 +293,11 @@ const ApiBillingWebhookRoute = ApiBillingWebhookRouteImport.update({
   path: '/api/billing/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiInternalSequencesRunRoute = ApiInternalSequencesRunRouteImport.update({
+  id: '/api/internal/sequences-run',
+  path: '/api/internal/sequences-run',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMailSplatRoute = ApiMailSplatRouteImport.update({
   id: '/api/mail/$',
   path: '/api/mail/$',
@@ -371,6 +383,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/app': typeof AppRouteWithChildren
+  '/desinscription': typeof DesinscriptionRoute
   '/docs': typeof DocsRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -411,6 +424,7 @@ export interface FileRoutesByFullPath {
   '/api/billing/portal': typeof ApiBillingPortalRoute
   '/api/billing/status': typeof ApiBillingStatusRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/internal/sequences-run': typeof ApiInternalSequencesRunRoute
   '/api/mail/$': typeof ApiMailSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
   '/app/companies/$id': typeof AppCompaniesIdRoute
@@ -431,6 +445,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/desinscription': typeof DesinscriptionRoute
   '/docs': typeof DocsRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -470,6 +485,7 @@ export interface FileRoutesByTo {
   '/api/billing/portal': typeof ApiBillingPortalRoute
   '/api/billing/status': typeof ApiBillingStatusRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/internal/sequences-run': typeof ApiInternalSequencesRunRoute
   '/api/mail/$': typeof ApiMailSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
   '/app/companies/$id': typeof AppCompaniesIdRoute
@@ -492,6 +508,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/app': typeof AppRouteWithChildren
+  '/desinscription': typeof DesinscriptionRoute
   '/docs': typeof DocsRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -532,6 +549,7 @@ export interface FileRoutesById {
   '/api/billing/portal': typeof ApiBillingPortalRoute
   '/api/billing/status': typeof ApiBillingStatusRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/internal/sequences-run': typeof ApiInternalSequencesRunRoute
   '/api/mail/$': typeof ApiMailSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
   '/app/companies/$id': typeof AppCompaniesIdRoute
@@ -555,6 +573,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/app'
+    | '/desinscription'
     | '/docs'
     | '/forgot-password'
     | '/login'
@@ -595,6 +614,7 @@ export interface FileRouteTypes {
     | '/api/billing/portal'
     | '/api/billing/status'
     | '/api/billing/webhook'
+    | '/api/internal/sequences-run'
     | '/api/mail/$'
     | '/api/mail/accounts'
     | '/app/companies/$id'
@@ -615,6 +635,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/desinscription'
     | '/docs'
     | '/forgot-password'
     | '/login'
@@ -654,6 +675,7 @@ export interface FileRouteTypes {
     | '/api/billing/portal'
     | '/api/billing/status'
     | '/api/billing/webhook'
+    | '/api/internal/sequences-run'
     | '/api/mail/$'
     | '/api/mail/accounts'
     | '/app/companies/$id'
@@ -675,6 +697,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/app'
+    | '/desinscription'
     | '/docs'
     | '/forgot-password'
     | '/login'
@@ -715,6 +738,7 @@ export interface FileRouteTypes {
     | '/api/billing/portal'
     | '/api/billing/status'
     | '/api/billing/webhook'
+    | '/api/internal/sequences-run'
     | '/api/mail/$'
     | '/api/mail/accounts'
     | '/app/companies/$id'
@@ -737,6 +761,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   AppRoute: typeof AppRouteWithChildren
+  DesinscriptionRoute: typeof DesinscriptionRoute
   DocsRoute: typeof DocsRouteWithChildren
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
@@ -765,6 +790,7 @@ export interface RootRouteChildren {
   ApiBillingPortalRoute: typeof ApiBillingPortalRoute
   ApiBillingStatusRoute: typeof ApiBillingStatusRoute
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
+  ApiInternalSequencesRunRoute: typeof ApiInternalSequencesRunRoute
   ApiMailSplatRoute: typeof ApiMailSplatRoute
   ApiMailAccountsRoute: typeof ApiMailAccountsRoute
 }
@@ -790,6 +816,13 @@ declare module '@tanstack/react-router' {
       path: '/app'
       fullPath: '/app'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/desinscription': {
+      id: '/desinscription'
+      path: '/desinscription'
+      fullPath: '/desinscription'
+      preLoaderRoute: typeof DesinscriptionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs': {
@@ -1072,6 +1105,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBillingWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/internal/sequences-run': {
+      id: '/api/internal/sequences-run'
+      path: '/api/internal/sequences-run'
+      fullPath: '/api/internal/sequences-run'
+      preLoaderRoute: typeof ApiInternalSequencesRunRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/mail/$': {
       id: '/api/mail/$'
       path: '/api/mail/$'
@@ -1297,6 +1337,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   AppRoute: AppRouteWithChildren,
+  DesinscriptionRoute: DesinscriptionRoute,
   DocsRoute: DocsRouteWithChildren,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
@@ -1325,6 +1366,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBillingPortalRoute: ApiBillingPortalRoute,
   ApiBillingStatusRoute: ApiBillingStatusRoute,
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
+  ApiInternalSequencesRunRoute: ApiInternalSequencesRunRoute,
   ApiMailSplatRoute: ApiMailSplatRoute,
   ApiMailAccountsRoute: ApiMailAccountsRoute,
 }

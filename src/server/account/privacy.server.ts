@@ -16,6 +16,8 @@ import {
   prospectActivities,
   prospects,
   sequenceEnrollments,
+  sequenceOptOuts,
+  sequenceSends,
   sequenceSteps,
   sequences,
   subscriptions,
@@ -57,6 +59,11 @@ export async function exportUserData(userId: string) {
       .select()
       .from(sequenceEnrollments)
       .where(eq(sequenceEnrollments.userId, userId)),
+    sequenceSends: await tx.select().from(sequenceSends).where(eq(sequenceSends.userId, userId)),
+    sequenceOptOuts: await tx
+      .select()
+      .from(sequenceOptOuts)
+      .where(eq(sequenceOptOuts.userId, userId)),
     mailAccounts: await tx
       .select(mailAccountColumns)
       .from(mailAccounts)
