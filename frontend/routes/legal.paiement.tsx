@@ -2,7 +2,9 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalLayout } from "@/components/layout/legal-layout";
-import { LEGAL, publisherLabel } from "@/lib/core/legal-config";
+import { LEGAL } from "@/lib/core/legal-config";
+import { COMPANY } from "@/lib/legal/company";
+import { F } from "@/lib/legal/legal-field";
 
 export const Route = createFileRoute("/legal/paiement")({
   head: () => ({
@@ -35,12 +37,8 @@ const sections = [
   { id: "donnees", title: "14. Données de paiement" },
 ];
 
-const Todo = ({ children }: { children: React.ReactNode }) => (
-  <strong>[À compléter — {children}]</strong>
-);
-
 function Page() {
-  const { entity, contacts, processors } = LEGAL;
+  const { contacts, processors } = LEGAL;
   return (
     <LegalLayout
       eyebrow="Ressources légales"
@@ -60,11 +58,11 @@ function Page() {
       <section>
         <h2 id="vendeur">1. Qui encaisse vos paiements</h2>
         <p>
-          Les paiements sont encaissés par <strong>{publisherLabel()}</strong>, {entity.form} au
-          capital de <strong>{entity.capital}</strong>, immatriculée sous le numéro{" "}
-          <strong>{entity.siren}</strong> ({entity.registry}), siège social :{" "}
-          <strong>{entity.address}</strong>, n° de TVA intracommunautaire :{" "}
-          <strong>{entity.vatNumber}</strong>. Contact facturation :{" "}
+          Les paiements sont encaissés par <strong>{COMPANY.name}</strong> (forme juridique :{" "}
+          <F v={COMPANY.legalForm} />, capital : <F v={COMPANY.capital} />, SIREN :{" "}
+          <F v={COMPANY.siren} />, immatriculation : <F v={COMPANY.registry} />
+          ), siège social : <F v={COMPANY.address} />, n° de TVA intracommunautaire :{" "}
+          <F v={COMPANY.vatNumber} pending="à compléter" />. Contact facturation :{" "}
           <a href={`mailto:${contacts.general}`}>{contacts.general}</a>.
         </p>
         <p>
@@ -77,15 +75,16 @@ function Page() {
       <section>
         <h2 id="prix">2. Prix et TVA</h2>
         <p>
-          Les prix sont indiqués en euros. Le montant affiché au moment du paiement est le montant
-          toutes taxes comprises (TTC) que vous payez ; le détail hors taxes et la TVA (20 % en
-          France métropolitaine) figurent sur le récapitulatif et sur la facture.
+          Les prix sont indiqués en euros <strong>hors taxes (HT)</strong>. Le récapitulatif de
+          paiement et la facture précisent le montant HT, la TVA et le total.{" "}
+          {COMPANY.tvaMention ??
+            "La TVA est ajoutée au taux en vigueur (20 % en France métropolitaine)."}
         </p>
         <p>
           Pour un client professionnel établi dans un autre État membre de l'Union européenne et
           disposant d'un numéro de TVA intracommunautaire valide, la facture est émise hors taxes
           avec la mention « autoliquidation » (article 283-2 du Code général des impôts / article
-          196 de la directive 2006/112/CE).
+          196 de la directive 2006/112/CE), lorsque la TVA est applicable.
         </p>
         <p>
           Les remises (paiement annuel, fidélité) sont affichées ligne par ligne avant le paiement
@@ -95,6 +94,11 @@ function Page() {
 
       <section>
         <h2 id="moyens">3. Moyens de paiement acceptés</h2>
+        <p>
+          Les moyens proposés sont ceux affichés au moment du paiement. La carte bancaire est
+          disponible ; le prélèvement SEPA et le virement ne le sont que lorsqu'ils sont activés sur
+          votre offre.
+        </p>
         <ul>
           <li>
             <strong>Carte bancaire</strong> : Visa, Mastercard, American Express, CB. Débit
@@ -129,10 +133,8 @@ function Page() {
           paiement.
         </p>
         <p>
-          Pour un abonnement annuel, nous vous rappelons la date et le montant du renouvellement par
-          e-mail au moins <Todo>délai, ex. 30 jours</Todo> avant l'échéance. Pour les clients
-          consommateurs, ce rappel intervient en tout état de cause entre trois mois et un mois
-          avant le terme (article L215-1 du Code de la consommation).
+          La date du prochain renouvellement et le montant sont consultables à tout moment dans
+          votre espace Facturation, où vous pouvez résilier avant l'échéance.
         </p>
       </section>
 
@@ -153,13 +155,11 @@ function Page() {
         <p>
           En signant le mandat, vous autorisez {LEGAL.brand} à envoyer des instructions à votre
           banque pour débiter votre compte, et votre banque à le débiter conformément à ces
-          instructions. Identifiant créancier SEPA : <Todo>ICS délivré par la banque</Todo>. Une
-          référence unique de mandat vous est communiquée par e-mail.
+          instructions. Une référence unique de mandat vous est communiquée par e-mail.
         </p>
         <p>
-          Vous êtes informé du montant et de la date de chaque prélèvement au moins{" "}
-          <Todo>délai de pré-notification, ex. 2 jours ouvrés</Todo> avant le débit, sur votre
-          facture ou par e-mail.
+          Vous êtes informé du montant et de la date de chaque prélèvement dans le délai prévu par
+          le mandat avant le débit, sur votre facture ou par e-mail.
         </p>
         <p>
           Vous pouvez demander à votre banque le remboursement d'un prélèvement autorisé dans les{" "}
@@ -206,9 +206,9 @@ function Page() {
         <h2 id="incidents">9. Retard ou échec de paiement</h2>
         <p>
           Si un paiement échoue (carte expirée, provision insuffisante, opposition), nous vous
-          prévenons par e-mail et réessayons automatiquement pendant{" "}
-          <Todo>durée, ex. 14 jours</Todo>. Vous pouvez mettre à jour votre moyen de paiement à tout
-          moment. Sans régularisation à l'issue de ce délai, l'accès au service est suspendu, puis
+          prévenons par e-mail et réessayons automatiquement selon le calendrier de relance de notre
+          prestataire de paiement. Vous pouvez mettre à jour votre moyen de paiement à tout moment.
+          Sans régularisation à l'issue de ce délai, l'accès au service est suspendu, puis
           l'abonnement résilié après mise en demeure restée sans effet.
         </p>
         <p>
@@ -232,7 +232,7 @@ function Page() {
             la fin de la période réglée
           </strong>
           , puis aucun nouveau prélèvement n'a lieu. Il n'y a pas de remboursement au prorata de la
-          période en cours, sauf exercice du droit de rétractation décrit ci-dessous.
+          période en cours, sauf geste commercial décrit ci-dessous.
         </p>
         <p>
           Le mandat SEPA devient caduc à la résiliation. Vous pouvez aussi révoquer votre mandat
@@ -243,27 +243,25 @@ function Page() {
       <section>
         <h2 id="retractation">11. Droit de rétractation</h2>
         <p>
-          <strong>Consommateurs</strong> : vous disposez de 14 jours à compter de la souscription
-          pour vous rétracter, sans motif (article L221-18 du Code de la consommation), en nous
-          écrivant à <a href={`mailto:${contacts.legal}`}>{contacts.legal}</a> ou depuis votre
-          espace Facturation. Si vous avez demandé l'accès immédiat au service, vous payez
-          uniquement la part correspondant à la période déjà utilisée (article L221-25). Le
-          remboursement intervient sous 14 jours, avec le même moyen de paiement.
+          Le Service est réservé aux <strong>professionnels</strong>. Le droit de rétractation de 14
+          jours prévu pour les consommateurs ne s'applique pas aux contrats conclus entre
+          professionnels dans le cadre de leur activité principale (article L221-3 du Code de la
+          consommation), sauf pour les entreprises de cinq salariés au plus souscrivant hors
+          établissement un contrat qui n'entre pas dans le champ de leur activité principale.
         </p>
         <p>
-          <strong>Professionnels</strong> : le droit de rétractation ne s'applique pas, sauf pour
-          les entreprises de cinq salariés au plus souscrivant hors établissement un contrat qui
-          n'entre pas dans le champ de leur activité principale (article L221-3).
+          Aucun remboursement au prorata n'est accordé, sauf geste commercial à notre seule
+          appréciation. Un essai gratuit de 7 jours peut être proposé : résiliez avant son terme
+          pour ne pas être débité.
         </p>
       </section>
 
       <section>
         <h2 id="changement-prix">12. Évolution des prix</h2>
         <p>
-          Toute modification de prix vous est notifiée par e-mail au moins{" "}
-          <Todo>délai, ex. 30 jours</Todo> avant de s'appliquer, et seulement à partir de la période
-          suivante. Si vous la refusez, vous pouvez résilier avant son entrée en vigueur. Les
-          remises de fidélité acquises sont conservées.
+          Toute modification de prix vous est notifiée par e-mail au moins 30 jours avant de
+          s'appliquer, et seulement à partir de la période suivante. Si vous la refusez, vous pouvez
+          résilier avant son entrée en vigueur. Les remises de fidélité acquises sont conservées.
         </p>
       </section>
 
@@ -271,14 +269,13 @@ function Page() {
         <h2 id="reclamations">13. Réclamations et médiation</h2>
         <p>
           Pour toute question ou contestation sur un paiement, écrivez à{" "}
-          <a href={`mailto:${contacts.general}`}>{contacts.general}</a> : nous répondons sous{" "}
-          <Todo>délai, ex. 5 jours ouvrés</Todo>. Merci de nous contacter avant d'engager une
-          procédure de contestation auprès de votre banque.
+          <a href={`mailto:${contacts.general}`}>{contacts.general}</a> : nous répondons dans les
+          meilleurs délais. Merci de nous contacter avant d'engager une procédure de contestation
+          auprès de votre banque.
         </p>
         <p>
-          Les clients consommateurs peuvent recourir gratuitement au médiateur de la consommation :{" "}
-          <Todo>nom, adresse et site du médiateur</Todo> (article L612-1 du Code de la
-          consommation).
+          Le Service étant réservé aux professionnels, la médiation de la consommation ne s'applique
+          pas. Nous recherchons une solution amiable avant toute action en justice.
         </p>
       </section>
 

@@ -2,6 +2,8 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalLayout } from "@/components/layout/legal-layout";
+import { COMPANY } from "@/lib/legal/company";
+import { F } from "@/lib/legal/legal-field";
 
 export const Route = createFileRoute("/legal/mentions-legales")({
   head: () => ({
@@ -30,7 +32,7 @@ function Page() {
       eyebrow="Ressources légales"
       title="Mentions légales"
       subtitle="Les informations d'identification requises pour tout site accessible depuis la France."
-      lastUpdated="1er août 2026"
+      lastUpdated={COMPANY.lastUpdated}
       sections={sections}
       currentHref="/legal/mentions-legales"
     >
@@ -43,32 +45,43 @@ function Page() {
       <section>
         <h2 id="editeur">1. Éditeur du site</h2>
         <p>
-          Sonavit SAS
+          <strong>{COMPANY.name}</strong>
           <br />
-          Siège social : [adresse à compléter]
+          Forme juridique : <F v={COMPANY.legalForm} />
           <br />
-          SIREN : [à compléter] — RCS [ville à compléter]
+          Capital social : <F v={COMPANY.capital} />
           <br />
-          Capital social : [à compléter]
+          Siège social : <F v={COMPANY.address} />
           <br />
-          Contact : <a href="mailto:contact@sonavit.com">contact@sonavit.com</a>
+          SIREN : <F v={COMPANY.siren} />, immatriculation (RCS / RNE) : <F v={COMPANY.registry} />
+          <br />
+          N° de TVA intracommunautaire : <F v={COMPANY.vatNumber} pending="à compléter" />
+          <br />
+          Contact :{" "}
+          <a href={`mailto:${COMPANY.contactEmail ?? COMPANY.emails.general}`}>
+            {COMPANY.contactEmail ?? COMPANY.emails.general}
+          </a>
         </p>
+        {COMPANY.tvaMention && <p>{COMPANY.tvaMention}</p>}
       </section>
 
       <section>
         <h2 id="hebergeur">2. Hébergement</h2>
         <p>
-          Le Service est hébergé par [nom de l'hébergeur à compléter], dont le siège social est
-          situé [adresse de l'hébergeur à compléter]. Les données sont hébergées au sein de l'Union
-          européenne.
+          Le site et l'application sont hébergés par <strong>{COMPANY.host.name}</strong> (
+          {COMPANY.host.website}), société américaine. Adresse postale :{" "}
+          <F v={COMPANY.host.address} pending="à compléter" />. La base de données et les autres
+          prestataires techniques sont détaillés dans la{" "}
+          <a href="/legal/confidentialite#sous-traitants">politique de confidentialité</a>.
         </p>
       </section>
 
       <section>
         <h2 id="publication">3. Directeur de publication</h2>
         <p>
-          Le directeur de la publication est [nom à compléter], représentant légal de Sonavit
-          SAS.
+          Le directeur de la publication est{" "}
+          <F v={COMPANY.publicationDirector} pending="à compléter" />, représentant légal de{" "}
+          {COMPANY.name}.
         </p>
       </section>
 
@@ -82,13 +95,13 @@ function Page() {
       </section>
 
       <section>
-        <h2 id="mediation">5. Médiation de la consommation</h2>
+        <h2 id="mediation">5. Médiation</h2>
         <p>
-          Conformément à l'article L. 616-1 du Code de la consommation, tout client peut recourir
-          gratuitement à un médiateur de la consommation en vue de la résolution amiable d'un
-          litige, sans préjudice de la faculté de saisir la juridiction compétente. Les coordonnées
-          du médiateur applicable sont communiquées sur demande à{" "}
-          <a href="mailto:legal@sonavit.com">legal@sonavit.com</a>.
+          Le Service est réservé aux professionnels : le dispositif de médiation de la consommation
+          (articles L. 611-1 et suivants du Code de la consommation) ne s'applique pas. Pour toute
+          réclamation, écrivez à{" "}
+          <a href={`mailto:${COMPANY.emails.legal}`}>{COMPANY.emails.legal}</a> ; nous cherchons une
+          solution amiable avant toute action en justice.
         </p>
       </section>
     </LegalLayout>

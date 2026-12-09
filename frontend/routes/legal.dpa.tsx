@@ -2,6 +2,8 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalLayout } from "@/components/layout/legal-layout";
+import { COMPANY } from "@/lib/legal/company";
+import { ProcessorList } from "@/lib/legal/legal-field";
 
 export const Route = createFileRoute("/legal/dpa")({
   head: () => ({
@@ -34,7 +36,7 @@ function Page() {
       eyebrow="Ressources légales"
       title="Accord de traitement des données"
       subtitle="Pour les équipes soumises au RGPD ou qui doivent documenter leur revue fournisseur."
-      lastUpdated="1er août 2026"
+      lastUpdated={COMPANY.lastUpdated}
       sections={sections}
       currentHref="/legal/dpa"
     >
@@ -50,10 +52,10 @@ function Page() {
         <h2 id="objet">1. Objet et rôles</h2>
         <p>
           Vous agissez en tant que <strong>responsable de traitement</strong> pour les données de
-          prospection que vous traitez via Sonavit (contacts, entreprises, historique
-          d'échanges). Sonavit agit en tant que <strong>sous-traitant</strong>, et traite ces
-          données exclusivement pour exécuter les instructions documentées correspondant aux
-          fonctionnalités du Service que vous activez.
+          prospection que vous traitez via Sonavit (contacts, entreprises, historique d'échanges).
+          Sonavit agit en tant que <strong>sous-traitant</strong>, et traite ces données
+          exclusivement pour exécuter les instructions documentées correspondant aux fonctionnalités
+          du Service que vous activez.
         </p>
       </section>
 
@@ -70,22 +72,23 @@ function Page() {
       <section>
         <h2 id="sous-traitants">3. Sous-traitants ultérieurs</h2>
         <p>
-          Sonavit fait appel à un nombre restreint de sous-traitants ultérieurs pour
-          l'hébergement, l'enrichissement de données et, sur activation volontaire, les fournisseurs
-          de modèles IA que vous connectez vous-même (BYOK). Chaque sous-traitant ultérieur est lié
-          par un contrat imposant des garanties équivalentes à celles du présent accord. La liste à
-          jour est communiquée sur demande à{" "}
-          <a href="mailto:legal@sonavit.com">legal@sonavit.com</a>, avec un préavis en cas
-          d'ajout d'un nouveau sous-traitant.
+          {COMPANY.name} fait appel aux sous-traitants ultérieurs suivants, chacun lié par un
+          contrat ou des conditions imposant des garanties équivalentes à celles du présent accord.
+          Les services marqués « seulement si vous utilisez la fonction concernée » ne reçoivent des
+          données que si vous activez la fonction (connexion Gmail, assistant IA, carte,
+          enrichissement). Vous êtes informé de tout ajout, avec la possibilité de vous y opposer en
+          écrivant à <a href={`mailto:${COMPANY.emails.legal}`}>{COMPANY.emails.legal}</a>.
         </p>
+        <ProcessorList processors={COMPANY.processors} />
       </section>
 
       <section>
         <h2 id="securite">4. Mesures de sécurité</h2>
         <p>
-          Chiffrement en transit et au repos, isolation logique des données par workspace, gestion
-          des accès selon le principe du moindre privilège, journalisation des accès sensibles. Le
-          détail complet est disponible sur la page <a href="/security">Sécurité</a>.
+          Chiffrement en transit (TLS), chiffrement applicatif des jetons de connexion et des clés
+          API enregistrées, isolation des données de chaque compte au niveau de la base de données,
+          gestion des accès selon le principe du moindre privilège, limitation du débit des
+          requêtes. Le détail complet est disponible sur la page <a href="/security">Sécurité</a>.
         </p>
       </section>
 
@@ -112,9 +115,11 @@ function Page() {
       <section>
         <h2 id="restitution">7. Restitution et suppression</h2>
         <p>
-          À la résiliation du contrat, vos données de prospection peuvent être exportées depuis le
-          Service. Elles sont ensuite supprimées définitivement au terme du délai de 30 jours décrit
-          dans la politique de confidentialité, sauf obligation légale contraire.
+          Avant ou après la fin du contrat, vous pouvez exporter vos données depuis le Service. La
+          suppression de votre compte efface immédiatement et définitivement vos données de
+          prospection chez {COMPANY.name}, sauf obligation légale contraire ; des copies peuvent
+          subsister le temps de la rotation des sauvegardes du fournisseur de base de données (durée
+          à confirmer). Voir la <a href="/legal/confidentialite">politique de confidentialité</a>.
         </p>
       </section>
 
@@ -123,8 +128,8 @@ function Page() {
         <p>
           Ce DPA s'applique de plein droit à tout usage professionnel du Service. Si votre processus
           interne exige une version signée nominativement, écrivez à{" "}
-          <a href="mailto:legal@sonavit.com">legal@sonavit.com</a> en précisant votre raison
-          sociale : une version contresignée vous est envoyée sous 5 jours ouvrés.
+          <a href={`mailto:${COMPANY.emails.legal}`}>{COMPANY.emails.legal}</a> en précisant votre
+          raison sociale : une version contresignée vous est envoyée sous 5 jours ouvrés.
         </p>
       </section>
     </LegalLayout>

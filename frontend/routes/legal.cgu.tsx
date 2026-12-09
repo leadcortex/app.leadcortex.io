@@ -2,6 +2,7 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalLayout } from "@/components/layout/legal-layout";
+import { COMPANY } from "@/lib/legal/company";
 
 export const Route = createFileRoute("/legal/cgu")({
   head: () => ({
@@ -37,23 +38,24 @@ function Page() {
       eyebrow="Ressources légales"
       title="Conditions Générales d'Utilisation"
       subtitle="Les règles qui encadrent l'utilisation de Sonavit, écrites pour être lues jusqu'au bout."
-      lastUpdated="1er août 2026"
+      lastUpdated={COMPANY.lastUpdated}
       sections={sections}
       currentHref="/legal/cgu"
     >
       <p>
-        Ces conditions régissent l'accès et l'utilisation de la plateforme Sonavit (« le Service
-        »), éditée par Sonavit SAS (« nous », « l'éditeur »). En créant un compte, vous acceptez
+        Ces conditions régissent l'accès et l'utilisation de la plateforme Sonavit (« le Service »),
+        éditée par {COMPANY.name} (« nous », « l'éditeur », identifiée dans les{" "}
+        <a href="/legal/mentions-legales">mentions légales</a>). En créant un compte, vous acceptez
         l'intégralité des dispositions ci-dessous.
       </p>
 
       <section>
         <h2 id="objet">1. Objet</h2>
         <p>
-          Sonavit est un logiciel de prospection commerciale B2B qui permet de rechercher,
-          enrichir et contacter des prospects professionnels, ainsi que d'automatiser ces actions
-          via un éditeur de workflows. Le Service est fourni en mode SaaS (logiciel en tant que
-          service), accessible par navigateur.
+          Sonavit est un logiciel de prospection commerciale B2B qui permet de rechercher, enrichir
+          et contacter des prospects professionnels, ainsi que d'automatiser ces actions via un
+          éditeur de workflows. Le Service est fourni en mode SaaS (logiciel en tant que service),
+          accessible par navigateur.
         </p>
       </section>
 
@@ -126,8 +128,10 @@ function Page() {
         <p>
           Les plans disponibles, leurs quotas et leurs tarifs sont décrits sur la page tarifs et
           font partie intégrante des présentes conditions. Sauf mention contraire, les abonnements
-          sont facturés mensuellement et sans engagement de durée : la résiliation prend effet à la
-          fin de la période déjà payée.
+          sont facturés au mois ou à l'année selon votre choix, avec renouvellement automatique et
+          sans autre engagement de durée : la résiliation prend effet à la fin de la période déjà
+          payée. Les conditions détaillées figurent dans les <a href="/legal/cgv">CGV</a> et les{" "}
+          <a href="/legal/paiement">conditions de paiement</a>.
         </p>
         <p>
           Les crédits d'enrichissement non consommés sur un cycle ne sont pas reportés au cycle
@@ -144,18 +148,20 @@ function Page() {
           immédiate (fraude, atteinte à la sécurité du Service).
         </p>
         <p>
-          À la résiliation, vos données sont conservées 30 jours pour permettre une éventuelle
-          récupération, puis supprimées définitivement, sous réserve des obligations légales de
-          conservation.
+          La résiliation de l'abonnement n'efface pas vos données. Vous pouvez les exporter, puis
+          supprimer votre compte à tout moment depuis Réglages → Compte : la suppression est
+          immédiate et définitive, sous réserve des obligations légales de conservation (notamment
+          comptables). Le détail figure dans la{" "}
+          <a href="/legal/confidentialite">politique de confidentialité</a>.
         </p>
       </section>
 
       <section>
         <h2 id="propriete">8. Propriété intellectuelle</h2>
         <p>
-          Sonavit, sa marque, son interface et son code restent la propriété exclusive de
-          l'éditeur. Vous conservez l'entière propriété des données que vous importez ou générez via
-          le Service (listes de prospects, séquences, workflows).
+          Sonavit, sa marque, son interface et son code restent la propriété exclusive de l'éditeur.
+          Vous conservez l'entière propriété des données que vous importez ou générez via le Service
+          (listes de prospects, séquences, workflows).
         </p>
       </section>
 
