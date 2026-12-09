@@ -137,6 +137,9 @@ export const LOYALTY_MAX_MONTHS = 10;
 
 export const LOYALTY_CAP_LABEL = "-20 %";
 
+/** Remise promise aux membres fondateurs (comptes créés pendant la bêta gratuite). Seule source. */
+export const FOUNDER_MEMBER_DISCOUNT_PERCENT = 30;
+
 export function formatEur(amount: number): string {
   return amount.toLocaleString("fr-FR", {
     minimumFractionDigits: 2,

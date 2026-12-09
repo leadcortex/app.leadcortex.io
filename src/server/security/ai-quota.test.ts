@@ -2,7 +2,7 @@
 
 import { describe, expect, test, vi } from "vitest";
 
-import { AI_QUOTA_RULES, consumeAiQuota } from "./ai-quota.server";
+import { AI_QUOTA_RULES, consumeAiQuota, currentAiQuotaRules } from "./ai-quota.server";
 import type { BetterAuthRateLimitStorage } from "./rate-limit.server";
 
 function memoryStorage(): BetterAuthRateLimitStorage & { counts: Map<string, number> } {
@@ -52,6 +52,23 @@ describe("consumeAiQuota", () => {
     storage.counts.set("ai:minute:u1", 10);
     await consumeAiQuota("u1", storage);
     expect(storage.counts.has("ai:jour:u1")).toBe(false);
+  });
+
+  test("bêta : plafond du jour à 30 par défaut, configurable", async () => {
+    vi.stubEnv("BETA_MODE", "true");
+    try {
+      expect(currentAiQuotaRules()).toEqual([
+        { name: "minute", window: 60, max: 10 },
+        { name: "jour", window: 86_400, max: 30 },
+      ]);
+      const storage = memoryStorage();
+      storage.counts.set("ai:jour:u1", 30);
+      await expect(consumeAiQuota("u1", storage)).resolves.toBe(86_400);
+      vi.stubEnv("BETA_AI_DAILY_LIMIT", "50");
+      await expect(consumeAiQuota("u1", storage)).resolves.toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   test("refuse quand le stockage refuse (Redis injoignable)", async () => {

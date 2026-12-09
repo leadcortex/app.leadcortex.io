@@ -2,6 +2,8 @@
 
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { getBeta } from "@server/billing/beta.functions";
+import { BETA_PAYMENTS_TEXT } from "@/components/payment/stripe-checkout";
 import { Check, Minus, ShieldCheck, ChevronRight, Calendar, Percent } from "@/components/icons";
 import { SiteNav, SiteFooter } from "@/components/layout/site-nav";
 import { ContentPageSkeleton } from "@/components/skeletons";
@@ -42,11 +44,22 @@ export const Route = createFileRoute("/pricing")({
       },
     ],
   }),
+  loader: () => getBeta(),
   pendingComponent: () => <ContentPageSkeleton />,
   component: PricingPage,
 });
 
-function PricingCard({ plan, annual, index }: { plan: Plan; annual: boolean; index: number }) {
+function PricingCard({
+  plan,
+  annual,
+  index,
+  beta,
+}: {
+  plan: Plan;
+  annual: boolean;
+  index: number;
+  beta: boolean;
+}) {
   const isFounder = plan.id === "founder";
   const currentPrice = annual ? plan.annualMonthly : plan.monthlyPrice;
 
@@ -102,7 +115,7 @@ function PricingCard({ plan, annual, index }: { plan: Plan; annual: boolean; ind
             : "border border-border bg-background hover:bg-surface"
         }`}
       >
-        {plan.ctaLabel}
+        {beta ? "Rejoindre la bêta" : plan.ctaLabel}
         <ChevronRight className="size-4" />
       </Link>
 
@@ -426,6 +439,7 @@ function PricingFaq() {
 
 function PricingPage() {
   const [annual, setAnnual] = useState(false);
+  const beta = Route.useLoaderData();
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -441,6 +455,11 @@ function PricingPage() {
           <p className="mx-auto mt-5 max-w-[54ch] text-base text-muted-foreground md:text-lg">
             Sans engagement. Sans frais cachés.
           </p>
+          {beta && (
+            <p role="status" className="mx-auto mt-4 max-w-[54ch] text-sm font-medium text-primary">
+              {BETA_PAYMENTS_TEXT}
+            </p>
+          )}
 
           <div className="mt-8 flex justify-center">
             <BillingToggle annual={annual} onChange={setAnnual} />
@@ -451,7 +470,7 @@ function PricingPage() {
       <section className="mx-auto max-w-7xl px-4 pb-12 md:px-6">
         <div className="grid gap-4 md:grid-cols-3 md:gap-5">
           {PLANS.map((plan, i) => (
-            <PricingCard key={plan.id} plan={plan} annual={annual} index={i} />
+            <PricingCard key={plan.id} plan={plan} annual={annual} index={i} beta={!!beta} />
           ))}
         </div>
       </section>

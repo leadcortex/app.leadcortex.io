@@ -47,7 +47,12 @@ vi.mock("../security/rate-limit.server", () => ({
 import { deleteAccountForRequest } from "../account/privacy.server";
 import { assertCreateQuota } from "../security/create-quota.server";
 import { grantsAccess, hasPaidAccess, PaymentRequiredError } from "./access.server";
-import { CANCEL_FAILED_MESSAGE, handlePortal, handleStripeWebhook } from "./stripe.server";
+import {
+  CANCEL_FAILED_MESSAGE,
+  handleCheckout,
+  handlePortal,
+  handleStripeWebhook,
+} from "./stripe.server";
 
 const USER = "11111111-1111-4111-8111-111111111111";
 const DAY = 86_400_000;
@@ -113,6 +118,40 @@ describe("garde d'abonnement", () => {
     vi.stubEnv("NODE_ENV", "production");
     mocks.offered = new Date(Date.now() + DAY);
     await expect(hasPaidAccess(USER)).resolves.toBe(true);
+  });
+});
+
+describe("bêta gratuite", () => {
+  const closed = async (response: Response) => {
+    expect(response.status).toBe(403);
+    expect(((await response.json()) as { error: string }).error).toMatch(/Bêta gratuite/);
+  };
+
+  it("bêta en cours : accès complet sans abonnement, même en production sans Stripe", async () => {
+    vi.stubEnv("STRIPE_SECRET_KEY", "");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("BETA_MODE", "true");
+    vi.stubEnv("BETA_END_DATE", new Date(Date.now() + DAY).toISOString());
+    await expect(hasPaidAccess(USER)).resolves.toBe(true);
+    await expect(assertCreateQuota("prospects", USER)).resolves.toBeUndefined();
+  });
+
+  it("bêta terminée (date passée) : retour au flux normal", async () => {
+    vi.stubEnv("BETA_MODE", "true");
+    vi.stubEnv("BETA_END_DATE", new Date(Date.now() - DAY).toISOString());
+    await expect(hasPaidAccess(USER)).resolves.toBe(false);
+    mocks.rows = [sub("trialing")];
+    await expect(hasPaidAccess(USER)).resolves.toBe(true);
+  });
+
+  it("paiement et portail fermés : aucune session Stripe", async () => {
+    vi.stubEnv("BETA_MODE", "true");
+    await closed(
+      await handleCheckout(post("/api/billing/checkout", { planId: "starter", cycle: "monthly" })),
+    );
+    mocks.rows = [sub("active")];
+    await closed(await handlePortal(post("/api/billing/portal", { action: "manage" })));
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

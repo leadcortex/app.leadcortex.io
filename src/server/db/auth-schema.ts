@@ -39,6 +39,8 @@ export const users = pgTable(
     lastLoginAt: timestamp("last_login_at", { withTimezone: true, mode: "date" }),
     // Rempli par le plugin twoFactor de Better Auth.
     twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
+    // Compte créé pendant la bêta gratuite (membre fondateur) ; posé à la création seulement.
+    founderSince: timestamp("founder_since", { withTimezone: true, mode: "date" }),
   },
   (table) => [uniqueIndex("users_email_unique").on(table.email)],
 );

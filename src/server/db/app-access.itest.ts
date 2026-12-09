@@ -105,9 +105,12 @@ function legacyDevelopmentToken(): string {
 
 beforeAll(async () => {
   vi.stubGlobal("fetch", fakeFetch);
+  // Inscription pendant la bêta : le compte doit être marqué membre fondateur.
+  vi.stubEnv("BETA_MODE", "true");
   expect(
     (await authCall("/api/auth/sign-up/email", { name: "Essai", email, password })).status,
   ).toBe(200);
+  vi.unstubAllEnvs();
   const link = await verificationLink(email);
   const verified = await handleBetterAuthRequest(
     new Request(new URL(link.pathname + link.search, appOrigin())),
@@ -232,6 +235,47 @@ describe("une seule porte : Better Auth", () => {
     expect(response?.status).toBe(200);
     const payload = (await response!.json()) as { accounts: Array<{ id: string }> };
     expect(payload.accounts.map((account) => account.id)).toEqual([mailAccountId]);
+  });
+
+  test("membre fondateur : posé à l'inscription en bêta, ni lc_app ni le navigateur ne le changent", async () => {
+    const founderOf = async (id: string) =>
+      (
+        await getAuthDatabase()
+          .select({ since: users.founderSince })
+          .from(users)
+          .where(eq(users.id, id))
+      )[0]?.since;
+    const since = await founderOf(userId);
+    expect(since).toBeInstanceOf(Date);
+    // Compte créé hors bêta : pas fondateur.
+    expect(await founderOf(otherUserId)).toBeNull();
+    // lc_app lit sa propre ligne mais n'a pas le droit d'écrire la colonne.
+    const [own] = await withUser(userId, (tx) =>
+      tx.select({ since: users.founderSince }).from(users).where(eq(users.id, userId)),
+    );
+    expect(own?.since?.getTime()).toBe(since!.getTime());
+    await expect(
+      withUser(userId, (tx) =>
+        tx.update(users).set({ founderSince: null }).where(eq(users.id, userId)),
+      ),
+    ).rejects.toThrow();
+    // Better Auth (input: false) refuse ou ignore le champ envoyé par le navigateur.
+    await authCall("/api/auth/update-user", { founderSince: null }, sessionCookie);
+    await authCall("/api/auth/sign-up/email", {
+      name: "Autre",
+      email: `fondateur-${run}@test.localhost`,
+      password,
+      founderSince: new Date().toISOString(),
+    });
+    expect((await founderOf(userId))?.getTime()).toBe(since!.getTime());
+    const [forged] = await getAuthDatabase()
+      .select({ id: users.id, since: users.founderSince })
+      .from(users)
+      .where(eq(users.email, `fondateur-${run}@test.localhost`));
+    if (forged) {
+      expect(forged.since).toBeNull();
+      await getAuthDatabase().delete(users).where(eq(users.id, forged.id));
+    }
   });
 
   test("après sign-out, le même cookie reçoit 401", async () => {

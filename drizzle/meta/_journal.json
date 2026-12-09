@@ -232,6 +232,13 @@
       "when": 1796831555224,
       "tag": "0032_sequences_envoi_droits_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796838020571,
+      "tag": "0033_membre_fondateur",
+      "breakpoints": true
     }
   ]
 }
