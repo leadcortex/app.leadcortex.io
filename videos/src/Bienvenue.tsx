@@ -1,6 +1,8 @@
 import React from "react";
 import {
   AbsoluteFill,
+  Img,
+  staticFile,
   Easing,
   Sequence,
   interpolate,
@@ -35,6 +37,29 @@ const SceneFade: React.FC<{ duration: number; children: React.ReactNode }> = ({
   return <AbsoluteFill style={{ opacity }}>{children}</AbsoluteFill>;
 };
 
+// Logo du site (mêmes tracés que frontend/components/brand), ratio conservé, proportions de l'en-tête.
+const LogoLockup: React.FC<{ size: number }> = ({ size }) => {
+  const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const s = spring({ frame: f, fps, config: { damping: 200 } });
+  const wordH = Math.round(size * 0.44);
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: Math.round(size * 0.28),
+        marginBottom: 48,
+        opacity: s,
+        scale: interpolate(s, [0, 1], [0.94, 1]),
+      }}
+    >
+      <Img src={staticFile("sonavit-mark.svg")} style={{ width: size, height: size }} />
+      <Img src={staticFile("sonavit-wordmark.svg")} style={{ height: wordH, width: (wordH * 1012) / 179 }} />
+    </div>
+  );
+};
+
 // ---------- Écran d'intro / de fin ----------
 const TitleScene: React.FC<{
   t: Theme;
@@ -56,6 +81,7 @@ const TitleScene: React.FC<{
     <AbsoluteFill
       style={{ justifyContent: "center", alignItems: "center", padding: 96, textAlign: "center" }}
     >
+      <LogoLockup size={sq ? 120 : 144} />
       {eyebrow ? (
         <div
           style={{
@@ -372,10 +398,11 @@ const Window: React.FC<{
   t: Theme;
   f: number;
   index: number;
+  total: number;
   label: string;
   cta: string;
   clickAt: number;
-}> = ({ t, f, index, label, cta, clickAt }) => {
+}> = ({ t, f, index, total, label, cta, clickAt }) => {
   const press = interpolate(f, [clickAt - 3, clickAt, clickAt + 5], [1, 0.94, 1], clamp);
   const from = [
     { x: 760, y: 560 },
@@ -402,7 +429,7 @@ const Window: React.FC<{
       </div>
       {/* barre latérale : une entrée par étape, l'étape courante en vert */}
       <div style={{ position: "absolute", left: 24, top: 80, width: 188 }}>
-        {[0, 1, 2, 3].map((i) => (
+        {Array.from({ length: total }).map((_, i) => (
           <div
             key={i}
             style={{
@@ -561,7 +588,7 @@ const StepScene: React.FC<{
       }}
     >
       <div style={{ transformOrigin: "0 0", scale }}>
-        <Window t={t} f={f} index={index} label={label} cta={cta} clickAt={clickAt} />
+        <Window t={t} f={f} index={index} total={total} label={label} cta={cta} clickAt={clickAt} />
       </div>
     </div>
   );
@@ -582,6 +609,8 @@ const StepScene: React.FC<{
   );
 };
 
+const NOMBRES = ["zéro", "une", "deux", "trois", "quatre", "cinq"];
+
 // ---------- Composition ----------
 export const Bienvenue: React.FC<BienvenueProps> = (p) => {
   const t: Theme = p;
@@ -592,7 +621,7 @@ export const Bienvenue: React.FC<BienvenueProps> = (p) => {
     <AbsoluteFill style={{ background: p.background, fontFamily: inter.fontFamily }}>
       <Sequence durationInFrames={intro} premountFor={FPS}>
         <SceneFade duration={intro}>
-          <TitleScene t={t} eyebrow={p.introEyebrow} title={p.introTitle} subtitle={p.introSubtitle} />
+          <TitleScene t={t} eyebrow={p.introEyebrow} title={p.introTitle} subtitle={p.introSubtitle.replace("{n}", NOMBRES[p.steps.length] ?? String(p.steps.length))} />
         </SceneFade>
       </Sequence>
       {p.steps.map((st, i) => (

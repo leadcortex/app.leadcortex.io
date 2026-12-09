@@ -1,5 +1,5 @@
 // FICHIER UNIQUE À MODIFIER : textes, couleurs et durées de la vidéo « Bienvenue ».
-// Les libellés des 4 étapes reprennent frontend/lib/onboarding/index.ts (ONBOARDING_STEPS).
+// Les libellés des étapes actives du MVP reprennent frontend/lib/onboarding/index.ts (ONBOARDING_STEPS).
 // Tout est aussi éditable dans Remotion Studio (panneau « Props » à droite).
 import { z } from "zod";
 import { zColor } from "@remotion/zod-types";
@@ -40,7 +40,7 @@ export type BienvenueProps = z.infer<typeof bienvenueSchema>;
 export const bienvenueDefaults: BienvenueProps = {
   introEyebrow: "Bienvenue",
   introTitle: "Bienvenue sur Sonavit",
-  introSubtitle: "Démarrez en quatre étapes.",
+  introSubtitle: "Démarrez en {n} étapes.", // {n} = nombre d'étapes en lettres
   stepWord: "Étape",
   steps: [
     {
@@ -53,16 +53,6 @@ export const bienvenueDefaults: BienvenueProps = {
       overview: "Obtenez des informations fiables et à jour.",
       cta: "En savoir plus",
     },
-    {
-      label: "Créer une séquence",
-      overview: "Automatisez vos prises de contact et engagez vos prospects.",
-      cta: "En savoir plus",
-    },
-    {
-      label: "Suivre vos résultats",
-      overview: "Analysez vos performances et convertissez plus.",
-      cta: "Découvrir",
-    },
   ],
   outroTitle: "À vous de jouer",
   outroSubtitle: "Commencez par ajouter vos premiers prospects.",
@@ -73,9 +63,9 @@ export const bienvenueDefaults: BienvenueProps = {
   muted: "#b4b4b4",
   accent: "#3fd07a",
   accentText: "#0d1f14",
-  introSeconds: 3.5,
-  stepSeconds: 4.5,
-  outroSeconds: 3.5,
+  introSeconds: 4,
+  stepSeconds: 7,
+  outroSeconds: 4,
 };
 
 export const FPS = 30;
