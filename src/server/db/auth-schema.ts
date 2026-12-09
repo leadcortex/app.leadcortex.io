@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  date,
   foreignKey,
   index,
   integer,
@@ -345,7 +346,92 @@ export const companies = pgTable(
     createdAt: createdAt(),
     updatedAt: createdAt("updated_at"),
   },
-  (table) => [index("companies_user_created_idx").on(table.userId, table.createdAt)],
+  (table) => [
+    index("companies_user_created_idx").on(table.userId, table.createdAt),
+    // Cible de la clé étrangère composée des affaires (deals).
+    uniqueIndex("companies_id_user_uidx").on(table.id, table.userId),
+  ],
+);
+
+// Tâches. prospect_id : clé étrangère composée (prospect_id, user_id) vers
+// prospects, ON DELETE SET NULL (prospect_id), posée dans la migration SQL
+// des droits (Drizzle ne sait pas limiter SET NULL à une colonne).
+export const tasks = pgTable(
+  "tasks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    prospectId: uuid("prospect_id"),
+    title: text("title").notNull(),
+    type: text("type").notNull(),
+    priority: text("priority").notNull().default("med"),
+    status: text("status").notNull().default("todo"),
+    done: boolean("done").notNull().default(false),
+    dueAt: timestamp("due_at", { withTimezone: true, mode: "date" }),
+    description: text("description"),
+    tags: text("tags")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    subtasks: jsonb("subtasks")
+      .$type<{ id: string; title: string; done: boolean }[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    createdAt: createdAt(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [
+    index("tasks_user_done_due_idx").on(table.userId, table.done, table.dueAt),
+    check("tasks_title_check", sql`char_length(${table.title}) between 1 and 200`),
+    check("tasks_type_check", sql`${table.type} in ('call', 'email', 'linkedin', 'follow-up')`),
+    check("tasks_priority_check", sql`${table.priority} in ('high', 'med', 'low')`),
+    check("tasks_status_check", sql`${table.status} in ('todo', 'in-progress', 'blocked', 'done')`),
+    check("tasks_description_check", sql`char_length(${table.description}) <= 2000`),
+    check("tasks_tags_check", sql`cardinality(${table.tags}) <= 20`),
+    check(
+      "tasks_subtasks_check",
+      sql`jsonb_typeof(${table.subtasks}) = 'array' and jsonb_array_length(${table.subtasks}) <= 50 and pg_column_size(${table.subtasks}) <= 32768`,
+    ),
+  ],
+);
+
+// Affaires. prospect_id et company_id : clés étrangères composées avec
+// ON DELETE SET NULL (colonne), posées dans la migration SQL des droits.
+export const deals = pgTable(
+  "deals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    prospectId: uuid("prospect_id"),
+    companyId: uuid("company_id"),
+    name: text("name").notNull(),
+    amountCents: integer("amount_cents").notNull().default(0),
+    currency: text("currency").notNull().default("eur"),
+    stage: text("stage").notNull().default("qualified"),
+    probability: integer("probability").notNull().default(0),
+    closeDate: date("close_date", { mode: "string" }),
+    nextStep: text("next_step"),
+    notes: text("notes"),
+    createdAt: createdAt(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [
+    index("deals_user_stage_idx").on(table.userId, table.stage),
+    check("deals_name_check", sql`char_length(${table.name}) between 1 and 200`),
+    check("deals_amount_check", sql`${table.amountCents} >= 0`),
+    check("deals_currency_check", sql`${table.currency} ~ '^[a-z]{3}$'`),
+    check(
+      "deals_stage_check",
+      sql`${table.stage} in ('qualified', 'proposal', 'negotiation', 'won', 'lost')`,
+    ),
+    check("deals_probability_check", sql`${table.probability} between 0 and 100`),
+    check("deals_next_step_check", sql`char_length(${table.nextStep}) <= 500`),
+    check("deals_notes_check", sql`char_length(${table.notes}) <= 5000`),
+  ],
 );
 
 // « Pourquoi maintenant » : SIREN confirmé par l'utilisateur pour un nom

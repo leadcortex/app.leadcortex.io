@@ -26,11 +26,11 @@ describe("normalizeLayout", () => {
     expect(
       normalizeLayout({
         ...base,
-        keys: ["people", "x", "people", "carte", "emails", "home", "hub", "tasks", "sequences"],
+        keys: ["people", "x", "people", "carte", "emails", "home", "hub", "tasks", "enrichment"],
         accountSide: "ailleurs",
         forceBubble: "yes",
       }),
-    ).toEqual({ ...base, keys: ["people", "emails", "home", "sequences"], forceBubble: false });
+    ).toEqual({ ...base, keys: ["people", "emails", "home", "enrichment"], forceBubble: false });
   });
 
   it("complète à 4 avec les clés du défaut absentes, dans l'ordre du défaut", () => {
@@ -43,7 +43,7 @@ describe("normalizeLayout", () => {
   });
 
   it("remplace un réglage de l'ancienne disposition (sans en-tête) par le défaut", () => {
-    expect(normalizeLayout({ keys: ["people", "companies", "home", "sequences"] })).toEqual(
+    expect(normalizeLayout({ keys: ["people", "companies", "home", "enrichment"] })).toEqual(
       DEFAULT_NAV_LAYOUT,
     );
   });
@@ -51,11 +51,11 @@ describe("normalizeLayout", () => {
 
 describe("hasBubble", () => {
   it("bulle seulement avec 5 sections et Academy en 1re ou bulle forcée", () => {
-    const keys = ["emails", "people", "companies", "home", "sequences"];
+    const keys = ["emails", "people", "companies", "home", "enrichment"];
     expect(hasBubble(DEFAULT_NAV_LAYOUT)).toBe(false);
     expect(hasBubble({ ...base, keys, forceBubble: false })).toBe(false);
     expect(hasBubble({ ...base, keys, forceBubble: true })).toBe(true);
-    const four = ["people", "home", "emails", "sequences"];
+    const four = ["people", "home", "emails", "enrichment"];
     expect(hasBubble({ ...base, keys: four, forceBubble: true })).toBe(false);
   });
 });
@@ -130,14 +130,14 @@ describe("buildBar", () => {
       "carte",
       "other",
     ]);
-    expect(allTargets(main[5]!)).toEqual(["/app/sequences", "/app/enrichment"]);
+    expect(allTargets(main[5]!)).toEqual(["/app/enrichment"]);
     expect(DEFAULT_NAV_LAYOUT.header).toBe("emails");
   });
 
   it("pages retirées dans « Autre », sans la page de l'en-tête ni module en pause", () => {
     const { bubble, main } = buildBar({
       ...DEFAULT_NAV_LAYOUT,
-      keys: ["people", "sequences", "companies", "carte"],
+      keys: ["people", "companies", "carte"],
     });
     expect(bubble).toBeNull();
     const other = main[main.length - 1]!;

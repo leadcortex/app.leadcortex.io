@@ -2,16 +2,6 @@
 
 import {
   analyticsSeries,
-  calls as demoCalls,
-  conversations as demoConversations,
-  deals as demoDeals,
-  emails as demoEmails,
-  leads as demoLeads,
-  meetings as demoMeetings,
-  sequences as demoSequences,
-  tasks as demoTasks,
-  visitors as demoVisitors,
-  workflows as demoWorkflows,
   type CallItem,
   type Conversation,
   type Deal,
@@ -38,22 +28,19 @@ export type MetricsSource = {
   sequences: Sequence[];
 };
 
-function pick<T>(live: T[] | undefined, demo: T[]): T[] {
-  return live && live.length > 0 ? live : demo;
-}
-
+/** Aucune donnée de démonstration : une source absente donne une liste vide. */
 export function resolveSource(state: Partial<MetricsSource>): MetricsSource {
   return {
-    leads: pick(state.leads, demoLeads),
-    tasks: pick(state.tasks, demoTasks),
-    deals: pick(state.deals, demoDeals),
-    emails: pick(state.emails, demoEmails),
-    meetings: pick(state.meetings, demoMeetings),
-    workflows: pick(state.workflows, demoWorkflows),
-    conversations: pick(state.conversations, demoConversations),
-    calls: pick(state.calls, demoCalls),
-    visitors: pick(state.visitors, demoVisitors),
-    sequences: pick(state.sequences as Sequence[] | undefined, demoSequences as Sequence[]),
+    leads: state.leads ?? [],
+    tasks: state.tasks ?? [],
+    deals: state.deals ?? [],
+    emails: state.emails ?? [],
+    meetings: state.meetings ?? [],
+    workflows: state.workflows ?? [],
+    conversations: state.conversations ?? [],
+    calls: state.calls ?? [],
+    visitors: state.visitors ?? [],
+    sequences: state.sequences ?? [],
   };
 }
 
@@ -123,7 +110,7 @@ export function volumeSeries(range: "7j" | "30j" | "90j") {
 }
 
 export function workflowRunsSeries(workflows: Workflow[]) {
-  const totalRuns = workflows.reduce((n, w) => n + w.runs, 0) || 240;
+  const totalRuns = workflows.reduce((n, w) => n + w.runs, 0);
   const days = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
   const weights = [0.16, 0.19, 0.14, 0.21, 0.18, 0.07, 0.05];
 

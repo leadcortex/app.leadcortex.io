@@ -18,7 +18,7 @@ import {
 import { AccountsCard } from "@/components/dashboard/accounts-card";
 import { DashboardHero } from "@/components/dashboard/dashboard-hero";
 import { SectionsCustomizer } from "@/components/dashboard/sections-customizer";
-import { TrendChart, type Range } from "@/components/dashboard/dashboard-charts";
+import type { Range } from "@/components/dashboard/dashboard-charts";
 import { InsightsCard } from "@/components/dashboard/agenda-cards";
 import { PipelineCard } from "@/components/dashboard/opportunity-cards";
 import type { Company } from "@/lib/data/mock-data";
@@ -145,14 +145,6 @@ const WIDGETS: WidgetDef[] = [
     section: "companies",
     visible: (d) => d.companies.length > 0,
     render: (d) => <AccountsCard companies={d.companies} />,
-  },
-  {
-    id: "trend",
-    label: "Volume de prospection",
-    size: 7,
-    section: "engagement",
-    visible: () => true,
-    render: (d) => <TrendChart range={d.range} onRangeChange={d.setRange} />,
   },
   {
     id: "channels",
@@ -286,26 +278,9 @@ function DashboardPage() {
         leads: store.leads,
         tasks: store.tasks,
         deals: store.deals,
-        emails: store.emails,
-        meetings: store.meetings,
-        workflows: store.workflows,
-        conversations: store.conversations,
-        calls: store.calls,
-        visitors: store.visitors,
-        sequences: store.sequences as never,
+        // Emails, RDV, workflows, appels, visiteurs, séquences : pas de source serveur pour le MVP.
       }),
-    [
-      store.leads,
-      store.tasks,
-      store.deals,
-      store.emails,
-      store.meetings,
-      store.workflows,
-      store.conversations,
-      store.calls,
-      store.visitors,
-      store.sequences,
-    ],
+    [store.leads, store.tasks, store.deals],
   );
 
   const kpis = useMemo(() => buildKpis(src), [src]);

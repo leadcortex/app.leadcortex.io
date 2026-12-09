@@ -27,7 +27,7 @@ const databaseAccessMessage =
   "Accès direct à la base interdit ici : passer par withUser (données utilisateur) ou par les modules d'authentification.";
 
 export default tseslint.config(
-  { ignores: ["dist", ".output", ".vinxi"] },
+  { ignores: ["dist", ".output", ".vinxi", "videos"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

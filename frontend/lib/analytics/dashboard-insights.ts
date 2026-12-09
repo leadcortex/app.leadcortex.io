@@ -2,12 +2,7 @@
 
 import { isPausedRoute } from "@/lib/core/feature-flags";
 import type { Lead } from "../data/mock-data";
-import {
-  channelMix,
-  volumeSeries,
-  workflowRunsSeries,
-  type MetricsSource,
-} from "./dashboard-metrics";
+import { channelMix, workflowRunsSeries, type MetricsSource } from "./dashboard-metrics";
 
 export type Tone = "primary" | "success" | "warning" | "destructive";
 
@@ -63,10 +58,6 @@ export function buildKpis(src: MetricsSource): DashboardKpi[] {
 }
 
 function allKpis(src: MetricsSource): Draft<DashboardKpi>[] {
-  const series = volumeSeries("7j");
-  const leadTrend = series.map((s) => s.leads);
-  const replyRateTrend = series.map((s) => (s.leads > 0 ? (s.replies / s.leads) * 100 : 0));
-
   const open = src.deals.filter((d) => d.stage !== "won" && d.stage !== "lost");
   const openTotal = open.reduce((n, d) => n + d.amount, 0);
   const weighted = open.reduce((n, d) => n + (d.amount * d.probability) / 100, 0);
@@ -83,7 +74,6 @@ function allKpis(src: MetricsSource): Draft<DashboardKpi>[] {
   const allRuns = runs.reduce((n, r) => n + r.success + r.failed, 0);
 
   const enriched = src.leads.filter((l) => Boolean(l.email) && Boolean(l.phone)).length;
-  const replyRate = Math.round(replyRateTrend.reduce((a, b) => a + b, 0) / replyRateTrend.length);
 
   return [
     {
@@ -93,16 +83,6 @@ function allKpis(src: MetricsSource): Draft<DashboardKpi>[] {
       hint: `${pct(enriched, src.leads.length)} % enrichis`,
       tone: "primary",
       href: "/app/people",
-      trend: { values: leadTrend, delta: halfDelta(leadTrend) },
-    },
-    {
-      id: "reply-rate",
-      label: "Taux de réponse",
-      value: `${replyRate} %`,
-      hint: "moyenne sur 7 jours",
-      tone: "success",
-      href: "/app/emails",
-      trend: { values: replyRateTrend, delta: halfDelta(replyRateTrend) },
     },
     {
       id: "pipeline",

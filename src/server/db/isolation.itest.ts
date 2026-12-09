@@ -295,6 +295,8 @@ describe("droits des rôles", () => {
         "mail_accounts",
         "user_profiles",
         "user_api_keys",
+        "tasks",
+        "deals",
         ...authOnly,
       ]),
     );
@@ -324,6 +326,7 @@ describe("droits des rôles", () => {
       auth_two_factors: { lc_auth: crud },
       auth_verifications: { lc_auth: crud },
       companies: { lc_app: crud },
+      deals: { lc_app: crud },
       company_sirens: { lc_app: crud },
       lead_list_items: { lc_app: crud },
       lead_lists: { lc_app: crud },
@@ -335,6 +338,7 @@ describe("droits des rôles", () => {
       prospect_activities: { lc_app: crud },
       prospects: { lc_app: crud },
       subscriptions: { lc_app: ["INSERT", "SELECT", "UPDATE"] },
+      tasks: { lc_app: crud },
       user_api_keys: { lc_app: crud },
       user_profiles: { lc_app: ["INSERT", "SELECT", "UPDATE"] },
       users: {

@@ -16,11 +16,11 @@ describe("useMobileNavLayout", () => {
   it("renvoie le réglage enregistré dès le premier rendu", () => {
     fakeWindow({
       "lc.layout.mobileNav.v2": JSON.stringify({
-        keys: ["emails", "people", "home", "sequences"],
+        keys: ["emails", "people", "home", "enrichment"],
         header: "carte",
       }),
     });
-    expect(renderToStaticMarkup(<LayoutProbe />)).toBe("<span>emails,people,home,sequences</span>");
+    expect(renderToStaticMarkup(<LayoutProbe />)).toBe("<span>emails,people,home,enrichment</span>");
   });
 });
 
@@ -47,7 +47,7 @@ describe("readMobileNavLayout", () => {
   it("relit ce qui a été enregistré (prioritaire sur l'ancien réglage)", () => {
     fakeWindow({ "lc.layout.hideAcademyMobile": "1" });
     const layout = {
-      keys: ["emails", "people", "home", "sequences", "companies"],
+      keys: ["emails", "people", "home", "enrichment", "companies"],
       header: "carte",
       accountSide: "right" as const,
       forceBubble: true,
