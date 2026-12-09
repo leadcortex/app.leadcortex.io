@@ -55,7 +55,7 @@ describe("assistant IA : modèle choisi", () => {
     expect(chooseModel(keys, "claude", "opus-5.5", {})?.picked).toBe("claude-opus-5-5");
     expect(chooseModel(keys, "mistral", "large", {})).toMatchObject({
       key: keys[0],
-      picked: "claude-opus-5-5",
+      picked: "claude-sonnet-5-5",
     });
     expect(chooseModel(keys, "chatgpt", "../x", {})?.picked).toBe("gpt-4.1-mini");
     expect(chooseModel([], "chatgpt", "gpt-5", {})).toBeNull();

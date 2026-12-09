@@ -43,7 +43,7 @@ const REASONING = (levels: EffortDef[], def: string, title = "Effort") => ({
 
 export const BRAND_MODELS: Record<AiBrand, BrandModels> = {
   claude: {
-    defaultModel: "opus-5.5",
+    defaultModel: "sonnet-5.5",
     models: [
       {
         id: "fable-5.2",

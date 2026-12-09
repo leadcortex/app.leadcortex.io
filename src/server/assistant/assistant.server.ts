@@ -43,7 +43,8 @@ type ProviderConfig =
 
 /** Fournisseurs pris en charge, du préféré au moins préféré quand plusieurs clés existent. */
 export const ASSISTANT_PROVIDERS: Record<OnboardingProvider, ProviderConfig> = {
-  Anthropic: { kind: "anthropic", model: "claude-opus-5-5" },
+  // Sonnet par défaut : Opus coûte bien plus cher pour ce travail (séquences, agent).
+  Anthropic: { kind: "anthropic", model: "claude-sonnet-5-5" },
   OpenAI: {
     kind: "openai-compatible",
     baseURL: "https://api.openai.com/v1",
