@@ -39,6 +39,7 @@ import { openAssistant } from "@/components/ai-assistant/assistant-bus";
 import { BrandLogoMark } from "@/components/brand/brand-logo-mark";
 import { useAppStore } from "@/lib/state/store";
 import { getOnboardingSnapshot, type OnboardingSnapshot } from "@/lib/onboarding";
+import { useSequences } from "@/hooks/use-sequences";
 import { useSidebarSide, oppositeSide } from "@/lib/core/layout-prefs";
 
 const STORAGE_KEY = "cortex.suggestion.width";
@@ -146,11 +147,12 @@ export function SuggestionCortex() {
   const isLeft = assistantSide === "left";
 
   const store = useAppStore();
+  const sequenceCount = useSequences().data?.length ?? 0;
 
   const snapshot = getOnboardingSnapshot({
     leads: store.leads,
     companies: store.companies,
-    sequences: store.sequences,
+    sequenceCount,
     workflows: store.workflows,
     deals: store.deals,
   });

@@ -1,0 +1,27 @@
+// frontend/routes/app/sequences/new.tsx
+
+import { createFileRoute } from "@tanstack/react-router";
+import { CreateFormSkeleton } from "@/components/skeletons";
+import { SequenceForm } from "@/components/sequences/sequence-form";
+
+export const Route = createFileRoute("/app/sequences/new")({
+  head: () => ({
+    meta: [
+      { title: "Nouvelle séquence · Sonavit" },
+      {
+        name: "description",
+        content:
+          "Créez une séquence de prospection : emails, messages LinkedIn et appels, ou faites générer un brouillon.",
+      },
+      { property: "og:title", content: "Nouvelle séquence · Sonavit" },
+      {
+        property: "og:description",
+        content: "Créez une séquence de prospection par email, LinkedIn et téléphone.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  pendingComponent: () => <CreateFormSkeleton />,
+  component: () => <SequenceForm />,
+});

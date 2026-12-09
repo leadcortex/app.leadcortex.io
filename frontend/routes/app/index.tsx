@@ -24,6 +24,7 @@ import { PipelineCard } from "@/components/dashboard/opportunity-cards";
 import type { Company } from "@/lib/data/mock-data";
 import { useAppStore } from "@/lib/state/store";
 import { getOnboardingSnapshot } from "@/lib/onboarding";
+import { useSequences } from "@/hooks/use-sequences";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { pipelineByStage, resolveSource } from "@/lib/analytics/dashboard-metrics";
 import {
@@ -59,17 +60,18 @@ export const Route = createFileRoute("/app/")({
 
 function DashboardRoute() {
   const store = useAppStore();
+  const sequenceCount = useSequences().data?.length ?? 0;
 
   const snapshot = useMemo(
     () =>
       getOnboardingSnapshot({
         leads: store.leads,
         companies: store.companies,
-        sequences: store.sequences,
+        sequenceCount,
         workflows: store.workflows,
         deals: store.deals,
       }),
-    [store.leads, store.companies, store.sequences, store.workflows, store.deals],
+    [store.leads, store.companies, sequenceCount, store.workflows, store.deals],
   );
 
   if (!store.hydrated) return <WelcomeSkeleton />;

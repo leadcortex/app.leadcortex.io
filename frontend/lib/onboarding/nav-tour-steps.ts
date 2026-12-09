@@ -48,6 +48,12 @@ export const NAV_TOUR_STEPS: NavTourStep[] = [
     text: "Complète vos fiches avec le registre public : identité de l'entreprise et ville.",
   },
   {
+    to: "/app/sequences",
+    mobileKey: "sequences",
+    title: "Séquences",
+    text: "Écrivez une suite d'étapes (email, LinkedIn, appel) ou faites-la générer, puis inscrivez-y des prospects. L'envoi automatique n'est pas encore actif.",
+  },
+  {
     to: "/app/emails",
     mobileKey: "emails",
     title: "Emails",

@@ -2,7 +2,6 @@
 
 import { isPausedRoute } from "@/lib/core/feature-flags";
 import type { Lead, Company, Workflow, Deal } from "../data/mock-data";
-import type { Sequence } from "../state/store";
 
 export type OnboardingLevel = "empty" | "partial" | "established";
 
@@ -64,8 +63,8 @@ const ALL_ONBOARDING_STEPS: readonly OnboardingStepDefinition[] = [
     id: "create-sequence",
     kind: "sequence",
     label: "Créer une séquence",
-    overview: "Automatisez vos prises de contact et engagez vos prospects.",
-    description: "Lancez des séquences d'emails personnalisées pour engager vos prospects.",
+    overview: "Préparez vos relances et engagez vos prospects.",
+    description: "Écrivez ou générez une séquence, puis inscrivez-y vos prospects.",
     href: "/app/sequences",
     cta: "En savoir plus",
   },
@@ -88,7 +87,8 @@ export const ONBOARDING_STEPS: readonly OnboardingStepDefinition[] = ALL_ONBOARD
 export type OnboardingStoreSlice = {
   leads: Lead[];
   companies: Company[];
-  sequences: Sequence[];
+  /** Nombre de séquences enregistrées sur le serveur. */
+  sequenceCount: number;
   workflows: Workflow[];
   deals: Deal[];
 };
@@ -106,13 +106,13 @@ function hasTrackedDeal(deals: Deal[]): boolean {
 }
 
 export function getOnboardingSnapshot(store: OnboardingStoreSlice): OnboardingSnapshot {
-  const { leads, companies, sequences, workflows, deals } = store;
+  const { leads, companies, sequenceCount, workflows, deals } = store;
 
   const step1Done = leads.length > 0 || companies.length > 0;
 
   const step2Done = step1Done && hasEnrichedContact(leads);
 
-  const step3Done = sequences.length > 0;
+  const step3Done = sequenceCount > 0;
 
   const step4Done = hasActiveWorkflow(workflows) || hasTrackedDeal(deals);
 
@@ -135,7 +135,7 @@ export function getOnboardingSnapshot(store: OnboardingStoreSlice): OnboardingSn
   const hasAnyBusinessData =
     leads.length > 0 ||
     companies.length > 0 ||
-    sequences.length > 0 ||
+    sequenceCount > 0 ||
     workflows.length > 0 ||
     deals.length > 0;
 

@@ -76,6 +76,7 @@ import {
   pruneEmptied,
   type ListPage,
 } from "@/lib/people/list-layout";
+import { EnrollDialog } from "@/components/sequences/enroll-dialog";
 import { ImportLeadsDialog } from "@/components/people/import-leads-dialog";
 import { TrashDialog } from "@/components/people/trash-dialog";
 import { LeadSheetDialog } from "@/components/people/lead-sheet-dialog";
@@ -148,6 +149,7 @@ function PeopleListContent() {
     hydrated,
   } = store;
   const [importOpen, setImportOpen] = useState(false);
+  const [sequenceIds, setSequenceIds] = useState<string[] | null>(null);
   const [trashOpen, setTrashOpen] = useState(false);
   // Tableur ouvert : `null` = fermé, sinon l'onglet à afficher ("all" ou l'id d'une liste).
   const [sheetTab, setSheetTab] = useState<string | null>(null);
@@ -510,6 +512,7 @@ function PeopleListContent() {
             navigator.clipboard?.writeText(lead.email);
             toast.success("Email copié");
           },
+          onSequence: () => setSequenceIds(multi ? Array.from(selectedIds) : [id]),
           onExport: () => bulkExport(multi ? Array.from(selectedIds) : [id]),
           onDelete: () => askDelete(multi ? Array.from(selectedIds) : [id]),
           isSaved: !!lead.saved,
@@ -575,6 +578,11 @@ function PeopleListContent() {
   const dialogs = (
     <>
       <ImportLeadsDialog open={importOpen} onOpenChange={setImportOpen} />
+      <EnrollDialog
+        open={sequenceIds !== null}
+        onOpenChange={(o) => !o && setSequenceIds(null)}
+        prospectIds={sequenceIds ?? []}
+      />
       <TrashDialog open={trashOpen} onOpenChange={setTrashOpen} />
       {sheetTab && (
         <LeadSheetDialog
@@ -1374,6 +1382,12 @@ function PeopleListContent() {
                 className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] text-foreground hover:bg-surface transition-colors"
               >
                 <Bookmark className="size-3.5" /> Sauvegarder
+              </button>
+              <button
+                onClick={() => setSequenceIds(Array.from(selectedIds))}
+                className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] text-foreground hover:bg-surface transition-colors"
+              >
+                <Send className="size-3.5" /> Séquence
               </button>
               <button
                 onClick={() => bulkExport()}
