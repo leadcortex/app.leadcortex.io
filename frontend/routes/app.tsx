@@ -187,7 +187,9 @@ function AppRouteSkeleton() {
 
   // Même mise en page que la vraie page : pas de saut quand elle arrive.
   if (pathname.startsWith("/app/agent")) {
-    return <div className="app-decor h-dvh overflow-hidden bg-background text-sm text-foreground" />;
+    return (
+      <div className="app-decor h-dvh overflow-hidden bg-background text-sm text-foreground" />
+    );
   }
 
   if (/^\/app\/(conversations|emails|carte)\/?$/.test(pathname)) {
@@ -199,10 +201,14 @@ function AppRouteSkeleton() {
 
 // Charge les prospects de l'utilisateur depuis le serveur (source de vérité).
 function useServerLeads() {
-  const { hydrated, leadsStatus, loadLeads } = useAppStore();
+  const { hydrated, leadsStatus, loadLeads, crmStatus, loadCrm } = useAppStore();
   useEffect(() => {
     if (hydrated && leadsStatus === "idle") void loadLeads();
   }, [hydrated, leadsStatus, loadLeads]);
+  // Tâches et affaires : même chargement (reprend d'abord les anciennes données du navigateur).
+  useEffect(() => {
+    if (hydrated && crmStatus === "idle") void loadCrm();
+  }, [hydrated, crmStatus, loadCrm]);
 }
 
 function AppLayout() {
