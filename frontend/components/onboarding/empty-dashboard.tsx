@@ -11,6 +11,7 @@ const STEP_COUNT_LABEL: Record<number, string> = { 2: "Deux", 3: "Trois", 4: "Qu
 import { PageHeader } from "@/components/common/ui-primitives";
 import { Button } from "@/components/ui/button";
 import { StepCard } from "./step-card";
+import { WelcomeVideo } from "./welcome-video";
 
 function BandAction({
   icon: Icon,
@@ -46,6 +47,8 @@ export function EmptyDashboard() {
         title={`Bonjour, ${firstName}.`}
         description={`${STEP_COUNT_LABEL[ONBOARDING_STEPS.length] ?? ONBOARDING_STEPS.length} étapes pour lancer votre prospection.`}
       />
+
+      <WelcomeVideo />
 
       <section aria-label="Étapes du démarrage" className="grid gap-4 @3xl:grid-cols-2">
         {ONBOARDING_STEPS.map((step, i) => (
