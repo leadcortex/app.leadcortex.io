@@ -434,6 +434,112 @@ export const deals = pgTable(
   ],
 );
 
+// Séquences de prospection. Étapes et inscriptions répètent user_id : les clés
+// étrangères composées interdisent de mélanger les données de deux utilisateurs.
+export const sequences = pgTable(
+  "sequences",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    goal: text("goal"),
+    status: text("status").notNull().default("draft"),
+    createdAt: createdAt(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [
+    index("sequences_user_created_idx").on(table.userId, table.createdAt),
+    uniqueIndex("sequences_id_user_uidx").on(table.id, table.userId),
+    check("sequences_name_check", sql`char_length(${table.name}) between 1 and 120`),
+    check("sequences_goal_check", sql`char_length(${table.goal}) <= 500`),
+    check(
+      "sequences_status_check",
+      sql`${table.status} in ('draft', 'active', 'paused', 'archived')`,
+    ),
+  ],
+);
+
+// delay_days : jours depuis l'inscription (cumulés, comme la sortie de l'IA).
+export const sequenceSteps = pgTable(
+  "sequence_steps",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sequenceId: uuid("sequence_id").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    type: text("type").notNull(),
+    delayDays: integer("delay_days").notNull().default(0),
+    subject: text("subject"),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.sequenceId, table.userId],
+      foreignColumns: [sequences.id, sequences.userId],
+      name: "sequence_steps_sequence_owner_fk",
+    }).onDelete("cascade"),
+    uniqueIndex("sequence_steps_sequence_position_uidx").on(table.sequenceId, table.position),
+    check("sequence_steps_position_check", sql`${table.position} between 0 and 11`),
+    check("sequence_steps_type_check", sql`${table.type} in ('email', 'linkedin', 'call')`),
+    check("sequence_steps_delay_check", sql`${table.delayDays} between 0 and 365`),
+    check("sequence_steps_subject_check", sql`char_length(${table.subject}) <= 200`),
+    check("sequence_steps_body_check", sql`char_length(${table.body}) between 1 and 5000`),
+  ],
+);
+
+// Inscription d'un prospect. current_step = position de la prochaine étape ;
+// next_run_at = moment où le moteur d'envoi doit la traiter (null = rien de prévu).
+export const sequenceEnrollments = pgTable(
+  "sequence_enrollments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sequenceId: uuid("sequence_id").notNull(),
+    prospectId: uuid("prospect_id").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("active"),
+    currentStep: integer("current_step").notNull().default(0),
+    nextRunAt: timestamp("next_run_at", { withTimezone: true, mode: "date" }),
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true, mode: "date" }),
+    gmailThreadId: text("gmail_thread_id"),
+    lastError: text("last_error"),
+    createdAt: createdAt(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.sequenceId, table.userId],
+      foreignColumns: [sequences.id, sequences.userId],
+      name: "sequence_enrollments_sequence_owner_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.prospectId, table.userId],
+      foreignColumns: [prospects.id, prospects.userId],
+      name: "sequence_enrollments_prospect_owner_fk",
+    }).onDelete("cascade"),
+    uniqueIndex("sequence_enrollments_sequence_prospect_uidx").on(
+      table.sequenceId,
+      table.prospectId,
+    ),
+    index("sequence_enrollments_status_next_run_idx").on(table.status, table.nextRunAt),
+    index("sequence_enrollments_prospect_idx").on(table.prospectId),
+    check(
+      "sequence_enrollments_status_check",
+      sql`${table.status} in ('active', 'paused', 'replied', 'finished', 'unsubscribed', 'error')`,
+    ),
+    check("sequence_enrollments_step_check", sql`${table.currentStep} between 0 and 12`),
+    check("sequence_enrollments_thread_check", sql`char_length(${table.gmailThreadId}) <= 200`),
+    check("sequence_enrollments_error_check", sql`char_length(${table.lastError}) <= 500`),
+  ],
+);
+
 // « Pourquoi maintenant » : SIREN confirmé par l'utilisateur pour un nom
 // d'entreprise de ses prospects (clé = lower(btrim(nom))). siren null :
 // l'utilisateur a indiqué qu'aucune entreprise proposée ne correspond.

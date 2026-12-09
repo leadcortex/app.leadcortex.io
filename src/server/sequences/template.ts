@@ -47,3 +47,36 @@ export function renderTemplate(text: string, values: TemplateValues): string {
   // Remplacement en une passe : une valeur contenant « {{...}} » n'est pas réinterprétée.
   return text.replace(VARIABLE_PATTERN, (_, name: TemplateVariable) => values[name]!.trim());
 }
+
+/** Valeurs d'un prospect : prénom = premier mot du nom, nom = la suite. */
+export function prospectTemplateValues(
+  prospect: { name: string | null; companyName: string | null; title: string | null },
+  signature: string | null | undefined,
+): TemplateValues {
+  const [prenom = "", ...rest] = (prospect.name ?? "").trim().split(/\s+/);
+  return {
+    prenom,
+    nom: rest.join(" "),
+    entreprise: prospect.companyName,
+    poste: prospect.title,
+    signature,
+  };
+}
+
+/** Première raison qui empêche d'envoyer les e-mails de la séquence à ce prospect, sinon null. */
+export function emailStepsProblem(
+  steps: { position: number; type: string; subject: string | null; body: string }[],
+  values: TemplateValues,
+): string | null {
+  for (const step of steps) {
+    if (step.type !== "email") continue;
+    try {
+      renderTemplate(step.subject ?? "", values);
+      renderTemplate(step.body, values);
+    } catch (error) {
+      if (error instanceof TemplateError) return `Étape ${step.position + 1} : ${error.message}`;
+      throw error;
+    }
+  }
+  return null;
+}

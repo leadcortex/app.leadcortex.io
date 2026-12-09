@@ -15,6 +15,9 @@ import {
   mailAccounts,
   prospectActivities,
   prospects,
+  sequenceEnrollments,
+  sequenceSteps,
+  sequences,
   subscriptions,
   tasks,
   userApiKeys,
@@ -48,6 +51,12 @@ export async function exportUserData(userId: string) {
     companySirens: await tx.select().from(companySirens).where(eq(companySirens.userId, userId)),
     tasks: await tx.select().from(tasks).where(eq(tasks.userId, userId)),
     deals: await tx.select().from(deals).where(eq(deals.userId, userId)),
+    sequences: await tx.select().from(sequences).where(eq(sequences.userId, userId)),
+    sequenceSteps: await tx.select().from(sequenceSteps).where(eq(sequenceSteps.userId, userId)),
+    sequenceEnrollments: await tx
+      .select()
+      .from(sequenceEnrollments)
+      .where(eq(sequenceEnrollments.userId, userId)),
     mailAccounts: await tx
       .select(mailAccountColumns)
       .from(mailAccounts)

@@ -1,8 +1,13 @@
 // src/server/sequences/template.test.ts
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
-import { renderTemplate, TemplateError } from "./template";
+import {
+  emailStepsProblem,
+  prospectTemplateValues,
+  renderTemplate,
+  TemplateError,
+} from "./template";
 
 const values = {
   prenom: "Claire",
@@ -45,5 +50,44 @@ describe("renderTemplate", () => {
 
   it("laisse un texte sans variable intact", () => {
     expect(renderTemplate("Rien à remplacer.", {})).toBe("Rien à remplacer.");
+  });
+});
+
+describe("valeurs du prospect et contrôle avant inscription", () => {
+  const steps = [
+    {
+      position: 0,
+      type: "email",
+      subject: "Question pour {{entreprise}}",
+      body: "Bonjour {{prenom}},\n\n{{signature}}",
+    },
+    { position: 1, type: "linkedin", subject: null, body: "Bonjour {{nom}}" },
+  ];
+
+  test("prénom = premier mot, nom = la suite", () => {
+    expect(
+      prospectTemplateValues({ name: " Ana  De Souza ", companyName: "Acme", title: null }, "Paul"),
+    ).toEqual({
+      prenom: "Ana",
+      nom: "De Souza",
+      entreprise: "Acme",
+      poste: null,
+      signature: "Paul",
+    });
+  });
+
+  test("prospect complet : aucun problème (LinkedIn non contrôlé)", () => {
+    const values = prospectTemplateValues({ name: "Ana", companyName: "Acme", title: "" }, "Paul");
+    expect(emailStepsProblem(steps, values)).toBeNull();
+  });
+
+  test.each([
+    [{ name: "", companyName: "Acme", title: "" }, "Paul", "{{prenom}}"],
+    [{ name: "Ana", companyName: null, title: "" }, "Paul", "{{entreprise}}"],
+    [{ name: "Ana", companyName: "Acme", title: "" }, "", "{{signature}}"],
+  ])("refus explicite : %o", (prospect, signature, variable) => {
+    const problem = emailStepsProblem(steps, prospectTemplateValues(prospect, signature));
+    expect(problem).toContain("Étape 1");
+    expect(problem).toContain(variable);
   });
 });
