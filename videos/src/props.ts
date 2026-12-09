@@ -9,7 +9,7 @@ export const bienvenueSchema = z.object({
   introEyebrow: z.string(),
   introTitle: z.string(),
   introSubtitle: z.string(),
-  stepWord: z.string(), // « Étape » -> « Étape 1 / 4 »
+  stepWord: z.string(), // « Étape » -> « Étape 1 / 3 »
   steps: z.array(
     z.object({
       label: z.string(),
@@ -53,6 +53,11 @@ export const bienvenueDefaults: BienvenueProps = {
       overview: "Obtenez des informations fiables et à jour.",
       cta: "En savoir plus",
     },
+    {
+      label: "Créer une séquence",
+      overview: "Préparez vos relances et engagez vos prospects.",
+      cta: "En savoir plus",
+    },
   ],
   outroTitle: "À vous de jouer",
   outroSubtitle: "Commencez par ajouter vos premiers prospects.",
@@ -64,7 +69,7 @@ export const bienvenueDefaults: BienvenueProps = {
   accent: "#3fd07a",
   accentText: "#0d1f14",
   introSeconds: 4,
-  stepSeconds: 7,
+  stepSeconds: 6,
   outroSeconds: 4,
 };
 
