@@ -250,7 +250,7 @@ type Actions = {
   importLeads: (
     inputs: ParsedLeadInput[],
     onProgress?: (done: number) => void,
-  ) => Promise<{ created: number; duplicates: number }>;
+  ) => Promise<{ created: number; duplicates: number; ids: string[] }>;
 
   toggleCompanySaved: (id: string) => void;
   addCompany: (c: Omit<Company, "id"> & { id?: string }) => Company;
@@ -717,7 +717,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           leads: [...created, ...s.leads],
           companies: created.reduce(withAutoCompany, s.companies),
         }));
-        return { created: created.length, duplicates };
+        return { created: created.length, duplicates, ids: created.map((l) => l.id) };
       },
     };
   }, []);

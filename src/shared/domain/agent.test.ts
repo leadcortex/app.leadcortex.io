@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { parseAgentReply, ruleBasedCommands } from "./agent";
+import { describeCommands } from "./agent-commands";
 
 describe("parseAgentReply", () => {
   it("garde les commandes connues et ignore le reste", () => {
@@ -46,6 +47,22 @@ describe("ruleBasedCommands", () => {
 
   it("ne déclenche rien sans demande reconnue", () => {
     expect(types("bonjour")).toEqual([]);
+  });
+});
+
+describe("dictionnaire de commandes", () => {
+  it("accepte to_list avec un nom et refuse to_list sans nom", () => {
+    const plan = parseAgentReply({
+      reply: "",
+      commands: [{ type: "to_list", name: "Lyon" }, { type: "to_list" }, { type: "open_map" }],
+    });
+    expect(plan?.commands).toEqual([{ type: "to_list", name: "Lyon" }, { type: "open_map" }]);
+  });
+
+  it("ne décrit au modèle que les commandes demandées", () => {
+    const text = describeCommands(["open_map"]);
+    expect(text).toContain("open_map");
+    expect(text).not.toContain("search");
   });
 });
 
