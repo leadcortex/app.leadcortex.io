@@ -19,6 +19,7 @@ import { reportError } from "../lib/core/error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { GlobalDropLayer } from "@/components/common/global-drop-layer";
 import { NativeTitleTooltip } from "@/components/ui/native-title-tooltip";
+import { CookieConsent } from "@/components/consent/cookie-banner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppStoreProvider } from "@/lib/state/store";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/lib/core/theme";
@@ -298,7 +299,12 @@ function RootLayout() {
   }
 
   if (pathname === "/") {
-    return <Outlet />;
+    return (
+      <>
+        <Outlet />
+        <CookieConsent />
+      </>
+    );
   }
 
   return (
@@ -310,6 +316,7 @@ function RootLayout() {
           </div>
         </div>
       </div>
+      <CookieConsent />
     </div>
   );
 }

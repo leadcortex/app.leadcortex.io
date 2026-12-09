@@ -15,6 +15,7 @@ import {
   PanelLeftOpen,
   Crown,
   Info,
+  HelpCircle,
   Sun,
   Moon,
   Monitor,
@@ -31,6 +32,7 @@ import { BrandLogoMark } from "@/components/brand/brand-logo-mark";
 import { LetterAvatar } from "@/components/ui/letter-avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { startNavTour } from "@/components/layout/nav-tour";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { useSettings } from "@/components/settings/settings-context";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -332,6 +334,14 @@ function UserMenu({
 
           <div className="p-1">
             <MenuButton icon={Settings} label="Paramètres" onClick={handleSettings} />
+            <MenuButton
+              icon={HelpCircle}
+              label="Visite guidée"
+              onClick={() => {
+                close();
+                startNavTour();
+              }}
+            />
             <ThemeQuickSwitch />
           </div>
 

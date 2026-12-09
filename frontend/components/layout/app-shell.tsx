@@ -29,6 +29,7 @@ import { HeaderSearch, type SearchPage } from "@/components/layout/header-search
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { AssistantSidebar } from "@/components/ai-assistant/assistant-sidebar";
 import { AssistantDockButton } from "@/components/ai-assistant/assistant-dock-button";
+import { NavTour } from "@/components/layout/nav-tour";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { SuggestionCortex } from "@/components/suggestion/suggestion-cortex";
 import { AppTabs, TabProvider } from "@/components/layout/app-tabs";

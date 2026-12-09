@@ -2,6 +2,7 @@
 
 import { Link } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { CookiePreferencesButton } from "@/components/consent/cookie-preferences-button";
 
 function Logo() {
   return <BrandLogo />;
@@ -66,7 +67,10 @@ export function SiteFooter() {
           />
         </div>
         <div className="mt-16 flex flex-col gap-4 pt-8 border-t border-border/60 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 Sonavit. Tous droits réservés.</p>
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span>© 2026 Sonavit. Tous droits réservés.</span>
+            <CookiePreferencesButton className="underline underline-offset-2 transition-colors hover:text-foreground" />
+          </p>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>Édité par Sonavit.</span>
             <a

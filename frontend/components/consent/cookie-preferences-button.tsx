@@ -11,7 +11,7 @@ type CookiePreferencesButtonProps = {
 export function CookiePreferencesButton({ className, children }: CookiePreferencesButtonProps) {
   return (
     <button type="button" onClick={openConsentPreferences} className={className}>
-      {children ?? "Gérer mes cookies"}
+      {children ?? "Gérer les cookies"}
     </button>
   );
 }

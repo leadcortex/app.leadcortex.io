@@ -62,6 +62,13 @@ describe.each([
   });
 });
 
+test("en production, refuse d'ignorer un e-mail faute de SMTP", async () => {
+  vi.stubEnv("SMTP_HOST", "");
+  vi.stubEnv("NODE_ENV", "production");
+  await expect(sendMail({ to: "a@x.test", ...message })).rejects.toThrow(/SMTP_HOST/);
+  expect(createTransport).not.toHaveBeenCalled();
+});
+
 describe("SMTP hébergé", () => {
   test("transmet les identifiants et exige le chiffrement hors du poste local", async () => {
     vi.stubEnv("SMTP_HOST", "smtp-relay.brevo.com");
