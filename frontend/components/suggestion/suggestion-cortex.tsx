@@ -257,7 +257,7 @@ export function SuggestionCortex() {
         <div
           role="separator"
           aria-orientation="vertical"
-          aria-label="Ouvrir Suggestion Cortex"
+          aria-label="Ouvrir les suggestions de l'assistant"
           title="Cliquer pour ouvrir · glisser vers l'extérieur pour ouvrir et ajuster"
           onPointerDown={startResizeFromCollapsed}
           className="group flex w-3 shrink-0 cursor-ew-resize touch-none select-none items-center justify-center"
@@ -272,7 +272,7 @@ export function SuggestionCortex() {
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label="Redimensionner le panneau Suggestion Cortex"
+      aria-label="Redimensionner le panneau des suggestions de l'assistant"
       title="Glisser pour redimensionner · tirer à fond pour replier · double-clic pour réinitialiser"
       onPointerDown={startResize}
       onDoubleClick={() => {
@@ -300,7 +300,7 @@ export function SuggestionCortex() {
         <header className="flex shrink-0 items-center gap-2 border-b border-border/60 px-3 py-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13px] font-medium">
-              {isFirstRun ? "Guide de démarrage" : "Suggestion Cortex"}
+              {isFirstRun ? "Guide de démarrage" : "Suggestions de l'assistant"}
             </p>
             <p className="truncate text-xs text-muted-foreground">
               {isFirstRun ? `${snapshot.steps.length} étapes pour commencer` : "Idées et raccourcis"}
@@ -332,7 +332,7 @@ export function SuggestionCortex() {
             className="flex h-9 w-full min-w-0 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
           >
             <BrandLogoMark size={14} />
-            <span className="truncate">Demander à Cortex</span>
+            <span className="truncate">Demander à l'assistant</span>
           </button>
         </footer>
       </div>
@@ -439,7 +439,7 @@ function DefaultSuggestionsPanel() {
           />
           <div className="min-w-0">
             <p className="text-pretty break-words text-[13px] font-semibold leading-snug">
-              Cortex a des idées.
+              L'assistant a des idées.
             </p>
             <p className="mt-1 text-pretty break-words text-xs leading-snug text-muted-foreground">
               Touchez une suggestion pour la lancer dans l'assistant.

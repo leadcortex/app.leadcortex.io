@@ -180,7 +180,7 @@ export function DashboardSkeleton() {
 
 export function DashboardRightPanelSkeleton() {
   return (
-    <SkeletonRegion label="Chargement du panneau Cortex" className="p-5 space-y-6">
+    <SkeletonRegion label="Chargement du panneau de l'assistant" className="p-5 space-y-6">
       <div>
         <Skeleton variant="text" className="mb-3 h-2.5 w-32" />
         <div className="space-y-2 rounded-xl border border-border bg-background p-4">

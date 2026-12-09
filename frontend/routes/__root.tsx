@@ -63,7 +63,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   
   let config = {
     icon: AlertCircle,
-    title: "Oups, Cortex a bugué",
+    title: "Oups, Sonavit a bugué",
     description: "Un problème inattendu est survenu. Pas de panique, notre dauphin fondateur est déjà sur le coup.",
     actionLabel: "Réessayer",
     onAction: () => {
