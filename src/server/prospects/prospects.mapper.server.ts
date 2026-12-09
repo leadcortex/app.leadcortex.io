@@ -46,6 +46,9 @@ export function rowToLead(row: ProspectRow): Lead {
     nextFollowUpAt: row.nextFollowUpAt?.toISOString(),
     lastContactedAt: row.lastContactedAt?.toISOString(),
     deletedAt: row.deletedAt?.toISOString(),
+    position: row.position,
+    // 0 = pages automatiques : inutile de l'envoyer.
+    page: row.page || undefined,
   };
   for (const [key, value] of Object.entries(optional)) {
     if (value !== null && value !== undefined) Object.assign(lead, { [key]: value });

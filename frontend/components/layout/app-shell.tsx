@@ -29,6 +29,7 @@ import { HeaderSearch, type SearchPage } from "@/components/layout/header-search
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { AssistantSidebar } from "@/components/ai-assistant/assistant-sidebar";
 import { AssistantDockButton } from "@/components/ai-assistant/assistant-dock-button";
+import { NavTour } from "@/components/layout/nav-tour";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { SuggestionCortex } from "@/components/suggestion/suggestion-cortex";
 import { AppTabs, TabProvider } from "@/components/layout/app-tabs";
@@ -122,7 +123,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 function AppShellBody({ children }: { children: ReactNode }) {
-  const pathname = useRouterState({ select: (r) => r.location.pathname });
+  // Mise en page d'après la page réellement affichée (resolvedLocation), pas celle visée :
+  // sinon l'ancienne page se retrouve dans la mise en page de la nouvelle pendant le chargement.
+  const pathname = useRouterState({
+    select: (r) => (r.resolvedLocation ?? r.location).pathname,
+  });
   const isMobile = useIsMobile();
   useKeyboardViewportVars();
   // « Style Render » : angles quasi droits sur les éléments de l'application

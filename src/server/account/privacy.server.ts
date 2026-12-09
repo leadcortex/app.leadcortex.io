@@ -9,10 +9,14 @@ import {
   companies,
   companySirens,
   complimentaryAccess,
+  deals,
+  leadListItems,
+  leadLists,
   mailAccounts,
   prospectActivities,
   prospects,
   subscriptions,
+  tasks,
   userApiKeys,
   userProfiles,
   users,
@@ -38,8 +42,12 @@ export async function exportUserData(userId: string) {
       .select()
       .from(prospectActivities)
       .where(eq(prospectActivities.userId, userId)),
+    leadLists: await tx.select().from(leadLists).where(eq(leadLists.userId, userId)),
+    leadListItems: await tx.select().from(leadListItems).where(eq(leadListItems.userId, userId)),
     companies: await tx.select().from(companies).where(eq(companies.userId, userId)),
     companySirens: await tx.select().from(companySirens).where(eq(companySirens.userId, userId)),
+    tasks: await tx.select().from(tasks).where(eq(tasks.userId, userId)),
+    deals: await tx.select().from(deals).where(eq(deals.userId, userId)),
     mailAccounts: await tx
       .select(mailAccountColumns)
       .from(mailAccounts)

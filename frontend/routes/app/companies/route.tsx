@@ -350,17 +350,19 @@ function CompaniesListContent() {
   const reorderCompanies = useCallback(
     (fromId: string, toId: string) => {
       if (fromId === toId) return;
-      const fromIdx = companies.findIndex((c) => c.id === fromId);
-      const toIdx = companies.findIndex((c) => c.id === toId);
+      // Partir de l'ordre affiché : passer en tri manuel ne doit pas faire sauter les lignes.
+      const shown = new Set(searched.map((c) => c.id));
+      const next = [...searched, ...companies.filter((c) => !shown.has(c.id))];
+      const fromIdx = next.findIndex((c) => c.id === fromId);
+      const toIdx = next.findIndex((c) => c.id === toId);
       if (fromIdx === -1 || toIdx === -1) return;
-      const next = [...companies];
       const [moved] = next.splice(fromIdx, 1);
       next.splice(toIdx, 0, moved);
       setCompanies(next);
       if (prefs.sortBy !== "manual") updatePrefs({ sortBy: "manual" });
       toast.success("Ordre mis à jour");
     },
-    [companies, setCompanies, prefs.sortBy, updatePrefs],
+    [companies, searched, setCompanies, prefs.sortBy, updatePrefs],
   );
 
   const bindContext = useCallback(

@@ -162,6 +162,48 @@
       "when": 1796563354866,
       "tag": "0022_acces_offert_droits_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796666038923,
+      "tag": "0023_lead_lists",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796666053291,
+      "tag": "0024_lead_lists_droits_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796723921950,
+      "tag": "0025_lead_list_pages",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796740714234,
+      "tag": "0026_prospect_pages",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796815775531,
+      "tag": "0027_tasks_deals",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796815781357,
+      "tag": "0028_tasks_deals_droits_rls",
+      "breakpoints": true
     }
   ]
 }

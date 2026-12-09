@@ -16,6 +16,7 @@ import {
   getAdminOverview,
   getAdminStatus,
   grantComplimentaryAccess,
+  listAdminJournal,
   listComplimentaryAccess,
   revokeComplimentaryAccess,
 } from "@server/auth/admin.functions";
@@ -166,7 +167,72 @@ function Overview() {
         <AuthSubmit disabled={busy}>Afficher les chiffres</AuthSubmit>
       </form>
       <ComplimentaryAccess />
+      <Journal />
     </AuthShell>
+  );
+}
+
+type JournalRow = { at: Date; action: string; ip: string | null; detail: string | null };
+
+const ACTION_LABELS: Record<string, string> = {
+  "admin.step_up": "Code validé",
+  "admin.step_up_failed": "Code refusé",
+  "admin.overview": "Chiffres affichés",
+  "admin.access.grant": "Accès offert",
+  "admin.access.revoke": "Accès retiré",
+  "admin.access.list": "Accès offerts affichés",
+  "admin.journal.list": "Journal affiché",
+};
+
+/** Journal des actions admin : repérer un code refusé ou une adresse IP inconnue. */
+function Journal() {
+  const router = useRouter();
+  const [rows, setRows] = useState<JournalRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { busy, run } = useSubmitLock();
+
+  const load = () => {
+    setError(null);
+    run(async () => {
+      try {
+        setRows(await listAdminJournal());
+      } catch {
+        setError("Session admin expirée.");
+        await router.invalidate();
+      }
+    });
+  };
+
+  return (
+    <div className="mt-12 space-y-4">
+      <h2 className="text-sm font-medium">Journal</h2>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={load}
+        className="text-[13px] font-medium text-primary hover:underline"
+      >
+        Afficher les 50 dernières actions
+      </button>
+      <AuthError message={error} />
+      {rows && (
+        <ul className="space-y-2 text-sm">
+          {rows.map((row, index) => (
+            <li key={index} className="break-all">
+              <span className="tabular-nums text-muted-foreground">
+                {new Date(row.at).toLocaleString("fr-FR")}
+              </span>{" "}
+              ·{" "}
+              <span className={row.action.endsWith("_failed") ? "text-destructive" : undefined}>
+                {ACTION_LABELS[row.action] ?? row.action}
+              </span>
+              {row.detail && <span className="text-muted-foreground"> · {row.detail}</span>}
+              {row.ip && <span className="text-muted-foreground"> · {row.ip}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

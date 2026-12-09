@@ -1,0 +1,2 @@
+ALTER TABLE "prospects" ADD COLUMN "page" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "prospects" ADD CONSTRAINT "prospects_page_check" CHECK ("prospects"."page" between 0 and 499);

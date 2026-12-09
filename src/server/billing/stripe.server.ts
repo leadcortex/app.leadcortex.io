@@ -261,7 +261,10 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
     return refuse(400, "Message illisible.");
   }
   const key = stripeKey();
-  const row = subscriptionFromEvent(event, key ? isLiveKey(key) : false);
+  // Sans clé valide (absente, ou sk_live_ hors production), le mode attendu est inconnu :
+  // 503 pour que Stripe réessaie plus tard au lieu de perdre l'événement.
+  if (!key) return refuse(503, "Paiement non configuré.");
+  const row = subscriptionFromEvent(event, isLiveKey(key));
   if (!row) return json(200, { ignored: true });
   try {
     await withUser(row.userId, (tx) =>

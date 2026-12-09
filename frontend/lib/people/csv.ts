@@ -202,3 +202,14 @@ export function prepareImport(rows: string[][]): CsvImportPreview {
   invalid += Math.max(0, body.length - CSV_MAX_ROWS);
   return { valid, invalid, duplicatesInFile, unknownHeaders };
 }
+
+/** Nom de fichier pour l'export d'une liste : « Salon Lyon » → « Salon Lyon.csv ». */
+export function csvFileName(listName: string): string {
+  const safe = listName
+    .replace(/[\/:*?"<>|\u0000-\u001f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^\.+/, "")
+    .slice(0, 100);
+  return `${safe || "prospects"}.csv`;
+}

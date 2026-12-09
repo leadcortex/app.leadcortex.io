@@ -1,6 +1,6 @@
 // src/server/prospects/prospects.server.ts
 
-import { and, count, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 
 import {
@@ -113,7 +113,8 @@ export async function listLeadsForRequest(
         .select()
         .from(prospects)
         .where(and(own(user.id), data.trash ? isNotNull(prospects.deletedAt) : alive))
-        .orderBy(desc(prospects.createdAt), desc(prospects.id))
+        // asc place les null (jamais rangés) à la fin : comportement par défaut de Postgres.
+        .orderBy(asc(prospects.position), desc(prospects.createdAt), desc(prospects.id))
         .limit(data.limit + 1)
         .offset(data.offset),
     );

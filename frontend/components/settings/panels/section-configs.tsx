@@ -159,23 +159,13 @@ export function PeopleSectionConfig() {
       <PanelGroup label="Affichage avancé">
         <RowsCard>
           <Row
-            title="Encadrer chaque tableau"
-            description="Chaque groupe de prospects est isolé dans son propre cadre."
-          >
-            <Switch
-              checked={prefs.tablesInOwnContainer}
-              onCheckedChange={(v) => update({ tablesInOwnContainer: v })}
-              aria-label="Encadrer chaque tableau"
-            />
-          </Row>
-          <Row
-            title="Masquer les décideurs connus"
-            description="La section suggestions de décideurs est cachée sur la liste."
+            title="Masquer la suggestion de prospects"
+            description="La section est cachée sur la page Prospects."
           >
             <Switch
               checked={prefs.hideKnownPeople}
               onCheckedChange={(v) => update({ hideKnownPeople: v })}
-              aria-label="Masquer les décideurs connus"
+              aria-label="Masquer la suggestion de prospects"
             />
           </Row>
         </RowsCard>

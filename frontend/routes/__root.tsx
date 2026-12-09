@@ -19,6 +19,7 @@ import { reportError } from "../lib/core/error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { GlobalDropLayer } from "@/components/common/global-drop-layer";
 import { NativeTitleTooltip } from "@/components/ui/native-title-tooltip";
+import { CookieConsent } from "@/components/consent/cookie-banner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppStoreProvider } from "@/lib/state/store";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/lib/core/theme";
@@ -233,12 +234,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;450;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap",
-      },
     ],
   }),
   shellComponent: RootShell,
@@ -298,7 +293,12 @@ function RootLayout() {
   }
 
   if (pathname === "/") {
-    return <Outlet />;
+    return (
+      <>
+        <Outlet />
+        <CookieConsent />
+      </>
+    );
   }
 
   return (
@@ -310,6 +310,7 @@ function RootLayout() {
           </div>
         </div>
       </div>
+      <CookieConsent />
     </div>
   );
 }

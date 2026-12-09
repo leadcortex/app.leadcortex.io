@@ -12,6 +12,7 @@ const on = (value: string | undefined) => value === "true";
 export const FEATURES = {
   academy: on(import.meta.env.VITE_FEATURE_ACADEMY),
   workflows: on(import.meta.env.VITE_FEATURE_WORKFLOWS),
+  sequences: on(import.meta.env.VITE_FEATURE_SEQUENCES),
   calls: on(import.meta.env.VITE_FEATURE_CALLS),
   visitors: on(import.meta.env.VITE_FEATURE_VISITORS),
   meetings: on(import.meta.env.VITE_FEATURE_MEETINGS),
@@ -37,6 +38,7 @@ const ROUTED_FEATURES: ReadonlyArray<{ route: string; label: string; key: Featur
   { route: "/app/academy", label: "Académie", key: "academy" },
   { route: "/app/workflows", label: "Workflows", key: "workflows" },
   { route: "/app/enrichment", label: "Enrichissement", key: "enrichment" },
+  { route: "/app/sequences", label: "Séquences", key: "sequences" },
   { route: "/app/calls", label: "Appels", key: "calls" },
   { route: "/app/visitors", label: "Visiteurs", key: "visitors" },
   { route: "/app/meetings", label: "Rendez-vous", key: "meetings" },

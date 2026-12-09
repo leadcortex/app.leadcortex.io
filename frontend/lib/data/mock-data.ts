@@ -26,6 +26,8 @@ export type Lead = {
   nextFollowUpAt?: string;
   lastContactedAt?: string;
   deletedAt?: string;
+  /** Page de « Tous les prospects » (0 partout = pages automatiques). */
+  page?: number;
 };
 
 export const leads: Lead[] = [

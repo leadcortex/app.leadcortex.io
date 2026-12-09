@@ -15,6 +15,7 @@ import {
   PanelLeftOpen,
   Crown,
   Info,
+  HelpCircle,
   Sun,
   Moon,
   Monitor,
@@ -31,12 +32,14 @@ import { BrandLogoMark } from "@/components/brand/brand-logo-mark";
 import { LetterAvatar } from "@/components/ui/letter-avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { startNavTour } from "@/components/layout/nav-tour";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { useSettings } from "@/components/settings/settings-context";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useAppStore } from "@/lib/state/store";
 import { betterAuthClient } from "@/lib/auth/better-auth-client";
 import { useTheme } from "@/lib/core/theme";
+import { isPausedRoute } from "@/lib/core/feature-flags";
 
 const COLLAPSE_STORAGE_KEY = "leadcortex:app-sidebar-collapsed";
 
@@ -45,7 +48,7 @@ type Group = { label: string; items: Item[] };
 
 // Sections du MVP uniquement. Les autres sont rangées dans mis-de-cote/
 // (voir mis-de-cote/README.md pour les remettre).
-const GROUPS: Group[] = [
+const ALL_GROUPS: Group[] = [
   {
     label: "Accueil",
     items: [{ to: "/app", label: "Dashboard", icon: LayoutDashboard, exact: true }],
@@ -68,6 +71,12 @@ const GROUPS: Group[] = [
     ],
   },
 ];
+
+// Même filtre que app-shell : une page en pause (feature-flags) n'apparaît pas.
+const GROUPS: Group[] = ALL_GROUPS.map((group) => ({
+  ...group,
+  items: group.items.filter((item) => !isPausedRoute(item.to)),
+})).filter((group) => group.items.length > 0);
 
 export function AppSidebar({ badges = {} }: { badges?: Record<string, string> }) {
   const pathname = useRouterState({ select: (r) => r.location.pathname });
@@ -332,6 +341,14 @@ function UserMenu({
 
           <div className="p-1">
             <MenuButton icon={Settings} label="Paramètres" onClick={handleSettings} />
+            <MenuButton
+              icon={HelpCircle}
+              label="Visite guidée"
+              onClick={() => {
+                close();
+                startNavTour();
+              }}
+            />
             <ThemeQuickSwitch />
           </div>
 

@@ -24,6 +24,8 @@ export async function sendMail(message: {
     throw new Error("Invalid e-mail recipient.");
   }
   if (!process.env.SMTP_HOST) {
+    // En production l'inscription par e-mail exige la vérification : l'absence de SMTP est une panne.
+    if (process.env.NODE_ENV === "production") throw new Error("SMTP_HOST is required in production.");
     // Pas de serveur d'envoi configuré : l'e-mail n'est pas envoyé (la connexion
     // Google reste possible). Le destinataire n'est pas journalisé.
     console.warn(`[mail] SMTP_HOST absent : e-mail « ${message.subject} » non envoyé.`);

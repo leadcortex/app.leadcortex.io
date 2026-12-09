@@ -10,13 +10,25 @@ describe("applySecurityHeaders", () => {
   test("pose les en-têtes communs", () => {
     const headers = new Headers();
     applySecurityHeaders(headers);
-    expect(headers.get("content-security-policy")).toBe(
-      "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
-    );
+    const csp = headers.get("content-security-policy") ?? "";
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toMatch(/script-src 'self' [^;]*'unsafe-inline'/);
+    expect(csp).toContain("object-src 'none'");
+    expect(csp).toContain("frame-ancestors 'self'");
+    expect(csp).toContain("worker-src 'self' blob:");
     expect(headers.get("x-frame-options")).toBe("SAMEORIGIN");
     expect(headers.get("permissions-policy")).toContain("camera=()");
     expect(headers.get("x-content-type-options")).toBe("nosniff");
     expect(headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+  });
+
+  test("CSP en production : scripts du domaine seulement, sans eval ni websocket", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const headers = new Headers();
+    applySecurityHeaders(headers);
+    const csp = headers.get("content-security-policy") ?? "";
+    expect(/script-src ([^;]*)/.exec(csp)?.[1]).toBe("'self' 'unsafe-inline' 'wasm-unsafe-eval'");
+    expect(csp).not.toContain("ws:");
   });
 
   test.each(["/reset-password", "/reset-password/"])("aucun référent sur %s", (pathname) => {

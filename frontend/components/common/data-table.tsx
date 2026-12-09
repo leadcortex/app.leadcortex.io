@@ -43,6 +43,11 @@ export type DataTableProps<T> = {
   onRangeAction?: (action: string, id: string, active: boolean) => void;
   onSelectAll?: (selected: boolean) => void;
   pageSize?: number;
+  /** Pages libres (taille variable) : remplacent le découpage par `pageSize`. */
+  pages?: T[][];
+  /** Page affichée (0 = première), pour piloter la pagination de l'extérieur. */
+  page?: number;
+  onPageChange?: (page: number) => void;
   showPagination?: boolean;
   forceVisibleScrollbar?: boolean;
   showSearch?: boolean;
@@ -83,6 +88,9 @@ function DataTable<T extends object>({
   onRangeAction,
   onSelectAll,
   pageSize = 10,
+  pages,
+  page,
+  onPageChange,
   showPagination = true,
   forceVisibleScrollbar = false,
   showSearch = true,
@@ -107,7 +115,12 @@ function DataTable<T extends object>({
   onColumnsChange,
 }: DataTableProps<T>) {
   const [search, setSearch] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
+  const [innerPage, setInnerPage] = useState(1);
+  const currentPage = page !== undefined ? page + 1 : innerPage;
+  const setCurrentPage = (p: number) => {
+    if (onPageChange) onPageChange(p - 1);
+    if (page === undefined) setInnerPage(p);
+  };
 
   const [columns, setColumns] = useState<Column<T>[]>(initialColumns);
   const [colWidths, setColWidths] = useState<Record<string, number>>({});
@@ -188,6 +201,7 @@ function DataTable<T extends object>({
   resetDragStateRef.current = () => {
     setDragging(null);
     setDragOver(null);
+    setRowLayout(null);
     setDraggedColKey(null);
     setDragOverColKey(null);
     setDropSide(null);
@@ -230,12 +244,21 @@ function DataTable<T extends object>({
     });
   }, [data, search, searchFields]);
 
-  const totalPages = Math.ceil(filteredData.length / pageSize) || 1;
+  const totalPages = pages
+    ? Math.max(1, pages.length)
+    : Math.ceil(filteredData.length / pageSize) || 1;
+  // Après une suppression, la page courante peut ne plus exister : revenir à la dernière.
+  if (page === undefined && innerPage > totalPages) setInnerPage(totalPages);
+  const pageStart = pages
+    ? pages.slice(0, currentPage - 1).reduce((n, p) => n + p.length, 0)
+    : (currentPage - 1) * pageSize;
   const paginatedData = useMemo(() => {
     if (!showPagination) return filteredData;
+    if (pages) return pages[currentPage - 1] ?? [];
     const start = (currentPage - 1) * pageSize;
     return filteredData.slice(start, start + pageSize);
-  }, [filteredData, currentPage, pageSize, showPagination]);
+  }, [filteredData, currentPage, pageSize, showPagination, pages]);
+  const paginated = pages ? pages.length > 1 : filteredData.length > pageSize;
 
   const rangeRowsRef = useRef(paginatedData);
   const rangeSelectedIdsRef = useRef(selectedIds);
@@ -590,9 +613,53 @@ function DataTable<T extends object>({
     setDragging(id);
   };
 
+  // Positions des lignes mesurées avant tout décalage : la cible se calcule sur ce plan
+  // fixe, sinon les lignes qui s'écartent sous le curseur changeraient la cible en boucle.
+  const [rowLayout, setRowLayout] = useState<{ tops: number[]; heights: number[] } | null>(null);
+
   const endRowDrag = () => {
     setDragging(null);
     setDragOver(null);
+    setRowLayout(null);
+  };
+
+  const handleBodyDragOver = (e: React.DragEvent<HTMLTableSectionElement>) => {
+    if (!reorderable || !draggingId || paginatedData.length === 0) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    const bodyTop = e.currentTarget.getBoundingClientRect().top;
+    let layout = rowLayout;
+    if (!layout || layout.tops.length !== paginatedData.length) {
+      const rects = Array.from(
+        e.currentTarget.querySelectorAll<HTMLElement>(":scope > tr[data-row-index]"),
+      ).map((tr) => tr.getBoundingClientRect());
+      layout = { tops: rects.map((r) => r.top - bodyTop), heights: rects.map((r) => r.height) };
+      setRowLayout(layout);
+    }
+    const y = e.clientY - bodyTop;
+    const hit = layout.tops.findIndex((top, i) => y < top + layout.heights[i]);
+    const id = keyExtractor(paginatedData[hit === -1 ? paginatedData.length - 1 : hit]);
+    if (dragOverId !== id) setDragOver(id);
+  };
+
+  const fromIndex = draggingId
+    ? paginatedData.findIndex((r) => keyExtractor(r) === draggingId)
+    : -1;
+  const overIndex = dragOverId
+    ? paginatedData.findIndex((r) => keyExtractor(r) === dragOverId)
+    : -1;
+  const rowShift = (i: number) => {
+    if (!rowLayout || fromIndex === -1 || overIndex === -1 || rowLayout.tops.length <= i) return 0;
+    const { tops, heights } = rowLayout;
+    const h = heights[fromIndex];
+    if (i === fromIndex) {
+      return overIndex > fromIndex
+        ? tops[overIndex] + heights[overIndex] - tops[fromIndex] - h
+        : tops[overIndex] - tops[fromIndex];
+    }
+    if (fromIndex < overIndex && i > fromIndex && i <= overIndex) return -h;
+    if (fromIndex > overIndex && i >= overIndex && i < fromIndex) return h;
+    return 0;
   };
 
   const rowHandle = (id: string, isDragging: boolean) => {
@@ -847,7 +914,19 @@ function DataTable<T extends object>({
             )}
           </tr>
         </thead>
-        <tbody>
+        <tbody
+          onDragOver={handleBodyDragOver}
+          onDragLeave={(e) => {
+            if (!dragOverId || e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+            setDragOver(null);
+          }}
+          onDrop={(e) => {
+            if (!reorderable || !draggingId) return;
+            e.preventDefault();
+            if (dragOverId && dragOverId !== draggingId) onReorder?.(draggingId, dragOverId);
+            endRowDrag();
+          }}
+        >
           {paginatedData.length === 0 ? (
             <tr>
               <td
@@ -862,50 +941,35 @@ function DataTable<T extends object>({
               const id = keyExtractor(row);
               const isSelected = selectable && selectedIds.has(id);
               const isDragging = draggingId === id;
-              const isDragOverRow = dragOverId === id && reorderable && !isDragging;
+              const shift = rowShift(rowIndex);
+              // Ligne venue d'un autre tableau : pas de place à ouvrir, on garde le trait d'insertion.
+              const isDragOverRow =
+                dragOverId === id && reorderable && !isDragging && fromIndex === -1;
 
               return (
                 <tr
                   key={id}
                   data-row-index={rowIndex}
                   data-dragging={isDragging ? "true" : undefined}
-                  data-drag-over={isDragOverRow ? "true" : undefined}
                   className={cn(
                     "border-b border-border last:border-0 transition-colors duration-200 group relative",
+                    rowLayout &&
+                      "transition-[transform,background-color] duration-150 ease-out motion-reduce:transition-none",
                     rowIndex % 2 === 1 && !isSelected && "bg-surface/25",
                     onRowClick && "cursor-pointer hover:bg-primary/[0.05]",
                     isSelected && "bg-primary/[0.07]",
+                    isDragging && rowLayout && "z-30 bg-primary/[0.06]",
                     isDragOverRow &&
                       "bg-primary/[0.04] [&>td]:bg-[linear-gradient(var(--primary),var(--primary))] [&>td]:bg-[length:100%_2px] [&>td]:bg-top [&>td]:bg-no-repeat",
                   )}
                   style={{
                     boxShadow: isSelected ? "inset 2px 0 0 0 var(--primary)" : undefined,
                     opacity: isDragging ? 0.4 : undefined,
+                    transform: shift ? `translateY(${shift}px)` : undefined,
                   }}
                   onClick={() => onRowClick?.(row)}
                   onDoubleClick={() => onRowDoubleClick?.(row)}
                   onContextMenu={(e) => onRowContextMenu?.(e, id)}
-                  onDragOver={(e) => {
-                    if (!reorderable || !draggingId) return;
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = "move";
-                  }}
-                  onDragEnter={() => {
-                    if (!reorderable || !draggingId) return;
-                    if (dragOverId !== id) setDragOver(id);
-                  }}
-                  onDragLeave={(e) => {
-                    if (!isDragOverRow) return;
-                    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
-                    setDragOver(null);
-                  }}
-                  onDrop={(e) => {
-                    if (!reorderable || !draggingId) return;
-                    e.preventDefault();
-                    const fromId = draggingId || e.dataTransfer.getData("text/plain");
-                    if (fromId && fromId !== id && onReorder) onReorder(fromId, id);
-                    endRowDrag();
-                  }}
                 >
                   {selectable && (
                     <td
@@ -1042,12 +1106,11 @@ function DataTable<T extends object>({
 
       {tableWrapper}
 
-      {showPagination && filteredData.length > pageSize && (
+      {showPagination && paginated && (
         <div className="flex shrink-0 items-center justify-between text-xs text-muted-foreground px-2 py-1">
           <span>
             <span className="font-medium text-foreground">
-              {(currentPage - 1) * pageSize + 1}-
-              {Math.min(currentPage * pageSize, filteredData.length)}
+              {pageStart + 1}-{pageStart + paginatedData.length}
             </span>{" "}
             sur {filteredData.length}
           </span>

@@ -2,6 +2,8 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalLayout } from "@/components/layout/legal-layout";
+import { NECESSARY_INVENTORY } from "@/lib/consent/consent-config";
+import { COMPANY } from "@/lib/legal/company";
 
 export const Route = createFileRoute("/legal/cookies")({
   head: () => ({
@@ -30,13 +32,14 @@ function Page() {
       eyebrow="Ressources légales"
       title="Politique de cookies"
       subtitle="Les traceurs utilisés sur le site et l'application, sans plus ni moins."
-      lastUpdated="1er août 2026"
+      lastUpdated={COMPANY.lastUpdated}
       sections={sections}
       currentHref="/legal/cookies"
     >
       <p>
-        Sonavit utilise un nombre volontairement restreint de cookies. Nous ne déposons pas de
-        traceurs publicitaires tiers et ne revendons aucune donnée de navigation.
+        Sonavit utilise un nombre volontairement restreint de cookies : uniquement des cookies
+        strictement nécessaires au fonctionnement du service. Nous ne déposons aucun traceur
+        publicitaire ni outil de mesure d'audience, et ne revendons aucune donnée de navigation.
       </p>
 
       <section>
@@ -44,44 +47,47 @@ function Page() {
         <p>
           Un cookie est un petit fichier déposé sur votre appareil lors de la visite d'un site, qui
           permet de conserver une information (session connectée, préférence d'affichage) entre deux
-          pages ou deux visites.
+          pages ou deux visites. Le stockage local du navigateur joue un rôle comparable.
         </p>
       </section>
 
       <section>
         <h2 id="categories">2. Les cookies utilisés</h2>
+        <p>
+          Les traceurs suivants sont strictement nécessaires : ils ne demandent pas de consentement
+          préalable (article 82 de la loi Informatique et Libertés).
+        </p>
         <ul>
-          <li>
-            <strong>Cookies strictement nécessaires :</strong> maintien de votre session connectée,
-            protection contre la falsification de requêtes (CSRF), mémorisation de vos préférences
-            d'interface (thème, langue). Ils ne nécessitent pas de consentement préalable,
-            conformément à la réglementation.
-          </li>
-          <li>
-            <strong>Cookies de mesure d'audience :</strong> statistiques de fréquentation
-            anonymisées, utilisées pour comprendre l'usage général du site et prioriser les
-            améliorations produit. Configurés pour ne pas nécessiter de consentement lorsqu'ils
-            respectent les critères d'exemption de la CNIL ; sinon, soumis à votre consentement.
-          </li>
-          <li>
-            <strong>Cookies fonctionnels tiers :</strong> le cas échéant, pour l'intégration de
-            certains services (par exemple un widget de support), soumis à votre consentement
-            préalable.
-          </li>
+          {NECESSARY_INVENTORY.map((item) => (
+            <li key={item.name}>
+              <strong>{item.name}</strong> ({item.kind === "cookie" ? "cookie" : "stockage local"})
+              : {item.purpose}
+            </li>
+          ))}
         </ul>
         <p>
-          Sonavit ne dépose aucun cookie publicitaire ni de traçage cross-site à des fins
-          commerciales.
+          <strong>Mesure d'audience, marketing, services tiers intégrés :</strong> aucun outil de ce
+          type n'est actif aujourd'hui. Si nous en ajoutons un, il ne sera activé qu'avec votre
+          consentement, que vous pourrez refuser ou retirer aussi simplement que l'accepter.
+        </p>
+        <p>
+          <strong>Polices :</strong> les polices du site sont servies par nos propres serveurs.
+          Leur affichage ne contacte aucun service tiers.
+        </p>
+        <p>
+          <strong>Carte et paiement :</strong> l'affichage de la carte appelle le service de fonds
+          de carte OpenFreeMap, et la page de paiement est fournie par Stripe, qui peut déposer ses
+          propres traceurs techniques de sécurité et de prévention de la fraude. Voir la{" "}
+          <a href="/legal/confidentialite#sous-traitants">politique de confidentialité</a>.
         </p>
       </section>
 
       <section>
         <h2 id="duree">3. Durée de conservation</h2>
         <p>
-          Les cookies de session expirent à la fermeture du navigateur ou à la déconnexion. Les
-          cookies de préférence et de mesure d'audience sont conservés 13 mois maximum, conformément
-          aux recommandations de la CNIL, avant d'être automatiquement supprimés ou de nécessiter un
-          nouveau consentement.
+          Les durées de chaque traceur sont indiquées ci-dessus. Vos choix de cookies (cookie
+          lc_consent) sont conservés 6 mois, conformément aux recommandations de la CNIL, avant de
+          vous être redemandés.
         </p>
       </section>
 
@@ -89,9 +95,10 @@ function Page() {
         <h2 id="gestion">4. Gérer vos préférences</h2>
         <p>
           Vous pouvez à tout moment modifier vos préférences de cookies non essentiels depuis le
-          bandeau affiché lors de votre première visite, ou en réinitialisant les cookies du site
-          depuis les réglages de votre navigateur. Le blocage des cookies strictement nécessaires
-          peut empêcher le bon fonctionnement de l'application (perte de session notamment).
+          bandeau affiché lors de votre première visite, ou en supprimant les cookies et les données
+          du site depuis les réglages de votre navigateur. Le blocage des cookies strictement
+          nécessaires peut empêcher le bon fonctionnement de l'application (perte de session
+          notamment).
         </p>
       </section>
     </LegalLayout>

@@ -1,5 +1,7 @@
 // frontend/lib/core/legal-config.ts
 
+import { COMPANY } from "@/lib/legal/company";
+
 export const A_COMPLETER = "[À COMPLÉTER]";
 
 export type LegalEntityType = "societe" | "entrepreneur-individuel";
@@ -40,34 +42,32 @@ export type LegalConfig = {
   };
 };
 
+const orTodo = (v: string | null) => v ?? A_COMPLETER;
+
+// Les valeurs viennent de frontend/lib/legal/company.ts (seul fichier à remplir).
 export const LEGAL: LegalConfig = {
-  brand: "Sonavit",
-  domain: "sonavit.com",
-  lastUpdated: "6 novembre 2026",
+  brand: COMPANY.brand,
+  domain: COMPANY.domain,
+  lastUpdated: COMPANY.lastUpdated,
   entity: {
     type: "societe",
-    name: A_COMPLETER,
-    form: "SAS",
-    capital: A_COMPLETER,
-    address: A_COMPLETER,
-    siren: A_COMPLETER,
-    registry: A_COMPLETER,
-    vatNumber: A_COMPLETER,
-    phone: A_COMPLETER,
-    publicationDirector: A_COMPLETER,
+    name: COMPANY.name,
+    form: orTodo(COMPANY.legalForm),
+    capital: orTodo(COMPANY.capital),
+    address: orTodo(COMPANY.address),
+    siren: orTodo(COMPANY.siren),
+    registry: orTodo(COMPANY.registry),
+    vatNumber: orTodo(COMPANY.vatNumber),
+    phone: orTodo(COMPANY.phone),
+    publicationDirector: orTodo(COMPANY.publicationDirector),
   },
   host: {
-    name: A_COMPLETER,
-    address: A_COMPLETER,
+    name: COMPANY.host.name,
+    address: orTodo(COMPANY.host.address),
     phone: A_COMPLETER,
     dataLocation: A_COMPLETER,
   },
-  contacts: {
-    general: "contact@sonavit.com",
-    legal: "legal@sonavit.com",
-    privacy: "privacy@sonavit.com",
-    security: "security@sonavit.com",
-  },
+  contacts: COMPANY.emails,
   processors: {
     payment: "Stripe Payments Europe, Ltd. (Irlande)",
   },

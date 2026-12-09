@@ -101,7 +101,7 @@ export function PromptLibraryPanel({
     setTemplates(next);
   };
 
-  const useNow = (text: string) => {
+  const applyPrompt = (text: string) => {
     onUsePrompt(text);
     pushRecent(text, currentCtx);
     onOpenChange(false);
@@ -184,7 +184,7 @@ export function PromptLibraryPanel({
                 >
                   <button
                     type="button"
-                    onClick={() => useNow(t.body)}
+                    onClick={() => applyPrompt(t.body)}
                     className="min-w-0 flex-1 text-left"
                   >
                     <span className="flex items-center gap-1.5">
@@ -246,7 +246,7 @@ export function PromptLibraryPanel({
               <li key={`${r.at}-${i}`}>
                 <button
                   type="button"
-                  onClick={() => useNow(r.text)}
+                  onClick={() => applyPrompt(r.text)}
                   className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-secondary/50"
                 >
                   <span className="mt-0.5 size-1.5 shrink-0 rounded-full bg-muted-foreground/50" />

@@ -4,7 +4,7 @@ export const CONSENT_VERSION = 1;
 export const CONSENT_COOKIE_NAME = "lc_consent";
 export const CONSENT_MAX_AGE_SECONDS = 60 * 60 * 24 * 182;
 
-export type ConsentCategoryId = "analytics" | "embeds";
+export type ConsentCategoryId = "analytics" | "marketing" | "embeds";
 
 export type ConsentCategory = {
   id: ConsentCategoryId;
@@ -18,12 +18,21 @@ export type ConsentCategory = {
 export const OPTIONAL_CATEGORIES: ConsentCategory[] = [
   {
     id: "analytics",
-    enabled: false,
+    enabled: true,
     label: "Mesure d'audience",
     description:
-      "Nous aide à comprendre comment le site est utilisé afin d'améliorer le produit. Les données servent uniquement à Sonavit.",
+      "Nous aide à comprendre comment le site est utilisé afin d'améliorer le produit. Aucun outil de ce type n'est actif aujourd'hui : votre choix s'appliquera si nous en ajoutons un.",
     providers: [],
     cookiePrefixes: ["_ga", "_gid", "_pk_", "_hj", "ph_", "plausible"],
+  },
+  {
+    id: "marketing",
+    enabled: true,
+    label: "Marketing",
+    description:
+      "Permet de mesurer nos campagnes et de vous proposer des contenus adaptés. Aucun outil de ce type n'est actif aujourd'hui : votre choix s'appliquera si nous en ajoutons un.",
+    providers: [],
+    cookiePrefixes: ["_fbp", "_gcl", "li_", "_ttp"],
   },
   {
     id: "embeds",

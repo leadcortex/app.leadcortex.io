@@ -8,6 +8,8 @@ import {
   Download,
   Eye,
   EyeOff,
+  FileSpreadsheet,
+  Layers,
   LayoutGrid,
   List as ListIcon,
   Mail,
@@ -25,6 +27,7 @@ import {
   type LucideIcon,
 } from "@/components/icons";
 import { LetterAvatar } from "@/components/ui/letter-avatar";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CompanyLogo } from "@/components/company-logo";
 import type { ContextMenuSection } from "@/components/common/context-menu";
 import { cn } from "@/lib/core/utils";
@@ -92,6 +95,15 @@ export type LeadContextActions = {
   onEnrich?: () => void;
   onDelete: () => void;
   onSequence?: () => void;
+  /** Listes où ranger la sélection (une entrée par liste). */
+  lists?: { id: string; name: string }[];
+  onAddToList?: (listId: string) => void;
+  /** Nouvelle liste qui contient la sélection. */
+  onNewList?: () => void;
+  /** Pages de « Tous les prospects » : « Déplacer vers › Page N ». */
+  pageCount?: number;
+  currentPage?: number;
+  onMoveToPage?: (page: number) => void;
   isSaved: boolean;
   hasEmail: boolean;
   hasPhone: boolean;
@@ -154,6 +166,64 @@ export function buildLeadContextMenu(actions: LeadContextActions): ContextMenuSe
       ],
     },
     {
+      id: "ranger",
+      label: "Ranger",
+      items: [
+        ...(actions.onMoveToPage && (actions.pageCount ?? 0) > 0
+          ? [
+              {
+                id: "move-page",
+                label: "Déplacer vers",
+                icon: Layers,
+                onSelect: () => {},
+                children: [
+                  ...Array.from({ length: actions.pageCount! }, (_, i) => ({
+                    id: `page-${i}`,
+                    label: `Page ${i + 1}${i === actions.currentPage ? " (actuelle)" : ""}`,
+                    onSelect: () => actions.onMoveToPage!(i),
+                  })),
+                  {
+                    id: "page-new",
+                    label: "Nouvelle page",
+                    icon: Plus,
+                    separatorBefore: true,
+                    onSelect: () => actions.onMoveToPage!(actions.pageCount!),
+                  },
+                ],
+              },
+            ]
+          : []),
+        ...(actions.onAddToList || actions.onNewList
+          ? [
+              {
+                id: "lists",
+                label: "Ajouter à une liste",
+                icon: FileSpreadsheet,
+                onSelect: () => {},
+                children: [
+                  ...(actions.lists ?? []).map((l) => ({
+                    id: `list-${l.id}`,
+                    label: l.name,
+                    onSelect: () => actions.onAddToList?.(l.id),
+                  })),
+                  ...(actions.onNewList
+                    ? [
+                        {
+                          id: "list-new",
+                          label: "Nouvelle liste",
+                          icon: Plus,
+                          separatorBefore: !!actions.lists?.length,
+                          onSelect: actions.onNewList,
+                        },
+                      ]
+                    : []),
+                ],
+              },
+            ]
+          : []),
+      ],
+    },
+    {
       id: "utils",
       label: "Copier / exporter",
       items: [
@@ -194,196 +264,141 @@ export type SettingsMenuProps = {
 
 export function SettingsMenu({ prefs, onChange }: SettingsMenuProps) {
   const [open, setOpen] = useState(false);
-  const [style, setStyle] = useState<CSSProperties | null>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  const WIDTH = 280;
-  const computeStyle = useCallback(() => {
-    if (!triggerRef.current) return;
-    const r = triggerRef.current.getBoundingClientRect();
-    const vh = window.innerHeight;
-    const vw = window.innerWidth;
-    const spaceBelow = vh - r.bottom - 8;
-    const spaceAbove = r.top - 8;
-    const openUp = spaceBelow < 400 && spaceAbove > spaceBelow;
-
-    setStyle({
-      position: "fixed",
-      top: openUp ? undefined : r.bottom + 6,
-      bottom: openUp ? vh - r.top + 6 : undefined,
-      left: Math.max(8, Math.min(r.left, vw - WIDTH - 8)),
-      width: WIDTH,
-      maxHeight: Math.min(520, openUp ? spaceAbove - 4 : spaceBelow - 4),
-      zIndex: 9999,
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    computeStyle();
-    const onResize = () => computeStyle();
-    const onScroll = () => computeStyle();
-    window.addEventListener("resize", onResize);
-    window.addEventListener("scroll", onScroll, true);
-    return () => {
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("scroll", onScroll, true);
-    };
-  }, [open, computeStyle]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as HTMLElement;
-      if (triggerRef.current?.contains(t)) return;
-      if (panelRef.current?.contains(t)) return;
-      setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
   return (
     <>
       <button
-        ref={triggerRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(true)}
         aria-label="Paramètres d'affichage"
         title="Paramètres d'affichage"
         className={cn(
           "pointer-events-auto grid size-9 md:size-10 shrink-0 place-items-center rounded-full",
           "border border-border bg-background text-foreground",
           "shadow-[0_8px_24px_-8px_color-mix(in_oklab,var(--foreground)_25%,transparent)]",
-          "hover:bg-surface active:translate-y-[1px] transition-all",
+          "hover:bg-surface transition-colors",
           open && "border-primary/50 bg-primary/5 text-primary",
         )}
       >
         <Settings className="size-4 md:size-[15px]" />
       </button>
-
-      {open &&
-        style &&
-        createPortal(
-          <div
-            ref={panelRef}
-            style={style}
-            className="overflow-y-auto rounded-xl border border-border bg-popover shadow-2xl animate-in fade-in-0 zoom-in-95 p-1"
-          >
-            <p className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-              Vue
-            </p>
-            <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg border border-border bg-surface/40 mx-1.5 mb-2">
-              <SegBtn
-                active={prefs.view === "table"}
-                onClick={() => onChange({ view: "table" })}
-                icon={ListIcon}
-                label="Tableau"
-              />
-              <SegBtn
-                active={prefs.view === "cards"}
-                onClick={() => onChange({ view: "cards" })}
-                icon={LayoutGrid}
-                label="Cartes"
-              />
-            </div>
-
-            <p className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-              Densité
-            </p>
-            <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg border border-border bg-surface/40 mx-1.5 mb-2">
-              <SegBtn
-                active={prefs.density === "comfortable"}
-                onClick={() => onChange({ density: "comfortable" })}
-                icon={Maximize2}
-                label="Confort"
-              />
-              <SegBtn
-                active={prefs.density === "compact"}
-                onClick={() => onChange({ density: "compact" })}
-                icon={ListIcon}
-                label="Compact"
-              />
-            </div>
-
-            <p className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-              Lignes par page
-            </p>
-            <div className="grid grid-cols-4 gap-1 p-0.5 rounded-lg border border-border bg-surface/40 mx-1.5 mb-2">
-              {PAGE_SIZE_OPTIONS.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => onChange({ pageSize: n })}
-                  className={cn(
-                    "px-2 py-1 text-[11px] rounded-md transition-colors",
-                    prefs.pageSize === n
-                      ? "bg-background shadow-sm text-foreground font-medium"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-
-            <p className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-              Colonnes visibles
-            </p>
-            <div className="space-y-0.5 px-1.5 mb-2">
-              <ToggleRow
-                label="Signaux"
-                icon={Radio}
-                active={prefs.showSignals}
-                onToggle={() => onChange({ showSignals: !prefs.showSignals })}
-              />
-              <ToggleRow
-                label="Scores"
-                icon={Sparkles}
-                active={prefs.showScores}
-                onToggle={() => onChange({ showScores: !prefs.showScores })}
-              />
-              <ToggleRow
-                label="Étapes"
-                icon={Bookmark}
-                active={prefs.showStages}
-                onToggle={() => onChange({ showStages: !prefs.showStages })}
-              />
-            </div>
-
-            <p className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-              Affichage avancé
-            </p>
-            <div className="space-y-0.5 px-1.5">
-              <ToggleRow
-                label={
-                  prefs.hideKnownPeople
-                    ? "Afficher les décideurs connus"
-                    : "Masquer les décideurs connus"
-                }
-                icon={prefs.hideKnownPeople ? Eye : EyeOff}
-                active={prefs.hideKnownPeople}
-                onToggle={() => onChange({ hideKnownPeople: !prefs.hideKnownPeople })}
-              />
-              <ToggleRow
-                label="Encadrer chaque tableau"
-                icon={Maximize2}
-                active={prefs.tablesInOwnContainer}
-                onToggle={() => onChange({ tablesInOwnContainer: !prefs.tablesInOwnContainer })}
-              />
-            </div>
-          </div>,
-          document.body,
-        )}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Affichage des prospects</DialogTitle>
+          </DialogHeader>
+          <div className="max-h-[70dvh] overflow-y-auto pr-1">
+            <PeopleSettingsPanel prefs={prefs} onChange={onChange} />
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
+  );
+}
+
+/** Réglages illustrés de la page Prospects : modale sur ordinateur, feuille sur mobile. */
+export function PeopleSettingsPanel({
+  prefs,
+  onChange,
+  mobile,
+}: SettingsMenuProps & { mobile?: boolean }) {
+  return (
+    <div className="space-y-6">
+      <TileGroup label="Vue">
+        <VisualTile
+          label="Tableau"
+          active={prefs.view === "table"}
+          onClick={() => onChange({ view: "table" })}
+        >
+          {[6, 17, 28, 39].map((y) => (
+            <rect key={y} x="6" y={y} width="100" height="6" rx="2" />
+          ))}
+        </VisualTile>
+        <VisualTile
+          label="Cartes"
+          active={prefs.view === "cards"}
+          onClick={() => onChange({ view: "cards" })}
+        >
+          {[6, 58].map((x) =>
+            [4, 26].map((y) => (
+              <rect key={`${x}-${y}`} x={x} y={y} width="48" height="18" rx="4" />
+            )),
+          )}
+        </VisualTile>
+      </TileGroup>
+
+      {!mobile && (
+        <TileGroup label="Espacement des lignes">
+          <VisualTile
+            label="Aéré"
+            active={prefs.density === "comfortable"}
+            onClick={() => onChange({ density: "comfortable" })}
+          >
+            {[6, 21, 36].map((y) => (
+              <rect key={y} x="6" y={y} width="100" height="7" rx="2" />
+            ))}
+          </VisualTile>
+          <VisualTile
+            label="Serré"
+            active={prefs.density === "compact"}
+            onClick={() => onChange({ density: "compact" })}
+          >
+            {[4, 11, 18, 25, 32, 39].map((y) => (
+              <rect key={y} x="6" y={y} width="100" height="4" rx="1.5" />
+            ))}
+          </VisualTile>
+        </TileGroup>
+      )}
+
+      {!mobile && (
+        <TileGroup label="Colonnes du tableau" columns={3}>
+          {(
+            [
+              ["showSignals", "Signaux", 0],
+              ["showScores", "Scores", 1],
+              ["showStages", "Étapes", 2],
+            ] as const
+          ).map(([key, label, col]) => (
+            <VisualTile
+              key={key}
+              label={label}
+              active={prefs[key]}
+              onClick={() => onChange({ [key]: !prefs[key] })}
+              toggle
+            >
+              {[0, 1, 2].map((c) => (
+                <rect
+                  key={c}
+                  x={8 + c * 33}
+                  y="6"
+                  width="28"
+                  height="36"
+                  rx="3"
+                  className={c === col ? "text-primary" : undefined}
+                  fill="currentColor"
+                  opacity={c === col ? 1 : 0.6}
+                />
+              ))}
+            </VisualTile>
+          ))}
+        </TileGroup>
+      )}
+
+      <TileGroup label="Sections">
+        <VisualTile
+          label="Suggestion de prospects"
+          active={!prefs.hideKnownPeople}
+          onClick={() => onChange({ hideKnownPeople: !prefs.hideKnownPeople })}
+          toggle
+        >
+          {[18, 46, 74].map((cx) => (
+            <circle key={cx} cx={cx} cy="18" r="9" />
+          ))}
+          {[18, 46, 74].map((x) => (
+            <rect key={x} x={x - 12} y="32" width="24" height="5" rx="2" />
+          ))}
+        </VisualTile>
+      </TileGroup>
+    </div>
   );
 }
 
@@ -452,3 +467,69 @@ function ToggleRow({
 
 export { Bookmark, Mail, Phone, Trash2, Minus, Plus, Users, UserRound };
 export type { PeopleView, PeopleDensity };
+
+function TileGroup({
+  label,
+  columns = 2,
+  children,
+}: {
+  label: string;
+  columns?: 2 | 3;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="mb-4 last:mb-0">
+      <p className="mb-2 text-xs font-medium text-muted-foreground">{label}</p>
+      <div
+        className={cn(
+          "grid gap-2",
+          columns === 3
+            ? "[grid-template-columns:repeat(3,minmax(0,1fr))]"
+            : "[grid-template-columns:repeat(2,minmax(0,1fr))]",
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Choix illustré : un petit dessin montre l'effet, plutôt qu'un nom seul. */
+function VisualTile({
+  label,
+  active,
+  onClick,
+  toggle,
+  children,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+  /** Interrupteur (marche/arrêt) plutôt que choix exclusif. */
+  toggle?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      {...(toggle ? { "aria-pressed": active } : { "aria-checked": active, role: "radio" })}
+      className={cn(
+        "flex flex-col gap-2 rounded-xl border p-2 text-left text-xs transition-colors",
+        active
+          ? "border-primary bg-primary/5 font-medium text-foreground"
+          : "border-border text-muted-foreground hover:bg-surface hover:text-foreground",
+      )}
+    >
+      <svg
+        aria-hidden
+        viewBox="0 0 112 48"
+        fill="currentColor"
+        className={cn("h-auto w-full", active ? "text-primary/50" : "text-foreground/20")}
+      >
+        {children}
+      </svg>
+      {label}
+    </button>
+  );
+}

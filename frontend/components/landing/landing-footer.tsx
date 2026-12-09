@@ -1,5 +1,6 @@
 // frontend/components/landing/landing-footer.tsx
 
+import { CookiePreferencesButton } from "@/components/consent/cookie-preferences-button";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { SiteLink, routes } from "./landing-link";
 import { btnLight, btnOutline } from "./landing-styles";
@@ -90,7 +91,10 @@ export function LandingFooter() {
             ))}
           </div>
           <div className="mt-16 flex flex-col gap-4 border-t border-border/60 pt-8 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-            <p>© 2026 Sonavit. Tous droits réservés.</p>
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span>© 2026 Sonavit. Tous droits réservés.</span>
+              <CookiePreferencesButton className="underline underline-offset-2 transition-colors hover:text-foreground" />
+            </p>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span>Édité par Sonavit.</span>
               <a

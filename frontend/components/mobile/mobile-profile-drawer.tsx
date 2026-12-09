@@ -1,5 +1,6 @@
 // frontend/components/mobile/mobile-profile-drawer.tsx
 
+import { startNavTour } from "@/components/layout/nav-tour";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -156,6 +157,14 @@ export function MobileProfileDrawer({ open, onOpenChange }: MobileProfileDrawerP
               onClick={() => {
                 close();
                 requestAnimationFrame(() => openNotificationCenter());
+              }}
+            />
+            <MenuRow
+              icon={Info}
+              label="Visite guidée"
+              onClick={() => {
+                close();
+                requestAnimationFrame(() => startNavTour());
               }}
             />
             <MobileThemeRow />

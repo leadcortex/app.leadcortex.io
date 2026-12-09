@@ -19,6 +19,7 @@ import {
   getAdminOverviewForRequest,
   getAdminStatusForRequest,
   grantComplimentaryForRequest,
+  listAdminJournalForRequest,
   listComplimentaryForRequest,
   revokeComplimentaryForRequest,
 } from "./admin.server";
@@ -208,10 +209,11 @@ test("admin complet : code récent, action acceptée et journalisée ; une autre
   const admin = await account("complet");
   vi.stubEnv("ADMIN_EMAILS", admin.email);
   const { cookie, totpURI, backupCodes } = await enableTwoFactor(admin.cookie);
+  const code = totp(totpURI);
 
-  await expect(
-    adminStepUpForRequest(adminRequest(cookie), { code: totp(totpURI) }),
-  ).resolves.toEqual({ ok: true });
+  await expect(adminStepUpForRequest(adminRequest(cookie), { code })).resolves.toEqual({
+    ok: true,
+  });
   await expect(getAdminStatusForRequest(adminRequest(cookie))).resolves.toEqual({
     twoFactorEnabled: true,
     recent: true,
@@ -229,6 +231,16 @@ test("admin complet : code récent, action acceptée et journalisée ; une autre
     headers: { origin: "https://evil.example", cookie },
   });
   expect(await refused(getAdminOverviewForRequest(foreign))).toBe(true);
+
+  // Code de l'application rejoué (même dans la fenêtre de 30 s) : refusé.
+  await expect(adminStepUpForRequest(adminRequest(cookie), { code })).rejects.toThrow(
+    "Code invalide.",
+  );
+
+  // Journal : ses propres actions, sans l'empreinte du code.
+  const journal = await listAdminJournalForRequest(adminRequest(cookie));
+  expect(journal[0]?.action).toBe("admin.journal.list");
+  expect(journal.every((row) => !row.detail?.startsWith("totp:"))).toBe(true);
 
   // Code de secours : accepté une seule fois.
   await expect(

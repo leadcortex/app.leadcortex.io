@@ -59,7 +59,7 @@ function ConsentBanner() {
           Sonavit utilise des cookies strictement nécessaires au fonctionnement du service. Avec
           votre accord, nous utilisons aussi des traceurs pour : {purposes}. Vous pouvez accepter,
           refuser ou personnaliser vos choix, et les modifier à tout moment depuis le lien « Gérer
-          mes cookies » en bas de page.
+          les cookies » en bas de page.
         </p>
         <p className="mt-2 text-xs text-muted-foreground">
           Ne rien faire revient à refuser. La liste des services concernés est disponible dans «

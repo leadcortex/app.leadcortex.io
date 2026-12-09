@@ -40,6 +40,26 @@ import {
   toServerPatch,
 } from "../people/lead-sync";
 import { toast } from "sonner";
+import {
+  dealFromRecord,
+  LEGACY_CRM_KEY,
+  migrateLocalCrm,
+  taskFromRecord,
+  toDealInput,
+  toDealPatch,
+  toTaskInput,
+  toTaskPatch,
+} from "../crm/crm-sync";
+import {
+  createDeal,
+  createTask,
+  deleteDeal,
+  deleteTask,
+  listDeals,
+  listTasks,
+  updateDeal,
+  updateTask,
+} from "@server/crm/crm.functions";
 import type { ParsedLeadInput } from "@shared/domain/lead";
 
 import type { EmailLabel } from "@shared/types/email-types";
@@ -124,6 +144,8 @@ type State = {
   leadsStatus: "idle" | "loading" | "ready" | "error";
   companies: Company[];
   tasks: Task[];
+  /** Tâches et affaires viennent du serveur (jamais enregistrées dans le navigateur). */
+  crmStatus: "idle" | "loading" | "ready" | "error";
   sequences: Sequence[];
   workflows: Workflow[];
   deals: Deal[];
@@ -185,6 +207,7 @@ function normalizeNotifications(value: unknown): NotificationItem[] | undefined 
       !!notification &&
       typeof notification === "object" &&
       typeof notification.id === "string" &&
+      !notification.id.startsWith("demo-") &&
       typeof notification.label === "string" &&
       typeof notification.time === "string" &&
       typeof notification.read === "boolean",
@@ -197,68 +220,6 @@ function normalizeNotifications(value: unknown): NotificationItem[] | undefined 
     ),
   );
 }
-
-const DEMO_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: "demo-ai-limit",
-    label: "Exemple · limite IA presque atteinte",
-    detail: "Votre espace approche de sa limite mensuelle.",
-    time: "Il y a 2 min",
-    read: false,
-    important: true,
-    kind: "tokens",
-    meta: { used: 9200, limit: 10000 },
-    href: "/app/settings/billing",
-  },
-  {
-    id: "demo-new-message",
-    label: "Exemple · nouveau message de Camille Martin",
-    detail: "Pouvez-vous me partager la présentation de votre solution ?",
-    time: "Il y a 8 min",
-    read: false,
-    important: true,
-    kind: "message",
-    href: "/app/emails",
-  },
-  {
-    id: "demo-new-email",
-    label: "Exemple · réponse reçue par email",
-    detail: "Camille Martin a répondu à votre dernier message.",
-    time: "Il y a 10 min",
-    read: false,
-    important: true,
-    kind: "email",
-    href: "/app/emails",
-  },
-  {
-    id: "demo-sync-warning",
-    label: "Exemple · synchronisation à vérifier",
-    detail: "Un connecteur demande votre attention.",
-    time: "Il y a 11 min",
-    read: true,
-    important: true,
-    kind: "warning",
-    href: "/app/settings",
-  },
-  {
-    id: "demo-new-prospect",
-    label: "Exemple · prospect créé",
-    detail: "Sophie Bernard a été ajoutée à votre base.",
-    time: "Il y a 12 min",
-    read: true,
-    kind: "success",
-    href: "/app/people",
-  },
-  {
-    id: "demo-export",
-    label: "Exemple · export CSV terminé",
-    detail: "12 prospects exportés avec succès.",
-    time: "Il y a 18 min",
-    read: true,
-    kind: "success",
-    href: "/app/people",
-  },
-];
 
 type Actions = {
   setUser: (user: State["user"]) => void;
@@ -279,6 +240,7 @@ type Actions = {
   /** Met à la corbeille un prospect (restaurable). */
   deleteLead: (id: string) => void;
   loadLeads: () => Promise<void>;
+  loadCrm: () => Promise<void>;
   trashLeads: (ids: string[]) => Promise<string[]>;
   restoreLeads: (ids: string[]) => Promise<Lead[]>;
   bulkUpdateLeads: (
@@ -371,7 +333,6 @@ type Runtime = { hydrated: boolean };
 const STORAGE_KEY = "leadcortex-state-v1";
 export const LEGACY_LEADS_KEY = "leadcortex-anciens-prospects";
 const CURRENT_VERSION = 3;
-const NOTIFICATION_DEMOS_KEY = "leadcortex-notification-demos-v2";
 
 const initialState: State = {
   version: CURRENT_VERSION,
@@ -380,6 +341,7 @@ const initialState: State = {
   leadsStatus: "idle",
   companies: [],
   tasks: [],
+  crmStatus: "idle",
   sequences: [],
   workflows: [],
   deals: [],
@@ -398,9 +360,7 @@ const initialState: State = {
   ],
   snoozedEmails: {},
   activity: [],
-  notifications: import.meta.env.DEV
-    ? DEMO_NOTIFICATIONS
-    : [{ id: "n1", label: "Bienvenue sur Sonavit", time: "à l'instant", read: false }],
+  notifications: [{ id: "n1", label: "Bienvenue sur Sonavit", time: "à l'instant", read: false }],
   syncStatus: "idle",
 };
 
@@ -463,8 +423,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      const addNotificationDemos =
-        import.meta.env.DEV && localStorage.getItem(NOTIFICATION_DEMOS_KEY) !== "true";
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
@@ -476,6 +434,17 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           }
           delete parsed.leads;
         }
+        // Tâches et affaires viennent du serveur : les anciennes sont mises à part une fois,
+        // puis envoyées au serveur (voir migrateLocalCrm).
+        if (parsed && (Array.isArray(parsed.tasks) || Array.isArray(parsed.deals))) {
+          const tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
+          const deals = Array.isArray(parsed.deals) ? parsed.deals : [];
+          if (tasks.length + deals.length > 0 && !localStorage.getItem(LEGACY_CRM_KEY)) {
+            localStorage.setItem(LEGACY_CRM_KEY, JSON.stringify({ tasks, deals }));
+          }
+        }
+        delete parsed?.tasks;
+        delete parsed?.deals;
         if (parsed?.version === CURRENT_VERSION) {
           const persistedNotifications = normalizeNotifications(parsed.notifications);
           setState((s) => ({
@@ -483,17 +452,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             ...parsed,
             ...(persistedNotifications
               ? {
-                  notifications: trimSecondaryNotifications(
-                    addNotificationDemos
-                      ? [
-                          ...DEMO_NOTIFICATIONS,
-                          ...persistedNotifications.filter(
-                            (notification) =>
-                              !DEMO_NOTIFICATIONS.some((demo) => demo.id === notification.id),
-                          ),
-                        ]
-                      : persistedNotifications,
-                  ),
+                  notifications: trimSecondaryNotifications(persistedNotifications),
                 }
               : {}),
             user: initialState.user,
@@ -514,7 +473,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           setState(initialState);
         }
       }
-      if (addNotificationDemos) localStorage.setItem(NOTIFICATION_DEMOS_KEY, "true");
     } catch {
       localStorage.removeItem(STORAGE_KEY);
     }
@@ -524,7 +482,15 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      const { user: _user, leads: _leads, leadsStatus: _status, ...persistedState } = state;
+      const {
+        user: _user,
+        leads: _leads,
+        leadsStatus: _status,
+        tasks: _tasks,
+        deals: _deals,
+        crmStatus: _crm,
+        ...persistedState
+      } = state;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(persistedState));
     } catch {}
   }, [state, hydrated]);
@@ -551,7 +517,15 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearUser = useCallback(() => {
-    setState((s) => ({ ...s, user: initialState.user, leads: [], leadsStatus: "idle" }));
+    setState((s) => ({
+      ...s,
+      user: initialState.user,
+      leads: [],
+      leadsStatus: "idle",
+      tasks: [],
+      deals: [],
+      crmStatus: "idle",
+    }));
   }, []);
 
   // Dernier état connu, pour annuler une modification refusée par le serveur.
@@ -748,41 +722,197 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Tâches et affaires : même principe que les prospects (écran tout de suite,
+  // serveur ensuite ; un refus remet l'écran comme avant et affiche la raison).
+  const crmActions = useMemo(() => {
+    const fail = (error: unknown) => toast.error(errorMessage(error));
+    const prospectIdOf = (name: string) => {
+      const n = name.trim().toLowerCase();
+      const lead = n
+        ? stateRef.current.leads.find((l) => l.name.trim().toLowerCase() === n)
+        : undefined;
+      return lead && isServerId(lead.id) ? lead.id : null;
+    };
+    // Remplace l'élément id (undefined = le retire) ; "at" le remet à sa place.
+    const put = <K extends "tasks" | "deals">(
+      key: K,
+      id: string,
+      item?: State[K][number],
+      at?: number,
+    ) =>
+      setState((s) => {
+        const list = s[key] as { id: string }[];
+        const next = item
+          ? list.some((x) => x.id === id)
+            ? list.map((x) => (x.id === id ? item : x))
+            : at === undefined
+              ? [item, ...list]
+              : [...list.slice(0, at), item, ...list.slice(at)]
+          : list.filter((x) => x.id !== id);
+        return { ...s, [key]: next };
+      });
+    const pending = () => toast.info("Enregistrement en cours, réessayez dans un instant.");
+
+    const patchTask = (id: string, patch: Partial<Task>) => {
+      const before = stateRef.current.tasks.find((t) => t.id === id);
+      if (!before) return;
+      if (!isServerId(id)) return pending();
+      put("tasks", id, { ...before, ...patch, id });
+      const serverPatch = toTaskPatch(patch);
+      if (Object.keys(serverPatch).length === 0) return;
+      updateTask({ data: { id, patch: serverPatch } }).then(
+        (r) => put("tasks", id, { ...taskFromRecord(r), ...localOnly(patch, before) }),
+        (error) => {
+          put("tasks", id, before);
+          fail(error);
+        },
+      );
+    };
+    // Champs gardés en mémoire seulement (non stockés par le serveur).
+    const localOnly = (patch: Partial<Task>, before: Task): Partial<Task> => ({
+      recurrence: patch.recurrence ?? before.recurrence,
+      reminder: patch.reminder ?? before.reminder,
+      category: patch.category ?? before.category,
+      estimate: patch.estimate ?? before.estimate,
+    });
+    const patchDeal = (id: string, patch: Partial<Omit<Deal, "id">>) => {
+      const before = stateRef.current.deals.find((d) => d.id === id);
+      if (!before) return;
+      if (!isServerId(id)) return pending();
+      put("deals", id, { ...before, ...patch });
+      const serverPatch = toDealPatch(patch);
+      if (Object.keys(serverPatch).length === 0) return;
+      updateDeal({ data: { id, patch: serverPatch } }).then(
+        (r) => put("deals", id, dealFromRecord(r)),
+        (error) => {
+          put("deals", id, before);
+          fail(error);
+        },
+      );
+    };
+    const insertDeal = (draft: Deal, at?: number) => {
+      put("deals", draft.id, draft, at);
+      createDeal({ data: toDealInput(draft, prospectIdOf(draft.contact)) }).then(
+        (r) => put("deals", draft.id, dealFromRecord(r)),
+        (error) => {
+          put("deals", draft.id, undefined);
+          fail(error);
+        },
+      );
+    };
+
+    return {
+      loadCrm: async () => {
+        setState((s) => ({ ...s, crmStatus: "loading" }));
+        try {
+          await migrateLocalCrm().catch((error) => {
+            toast.error(
+              errorMessage(
+                error,
+                "Vos anciennes tâches et affaires n'ont pas pu être transférées.",
+              ),
+            );
+          });
+          const [tasks, deals] = await Promise.all([listTasks(), listDeals()]);
+          setState((s) => ({
+            ...s,
+            tasks: tasks.map(taskFromRecord),
+            deals: deals.map(dealFromRecord),
+            crmStatus: "ready",
+          }));
+        } catch (error) {
+          setState((s) => ({ ...s, crmStatus: "error" }));
+          toast.error(errorMessage(error, "Tâches et affaires indisponibles pour le moment."));
+        }
+      },
+      toggleTask: (id: string) => {
+        const t = stateRef.current.tasks.find((x) => x.id === id);
+        if (!t) return;
+        const done = !t.done;
+        patchTask(id, {
+          done,
+          status: done ? "done" : t.status === "done" ? "todo" : (t.status ?? "todo"),
+          completedAt: done ? new Date().toISOString() : undefined,
+        });
+      },
+      addTask: (t: Omit<Task, "id" | "done">) => {
+        const draft: Task = { ...t, id: uniqueId("tmp-"), done: false };
+        put("tasks", draft.id, draft);
+        createTask({ data: toTaskInput(draft, prospectIdOf(t.contact)) }).then(
+          (r) => put("tasks", draft.id, { ...taskFromRecord(r), ...localOnly(draft, draft) }),
+          (error) => {
+            put("tasks", draft.id, undefined);
+            fail(error);
+          },
+        );
+      },
+      updateTask: patchTask,
+      toggleSubtask: (taskId: string, subtaskId: string) => {
+        const t = stateRef.current.tasks.find((x) => x.id === taskId);
+        if (t) {
+          patchTask(taskId, {
+            subtasks: (t.subtasks ?? []).map((x) =>
+              x.id === subtaskId ? { ...x, done: !x.done } : x,
+            ),
+          });
+        }
+      },
+      deleteTask: (id: string) => {
+        const index = stateRef.current.tasks.findIndex((t) => t.id === id);
+        const before = stateRef.current.tasks[index];
+        if (!before) return;
+        if (!isServerId(id)) return pending();
+        put("tasks", id, undefined);
+        deleteTask({ data: { id } }).catch((error) => {
+          put("tasks", id, before, index);
+          fail(error);
+        });
+      },
+      advanceDealStage: (id: string) => {
+        const d = stateRef.current.deals.find((x) => x.id === id);
+        const order: Deal["stage"][] = ["qualified", "proposal", "negotiation", "won"];
+        const i = d ? order.indexOf(d.stage) : -1;
+        if (!d || i < 0 || i >= order.length - 1) return;
+        const next = order[i + 1];
+        patchDeal(id, {
+          stage: next,
+          probability: next === "won" ? 100 : Math.min(100, d.probability + 20),
+        });
+      },
+      addDeal: (d: Omit<Deal, "id">) => {
+        const draft: Deal = { id: uniqueId("tmp-"), ...d };
+        insertDeal(draft);
+        return draft;
+      },
+      updateDeal: patchDeal,
+      deleteDeal: (id: string) => {
+        const index = stateRef.current.deals.findIndex((d) => d.id === id);
+        const before = stateRef.current.deals[index];
+        if (!before) return;
+        if (!isServerId(id)) return pending();
+        put("deals", id, undefined);
+        deleteDeal({ data: { id } }).catch((error) => {
+          put("deals", id, before, index);
+          fail(error);
+        });
+      },
+      // L'affaire supprimée est recréée côté serveur (nouvel identifiant).
+      restoreDeal: (deal: Deal, index: number) => {
+        if (stateRef.current.deals.some((d) => d.id === deal.id)) return;
+        insertDeal(
+          { ...deal, id: uniqueId("tmp-") },
+          Math.max(0, Math.min(index, stateRef.current.deals.length)),
+        );
+      },
+    };
+  }, []);
+
   const actions: Actions = useMemo(
     () => ({
       setUser,
       clearUser,
 
-      toggleTask: (id) =>
-        update("tasks", (ts) =>
-          ts.map((t) =>
-            t.id === id
-              ? {
-                  ...t,
-                  done: !t.done,
-                  status: !t.done ? "done" : t.status === "done" ? "todo" : (t.status ?? "todo"),
-                  completedAt: !t.done ? new Date().toISOString() : undefined,
-                }
-              : t,
-          ),
-        ),
-      addTask: (t) => update("tasks", (ts) => [{ id: `t${Date.now()}`, done: false, ...t }, ...ts]),
-      updateTask: (id, patch) =>
-        update("tasks", (ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t))),
-      toggleSubtask: (taskId, subtaskId) =>
-        update("tasks", (ts) =>
-          ts.map((t) =>
-            t.id === taskId
-              ? {
-                  ...t,
-                  subtasks: (t.subtasks ?? []).map((s) =>
-                    s.id === subtaskId ? { ...s, done: !s.done } : s,
-                  ),
-                }
-              : t,
-          ),
-        ),
-      deleteTask: (id) => update("tasks", (ts) => ts.filter((t) => t.id !== id)),
+      ...crmActions,
 
       toggleLeadSaved: (id) => {
         const lead = stateRef.current.leads.find((l) => l.id === id);
@@ -928,38 +1058,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             x.id === id ? { ...x, status: x.status === "active" ? "draft" : "active" } : x,
           ),
         ),
-      advanceDealStage: (id) => {
-        const order: Deal["stage"][] = ["qualified", "proposal", "negotiation", "won"];
-        update("deals", (ds) =>
-          ds.map((d) => {
-            if (d.id !== id) return d;
-            const i = order.indexOf(d.stage);
-            if (i < 0 || i >= order.length - 1) return d;
-            const next = order[i + 1];
-            return {
-              ...d,
-              stage: next,
-              probability: next === "won" ? 100 : Math.min(100, d.probability + 20),
-            };
-          }),
-        );
-      },
-      addDeal: (d) => {
-        const deal: Deal = { id: `d${Date.now()}`, ...d };
-        update("deals", (ds) => [deal, ...ds]);
-        return deal;
-      },
-      updateDeal: (id, patch) =>
-        update("deals", (ds) => ds.map((d) => (d.id === id ? { ...d, ...patch } : d))),
-      deleteDeal: (id) => update("deals", (ds) => ds.filter((d) => d.id !== id)),
-      restoreDeal: (deal, index) =>
-        update("deals", (ds) => {
-          if (ds.some((d) => d.id === deal.id)) return ds;
-          const next = [...ds];
-          next.splice(Math.max(0, Math.min(index, next.length)), 0, deal);
-          return next;
-        }),
-
       markEmailRead: (id) =>
         update("emails", (es) => es.map((e) => (e.id === id ? { ...e, unread: false } : e))),
       markAllEmailsRead: () => update("emails", (es) => es.map((e) => ({ ...e, unread: false }))),
@@ -1166,6 +1264,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       undoLastAction,
       clearUndo,
       leadActions,
+      crmActions,
     ],
   );
 

@@ -9,6 +9,7 @@ describe("pausedFeatureFor", () => {
     expect(PAUSED_ROUTES).toContain("/app/analytics");
     expect(pausedFeatureFor("/app/deals/42")).toBe("Opportunités");
     expect(pausedFeatureFor("/app/tasks")).toBe("Tâches");
+    expect(pausedFeatureFor("/app/sequences/new")).toBe("Séquences");
   });
 
   it("repère les liens à masquer, même avec paramètres", () => {
@@ -22,13 +23,7 @@ describe("pausedFeatureFor", () => {
   });
 
   it("laisse passer les pages du MVP", () => {
-    for (const path of [
-      "/app",
-      "/app/people",
-      "/app/sequences/new",
-      "/app/emails",
-      "/app/settings",
-    ]) {
+    for (const path of ["/app", "/app/people", "/app/emails", "/app/settings"]) {
       expect(pausedFeatureFor(path)).toBeNull();
     }
   });

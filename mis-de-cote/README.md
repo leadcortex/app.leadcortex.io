@@ -21,7 +21,6 @@ tableau de bord, notifications, assistant).
 | Dashboard | `/app` |
 | Prospects | `/app/people` |
 | Entreprises | `/app/companies` |
-| Séquences | `/app/sequences` |
 | Emails (Gmail) | `/app/emails` |
 | Paramètres | Profil, Facturation, Général, Sécurité, Intégrations, Capacités (modèles d'IA et clés API) |
 | Assistant IA | bouton « IA », branché sur `/api/assistant` |
@@ -47,6 +46,7 @@ remettre, il faudra des colonnes côté serveur : ne pas recopier ces fichiers t
 | Hub | `hub/` | `components/hub/` |
 | Leadex IA | `leadex-ia/` | `components/leadex-ia/` |
 | Listes | `lists/` | `components/hub/lists-view.tsx` |
+| Séquences | `sequences/` | `components/sequences/` (interrupteur `VITE_FEATURE_SEQUENCES`) |
 | Rendez-vous | `meetings/` | `components/meetings/`, `lib/meetings/booking-mock.ts` |
 | Éléments enregistrés | `saved/` | `components/hub/saved-view.tsx` |
 | Tâches | `tasks/` | `components/tasks/task-card.tsx` |
@@ -127,3 +127,7 @@ Gmail réelle (`frontend/components/mailbox/`).
 L’option « Barre en haut » recouvrait l’en-tête. Le réglage d’origine est dans
 `frontend/components/settings/panels/DisplayPanel.barre-en-haut.tsx` ; pour la remettre,
 reprendre aussi `readMobileNavSide` dans `frontend/lib/core/layout-prefs.ts`.
+
+## Tableau de bord sans données inventées
+
+Widget « Volume de prospection » (courbe fictive) retiré de `WIDGETS` ; `TrendChart` reste dans `components/dashboard/dashboard-charts.tsx`. Indicateur « Taux de réponse » retiré (pas de source réelle). Bouton « Voir la démo » de l’accueil vide : version d’origine dans `frontend/components/onboarding/empty-dashboard.avec-demo.tsx`.

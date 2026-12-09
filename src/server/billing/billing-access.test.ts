@@ -3,6 +3,7 @@
 // d'abord : base et Stripe simulés, aucune vraie clé.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createHmac } from "node:crypto";
 
 const mocks = vi.hoisted(() => ({
   rows: [] as Array<Record<string, unknown>>,
@@ -174,5 +175,16 @@ describe("webhook", () => {
     const bad = post("/api/billing/webhook", "{}", { "stripe-signature": "t=1,v1=00" });
     expect((await handleStripeWebhook(bad)).status).toBe(400);
     expect((await handleStripeWebhook(post("/api/billing/webhook", "{}"))).status).toBe(400);
+  });
+
+  it("répond 503 sans clé Stripe valide, pour que Stripe réessaie", async () => {
+    const secret = "whsec_faux";
+    vi.stubEnv("STRIPE_WEBHOOK_SECRET", secret);
+    vi.stubEnv("STRIPE_SECRET_KEY", "");
+    const body = "{}";
+    const t = Math.floor(Date.now() / 1000);
+    const v1 = createHmac("sha256", secret).update(`${t}.${body}`).digest("hex");
+    const signed = post("/api/billing/webhook", body, { "stripe-signature": `t=${t},v1=${v1}` });
+    expect((await handleStripeWebhook(signed)).status).toBe(503);
   });
 });

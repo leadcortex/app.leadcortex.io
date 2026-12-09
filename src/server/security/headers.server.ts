@@ -1,14 +1,39 @@
 // src/server/security/headers.server.ts
 
-// shortcut: pas de script-src (les scripts en ligne du rendu serveur demanderaient un nonce) ;
-// à durcir quand TanStack Start fournira le nonce.
-const CONTENT_SECURITY_POLICY =
-  "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'";
+// shortcut: 'unsafe-inline' dans script-src (script de thème et rendu serveur sans nonce) ;
+// à remplacer par un nonce quand TanStack Start le fournira.
+// Les scripts externes restent bloqués : seul notre domaine sert du JavaScript.
+function contentSecurityPolicy(): string {
+  const dev = process.env.NODE_ENV !== "production";
+  return [
+    "default-src 'self'",
+    // 'unsafe-eval' : Vite (rechargement à chaud) en dev seulement.
+    `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data: blob:",
+    // Logos d'entreprises, photos Google, images des e-mails (affichées à la demande).
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' blob:",
+    [
+      "connect-src 'self'",
+      "https://tiles.openfreemap.org",
+      "https://recherche-entreprises.api.gouv.fr",
+      "https://api.gleif.org",
+      ...(dev ? ["ws:", "wss:"] : []),
+    ].join(" "),
+    "worker-src 'self' blob:",
+    "frame-src 'self' https://js.stripe.com",
+    "frame-ancestors 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "form-action 'self'",
+  ].join("; ");
+}
 const PERMISSIONS_POLICY =
   "camera=(), microphone=(self), geolocation=(self), payment=(), usb=(), browsing-topics=()";
 
 export function applySecurityHeaders(headers: Headers, pathname?: string): void {
-  headers.set("Content-Security-Policy", CONTENT_SECURITY_POLICY);
+  headers.set("Content-Security-Policy", contentSecurityPolicy());
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("X-Frame-Options", "SAMEORIGIN");
   headers.set("Permissions-Policy", PERMISSIONS_POLICY);

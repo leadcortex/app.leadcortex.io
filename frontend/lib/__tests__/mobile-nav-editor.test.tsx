@@ -18,7 +18,7 @@ const render = (keys: string[], forceBubble = false) =>
   );
 
 describe("MobileNavEditorView", () => {
-  const four = ["people", "companies", "home", "sequences"];
+  const four = ["people", "companies", "home", "enrichment"];
 
   it("avec 4 sections : retrait désactivé, « Autre » verrouillé en dernier", () => {
     const html = render(four);
@@ -33,7 +33,7 @@ describe("MobileNavEditorView", () => {
     expect(html.indexOf('data-top="account"')).toBeLessThan(html.indexOf("Recherche"));
     expect(html.indexOf("Recherche")).toBeLessThan(html.indexOf('data-top="emails"'));
     expect(html).toContain('data-key="other"');
-    expect(html).toContain('aria-label="Ajouter Séquences"');
+    expect(html).toContain('aria-label="Ajouter Enrichissement"');
     const reset = html.split("<button").find((b) => b.includes("Rétablir la barre par défaut"))!;
     expect(reset.split(">")[0]).toContain('disabled=""');
   });
@@ -49,7 +49,7 @@ describe("MobileNavEditor", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("affiche le réglage enregistré sur l'appareil", () => {
-    const stored = { keys: ["emails", "people", "home", "sequences"], header: "carte" };
+    const stored = { keys: ["emails", "people", "home", "enrichment"], header: "carte" };
     vi.stubGlobal("window", {
       localStorage: { getItem: (k: string) => (k === "lc.layout.mobileNav.v2" ? JSON.stringify(stored) : null) },
     });

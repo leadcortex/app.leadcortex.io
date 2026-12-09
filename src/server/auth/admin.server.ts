@@ -1,5 +1,6 @@
 // src/server/auth/admin.server.ts
 
+import { createHash } from "node:crypto";
 import { notFound } from "@tanstack/react-router";
 import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -149,17 +150,49 @@ export async function adminStepUpForRequest(
 
   const auth = getBetterAuth();
   const headers = request.headers;
-  const verified = await (
-    /^\d{6}$/.test(code)
-      ? auth.api.verifyTOTP({ headers, body: { code } })
-      : auth.api.verifyBackupCode({ headers, body: { code, disableSession: true } })
-  ).then(
-    () => true,
-    () => false,
+  const isTotp = /^\d{6}$/.test(code);
+  // Empreinte du code (inutile une fois le code expiré) : un code de l'application ne sert qu'une fois.
+  const fingerprint = isTotp
+    ? `totp:${createHash("sha256").update(`${context.userId}:${code}`).digest("hex").slice(0, 16)}`
+    : undefined;
+  const replayed = fingerprint !== undefined && (await usedRecently(context, fingerprint));
+  const verified =
+    !replayed &&
+    (await (
+      isTotp
+        ? auth.api.verifyTOTP({ headers, body: { code } })
+        : auth.api.verifyBackupCode({ headers, body: { code, disableSession: true } })
+    ).then(
+      () => true,
+      () => false,
+    ));
+  await audit(
+    context,
+    verified ? "admin.step_up" : "admin.step_up_failed",
+    verified ? fingerprint : undefined,
   );
-  await audit(context, verified ? "admin.step_up" : "admin.step_up_failed");
   if (!verified) throw new Error("Code invalide.");
   return { ok: true };
+}
+
+// shortcut: deux requêtes simultanées avec le même code peuvent passer toutes les deux ; verrou si plusieurs admins.
+async function usedRecently(context: AdminContext, fingerprint: string): Promise<boolean> {
+  const rows = await withUser(context.userId, (tx) =>
+    tx
+      .select({ id: adminAuditLog.id })
+      .from(adminAuditLog)
+      .where(
+        and(
+          eq(adminAuditLog.actorId, context.userId),
+          eq(adminAuditLog.action, "admin.step_up"),
+          eq(adminAuditLog.detail, fingerprint),
+          // Un code TOTP reste accepté ~90 s (fenêtre de 30 s ± 1) : 5 min couvre largement.
+          gt(adminAuditLog.createdAt, sql`now() - make_interval(mins => 5)`),
+        ),
+      )
+      .limit(1),
+  );
+  return rows.length > 0;
 }
 
 /**
@@ -216,4 +249,25 @@ export async function revokeComplimentaryForRequest(request: Request, data: unkn
 
 export async function listComplimentaryForRequest(request: Request) {
   return runAdminAction(request, "admin.access.list", () => listComplimentary());
+}
+
+/** Les 50 dernières entrées du journal de l'admin connecté (la base ne lui montre que les siennes). */
+export async function listAdminJournalForRequest(request: Request) {
+  return runAdminAction(request, "admin.journal.list", async (_input, context) => {
+    const rows = await withUser(context.userId, (tx) =>
+      tx
+        .select({
+          at: adminAuditLog.createdAt,
+          action: adminAuditLog.action,
+          ip: adminAuditLog.ipAddress,
+          detail: adminAuditLog.detail,
+        })
+        .from(adminAuditLog)
+        .where(eq(adminAuditLog.actorId, context.userId))
+        .orderBy(desc(adminAuditLog.createdAt))
+        .limit(50),
+    );
+    // L'empreinte des codes ne sert qu'au serveur.
+    return rows.map((row) => (row.action === "admin.step_up" ? { ...row, detail: null } : row));
+  });
 }
