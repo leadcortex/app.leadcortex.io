@@ -34,6 +34,11 @@ export const agentRequestSchema = z.strictObject({
   model: z.string().max(60),
   /** Commandes retenues par le superviseur ; null : toutes (fichiers joints), vide : aucune. */
   allowed: z.array(z.enum(COMMAND_TYPES)).max(COMMAND_TYPES.length).nullable().default(null),
+  /** Relance : commandes déjà tentées qui ont échoué (commande en JSON + sortie). */
+  failures: z
+    .array(z.object({ command: z.string().max(600), output: z.string().max(600) }))
+    .max(3)
+    .default([]),
 });
 
 export type AgentRequest = z.infer<typeof agentRequestSchema>;

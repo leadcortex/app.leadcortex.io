@@ -23,6 +23,15 @@ describe("extractPlaces", () => {
     expect(extractPlaces("hôtels à Angers")).toEqual(["Angers"]);
   });
 
+  it("lit une ville sans préposition", () => {
+    expect(extractPlaces("restauration Lyon")).toEqual(["Lyon"]);
+    expect(extractPlaces("boulangeries Paris 11")).toEqual(["Paris 11"]);
+    expect(extractPlaces("agences web Lyon Villeurbanne")).toEqual(["Lyon", "Villeurbanne"]);
+    expect(extractPlaces("plombiers Le Mans")).toEqual(["Le Mans"]);
+    expect(extractPlaces("Agences web")).toEqual([]);
+    expect(extractPlaces("Restauration")).toEqual([]);
+  });
+
   it("rend une liste vide sans lieu", () => {
     expect(extractPlaces("agences web")).toEqual([]);
   });

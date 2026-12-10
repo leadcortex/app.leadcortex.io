@@ -85,7 +85,7 @@ function PricingCard({
             </span>
           )}
           {annual && (
-            <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+            <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
               <Percent className="size-3" strokeWidth={2.5} />
               {plan.annualDiscountLabel}
             </span>
@@ -122,7 +122,7 @@ function PricingCard({
       <ul className="flex-1 space-y-2.5">
         {plan.highlights.map((h) => (
           <li key={h} className="flex items-start gap-2.5 text-sm">
-            <Check className="mt-0.5 size-4 shrink-0 text-emerald-500" strokeWidth={2.5} />
+            <Check className="mt-0.5 size-4 shrink-0 text-primary" strokeWidth={2.5} />
             <span className="text-foreground/90">{h}</span>
           </li>
         ))}
@@ -176,7 +176,7 @@ function BillingToggle({ annual, onChange }: { annual: boolean; onChange: (v: bo
         >
           <Calendar className="size-3.5" />
           Annuel
-          <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+          <span className="whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
             jusqu'à -35 %
           </span>
         </button>
@@ -333,7 +333,7 @@ function InteractiveSimulator() {
                   <span className="text-muted-foreground">
                     Remise annuelle ({plan.annualDiscountLabel})
                   </span>
-                  <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                  <span className="font-mono text-primary">
                     -{formatEur(referencePrice - plan.annualMonthly)}€
                   </span>
                 </div>
@@ -343,9 +343,7 @@ function InteractiveSimulator() {
                   <span className="text-muted-foreground">
                     Remise fidélité (-{Math.round(loyalty * 100)} %)
                   </span>
-                  <span className="font-mono text-emerald-600 dark:text-emerald-400">
-                    -{formatEur(basePrice * loyalty)}€
-                  </span>
+                  <span className="font-mono text-primary">-{formatEur(basePrice * loyalty)}€</span>
                 </div>
               )}
               <div className="flex items-center justify-between border-t border-border/60 pt-2.5">
@@ -356,11 +354,11 @@ function InteractiveSimulator() {
               </div>
             </div>
 
-            <div className="mt-4 rounded-xl bg-emerald-500/[0.08] p-3 text-center">
-              <p className="text-[10px] uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
+            <div className="mt-4 rounded-xl bg-primary/10 p-3 text-center">
+              <p className="text-[10px] uppercase tracking-[0.14em] text-primary">
                 Vous économisez par an
               </p>
-              <p className="mt-1 font-display text-2xl text-emerald-700 dark:text-emerald-400">
+              <p className="mt-1 font-display text-2xl text-primary">
                 {formatEur(totalSavedOverYear)}€
               </p>
             </div>
@@ -479,7 +477,7 @@ function PricingPage() {
         <div className="rounded-2xl border border-border bg-surface/30 p-5 md:p-6">
           <div className="flex flex-col items-center gap-4 md:flex-row md:justify-between">
             <div className="flex items-center gap-2 text-center text-sm text-muted-foreground md:text-left">
-              <ShieldCheck className="size-4 shrink-0 text-emerald-500" />
+              <ShieldCheck className="size-4 shrink-0 text-primary" />
               <span>Paiement sécurisé</span>
             </div>
             <PaymentLogos size="md" className="md:justify-end" />

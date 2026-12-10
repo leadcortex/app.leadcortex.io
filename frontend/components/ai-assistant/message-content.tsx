@@ -3,12 +3,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Check } from "@/components/icons";
+import { AlertCircle, AlertTriangle, Check, Info, Lightbulb } from "@/components/icons";
 import { CodeBlock } from "@/components/ui/code-block";
 import { ScrollableTable } from "@/components/ui/scrollable-table";
 import { cn } from "@/lib/core/utils";
 import { Questionnaire } from "./questionnaire";
 import { parseMessageSegments, type TableAlign } from "./assistant-engine";
+import { parseTextBlocks, plain, type CalloutKind, type MdList } from "./markdown-blocks";
 
 /** Gras, italique, code en ligne et liens [texte](https://…). */
 function inline(text: string): ReactNode[] {
@@ -18,7 +19,7 @@ function inline(text: string): ReactNode[] {
   let m: RegExpExecArray | null;
   let k = 0;
   while ((m = re.exec(text))) {
-    if (m.index > last) out.push(text.slice(last, m.index));
+    if (m.index > last) out.push(plain(text.slice(last, m.index)));
     const tok = m[0];
     if (tok.startsWith("**")) out.push(<strong key={k++}>{tok.slice(2, -2)}</strong>);
     else if (tok.startsWith("`"))
@@ -47,42 +48,53 @@ function inline(text: string): ReactNode[] {
     } else out.push(<em key={k++}>{tok.slice(1, -1)}</em>);
     last = m.index + tok.length;
   }
-  if (last < text.length) out.push(text.slice(last));
+  if (last < text.length) out.push(plain(text.slice(last)));
   return out;
 }
 
-type ListItem = { text: string; checked?: boolean };
+const CALLOUT_STYLE: Record<CalloutKind, { box: string; icon: string; Icon: typeof Info }> = {
+  note: { box: "border-primary/30 bg-primary/10", icon: "text-primary", Icon: Info },
+  tip: { box: "border-primary/30 bg-primary/10", icon: "text-primary", Icon: Lightbulb },
+  warning: {
+    box: "border-amber-500/40 bg-amber-500/10",
+    icon: "text-amber-600 dark:text-amber-400",
+    Icon: AlertTriangle,
+  },
+  important: {
+    box: "border-destructive/40 bg-destructive/10",
+    icon: "text-destructive",
+    Icon: AlertCircle,
+  },
+};
 
-function TextSegment({ content }: { content: string }) {
-  const lines = content.split("\n");
-  const blocks: ReactNode[] = [];
-  let list: { ordered: boolean; items: ListItem[] } | null = null;
-  let quote: string[] = [];
-  let para: string[] = [];
+const HEADING: Record<1 | 2 | 3 | 4, string> = {
+  1: "mt-5 text-[1.35em] font-semibold",
+  2: "mt-4 text-[1.2em] font-semibold",
+  3: "mt-3 text-[1.08em] font-semibold",
+  4: "mt-3 font-semibold",
+};
 
-  const flushPara = () => {
-    if (!para.length) return;
-    const joined = para.join(" ");
-    if (joined.trim()) blocks.push(<p key={`p${blocks.length}`}>{inline(joined)}</p>);
-    para = [];
-  };
-  const flushList = () => {
-    if (!list) return;
-    const { ordered, items } = list;
-    const isTasks = items.some((i) => i.checked !== undefined);
-    const Tag = ordered ? "ol" : "ul";
-    blocks.push(
-      <Tag
-        key={`l${blocks.length}`}
-        className={cn(
-          "space-y-1",
-          isTasks ? "ml-0.5" : ordered ? "ml-5 list-decimal" : "ml-4 list-disc",
-          "marker:text-muted-foreground",
-        )}
-      >
-        {items.map((item, i) =>
-          item.checked !== undefined ? (
-            <li key={i} className="flex list-none items-start gap-2">
+function ListView({ list, depth = 0 }: { list: MdList; depth?: number }) {
+  const Tag = list.ordered ? "ol" : "ul";
+  const tasks = list.items.some((i) => i.checked !== undefined);
+  return (
+    <Tag
+      {...(list.ordered && list.start !== 1 ? { start: list.start } : {})}
+      className={cn(
+        "space-y-1.5 marker:text-muted-foreground",
+        depth > 0 && "mt-1.5",
+        tasks ? "ml-0.5" : list.ordered ? "ml-5 list-decimal" : "ml-5 list-disc",
+        !list.ordered && depth === 1 && "list-[circle]",
+        !list.ordered && depth > 1 && "list-[square]",
+      )}
+    >
+      {list.items.map((item, i) => (
+        <li
+          key={i}
+          className={cn(item.checked !== undefined ? "flex list-none items-start gap-2" : "pl-0.5")}
+        >
+          {item.checked !== undefined ? (
+            <>
               <span
                 className={cn(
                   "mt-[3px] grid size-4 shrink-0 place-items-center rounded border",
@@ -97,91 +109,65 @@ function TextSegment({ content }: { content: string }) {
               <span className={cn(item.checked && "text-muted-foreground line-through")}>
                 {inline(item.text)}
               </span>
-            </li>
+            </>
           ) : (
-            <li key={i} className="pl-0.5">
-              {inline(item.text)}
-            </li>
-          ),
-        )}
-      </Tag>,
-    );
-    list = null;
-  };
-  const flushQuote = () => {
-    if (!quote.length) return;
-    blocks.push(
-      <blockquote
-        key={`q${blocks.length}`}
-        className="border-l-2 border-primary/40 pl-3 text-muted-foreground"
-      >
-        {inline(quote.join(" "))}
-      </blockquote>,
-    );
-    quote = [];
-  };
-  const flushAll = () => {
-    flushList();
-    flushQuote();
-    flushPara();
-  };
+            inline(item.text)
+          )}
+          {item.children.map((c, j) => (
+            <ListView key={j} list={c} depth={depth + 1} />
+          ))}
+        </li>
+      ))}
+    </Tag>
+  );
+}
 
-  for (const raw of lines) {
-    const line = raw.trimEnd();
-    const task = line.match(/^\s*[-*]\s+\[( |x|X)\]\s+(.*)$/);
-    const bullet = line.match(/^\s*[-*]\s+(.*)$/);
-    const ordered = line.match(/^\s*\d+[.)]\s+(.*)$/);
-
-    if (task || bullet || ordered) {
-      flushPara();
-      flushQuote();
-      const isOrdered = Boolean(ordered && !bullet);
-      if (list && list.ordered !== isOrdered) flushList();
-      if (!list) list = { ordered: isOrdered, items: [] };
-      list.items.push(
-        task
-          ? { text: task[2]!, checked: task[1]!.toLowerCase() === "x" }
-          : { text: (ordered ?? bullet)![1]! },
-      );
-      continue;
-    }
-    if (/^\s*>\s?/.test(line)) {
-      flushList();
-      flushPara();
-      quote.push(line.replace(/^\s*>\s?/, ""));
-      continue;
-    }
-    if (!line.trim()) {
-      flushAll();
-      continue;
-    }
-    if (/^(-{3,}|\*{3,})$/.test(line.trim())) {
-      flushAll();
-      blocks.push(<hr key={`r${blocks.length}`} className="my-2 border-border" />);
-      continue;
-    }
-    const heading = line.match(/^(#{1,3})\s+(.*)$/);
-    if (heading) {
-      flushAll();
-      const level = heading[1]!.length;
-      blocks.push(
-        <p
-          key={`h${blocks.length}`}
-          role="heading"
-          aria-level={level + 2}
-          className={cn("mt-2 font-semibold", level === 1 ? "text-[15px]" : "text-[13.5px]")}
-        >
-          {inline(heading[2]!)}
-        </p>,
-      );
-      continue;
-    }
-    flushList();
-    flushQuote();
-    para.push(line);
-  }
-  flushAll();
-  return <div className="space-y-2">{blocks}</div>;
+function TextSegment({ content }: { content: string }) {
+  const blocks = parseTextBlocks(content);
+  return (
+    <div className="space-y-3 [&>:first-child]:mt-0">
+      {blocks.map((b, i) => {
+        switch (b.type) {
+          case "heading": {
+            const H = `h${Math.min(b.level + 1, 5)}` as "h2" | "h3" | "h4" | "h5";
+            return (
+              <H key={i} className={HEADING[b.level]}>
+                {inline(b.text)}
+              </H>
+            );
+          }
+          case "hr":
+            return <hr key={i} className="my-4 border-border" />;
+          case "list":
+            return <ListView key={i} list={b.list} />;
+          case "quote": {
+            if (!b.callout) {
+              return (
+                <blockquote
+                  key={i}
+                  className="border-l-2 border-primary/40 pl-3 text-muted-foreground"
+                >
+                  {inline(b.text)}
+                </blockquote>
+              );
+            }
+            const { box, icon, Icon } = CALLOUT_STYLE[b.callout];
+            return (
+              <aside key={i} className={cn("flex gap-2.5 rounded-xl border px-3 py-2.5", box)}>
+                <Icon className={cn("mt-0.5 size-4 shrink-0", icon)} aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="font-semibold">{b.title}</p>
+                  {b.text && <p>{inline(b.text)}</p>}
+                </div>
+              </aside>
+            );
+          }
+          default:
+            return <p key={i}>{inline(b.text)}</p>;
+        }
+      })}
+    </div>
+  );
 }
 
 export function MessageContent({
@@ -204,12 +190,14 @@ export function MessageContent({
           case "code":
             return <CodeBlock key={i} code={s.content} language={s.language} />;
           case "questionnaire":
-            return <Questionnaire
+            return (
+              <Questionnaire
                 key={i}
                 questions={s.questions}
                 {...(onAnswer ? { onAnswer } : {})}
                 {...(autoOpen === undefined ? {} : { autoOpen })}
-              />;
+              />
+            );
           case "table":
             return (
               <ScrollableTable
