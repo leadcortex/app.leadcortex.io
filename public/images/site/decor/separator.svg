@@ -10,7 +10,7 @@
       }
 
       .st0, .st1, .st3, .st6, .st7, .st9 {
-        stroke: #39a433;
+        stroke: #335ca4;
       }
 
       .st0, .st3, .st7 {
@@ -38,7 +38,7 @@
       }
 
       .st2, .st4, .st5 {
-        stroke: #78c172;
+        stroke: #728fc1;
       }
 
       .st3 {
@@ -55,7 +55,7 @@
       }
 
       .st10, .st12 {
-        fill: #39a433;
+        fill: #335ca4;
       }
 
       .st5 {
@@ -73,12 +73,12 @@
       }
 
       .st8 {
-        stroke: #317f2a;
+        stroke: #2a497f;
         stroke-width: 1.15px;
       }
 
       .st11 {
-        fill: #78c172;
+        fill: #728fc1;
         opacity: .85;
       }
 

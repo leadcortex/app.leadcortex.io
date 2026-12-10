@@ -8,7 +8,7 @@
       }
 
       .st1 {
-        fill: #cbeecd;
+        fill: #cbd8ee;
       }
 
       .st2 {
@@ -68,15 +68,15 @@
       }
 
       .st16 {
-        fill: #a6d3a6;
+        fill: #a6b7d3;
       }
 
       .st17 {
-        fill: #eaf8ea;
+        fill: #eaeff8;
       }
 
       .st18 {
-        fill: #39a433;
+        fill: #335ca4;
       }
     </style>
   </defs>

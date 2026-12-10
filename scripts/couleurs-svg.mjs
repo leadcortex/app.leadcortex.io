@@ -52,8 +52,14 @@ if (!isGreen("#3ddc84") || isGreen("#888888") || isGreen(toBlue("#3ddc84"))) thr
 for (const file of targets.flatMap(list)) {
   const text = fs.readFileSync(file, "utf8");
   const greens = new Map();
-  const out = text.replace(/#[0-9a-fA-F]{6}\b/g, (m) => {
-    if (!isGreen(m)) return m;
+  // Formes acceptées : #rrggbb, #rgb et rgb(r,g,b) ; tout est ramené à #rrggbb pour le calcul.
+  const out = text.replace(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)/g, (raw) => {
+    const m = raw.startsWith("rgb")
+      ? "#" + raw.match(/\d+/g).map((n) => Number(n).toString(16).padStart(2, "0")).join("")
+      : raw.length === 4
+        ? "#" + [...raw.slice(1)].map((c) => c + c).join("")
+        : raw;
+    if (!isGreen(m)) return raw;
     greens.set(m.toLowerCase(), (greens.get(m.toLowerCase()) ?? 0) + 1);
     return apply ? toBlue(m) : m;
   });
