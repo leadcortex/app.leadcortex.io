@@ -71,6 +71,12 @@ function Page() {
           indiquées lors de l'inscription. À l'issue de l'essai, l'accès est conditionné à la
           souscription d'un plan payant décrit sur la page tarifs.
         </p>
+        <p>
+          Pendant la phase de bêta, le Service est fourni gratuitement et sans engagement. Ses
+          fonctionnalités et ses limites d'usage peuvent évoluer pendant cette période. À la fin de
+          la bêta, les données du compte sont conservées et l'utilisateur choisit librement de
+          souscrire ou non un plan payant ; aucun paiement n'est demandé sans son accord.
+        </p>
       </section>
 
       <section>

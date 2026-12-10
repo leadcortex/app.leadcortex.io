@@ -13,7 +13,9 @@ export async function assertCreateQuota(
     | "activites-prospects"
     | "listes-prospects"
     | "taches"
-    | "affaires",
+    | "affaires"
+    | "sequences"
+    | "inscriptions-sequences",
   userId: string,
   storage: BetterAuthRateLimitStorage = getRateLimitStorage(),
 ): Promise<void> {

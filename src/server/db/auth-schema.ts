@@ -39,6 +39,8 @@ export const users = pgTable(
     lastLoginAt: timestamp("last_login_at", { withTimezone: true, mode: "date" }),
     // Rempli par le plugin twoFactor de Better Auth.
     twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
+    // Compte créé pendant la bêta gratuite (membre fondateur) ; posé à la création seulement.
+    founderSince: timestamp("founder_since", { withTimezone: true, mode: "date" }),
   },
   (table) => [uniqueIndex("users_email_unique").on(table.email)],
 );
@@ -431,6 +433,158 @@ export const deals = pgTable(
     check("deals_probability_check", sql`${table.probability} between 0 and 100`),
     check("deals_next_step_check", sql`char_length(${table.nextStep}) <= 500`),
     check("deals_notes_check", sql`char_length(${table.notes}) <= 5000`),
+  ],
+);
+
+// Séquences de prospection. Étapes et inscriptions répètent user_id : les clés
+// étrangères composées interdisent de mélanger les données de deux utilisateurs.
+export const sequences = pgTable(
+  "sequences",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    goal: text("goal"),
+    status: text("status").notNull().default("draft"),
+    createdAt: createdAt(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [
+    index("sequences_user_created_idx").on(table.userId, table.createdAt),
+    uniqueIndex("sequences_id_user_uidx").on(table.id, table.userId),
+    check("sequences_name_check", sql`char_length(${table.name}) between 1 and 120`),
+    check("sequences_goal_check", sql`char_length(${table.goal}) <= 500`),
+    check(
+      "sequences_status_check",
+      sql`${table.status} in ('draft', 'active', 'paused', 'archived')`,
+    ),
+  ],
+);
+
+// delay_days : jours depuis l'inscription (cumulés, comme la sortie de l'IA).
+export const sequenceSteps = pgTable(
+  "sequence_steps",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sequenceId: uuid("sequence_id").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    type: text("type").notNull(),
+    delayDays: integer("delay_days").notNull().default(0),
+    subject: text("subject"),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.sequenceId, table.userId],
+      foreignColumns: [sequences.id, sequences.userId],
+      name: "sequence_steps_sequence_owner_fk",
+    }).onDelete("cascade"),
+    uniqueIndex("sequence_steps_sequence_position_uidx").on(table.sequenceId, table.position),
+    check("sequence_steps_position_check", sql`${table.position} between 0 and 11`),
+    check("sequence_steps_type_check", sql`${table.type} in ('email', 'linkedin', 'call')`),
+    check("sequence_steps_delay_check", sql`${table.delayDays} between 0 and 365`),
+    check("sequence_steps_subject_check", sql`char_length(${table.subject}) <= 200`),
+    check("sequence_steps_body_check", sql`char_length(${table.body}) between 1 and 5000`),
+  ],
+);
+
+// Inscription d'un prospect. current_step = position de la prochaine étape ;
+// next_run_at = moment où le moteur d'envoi doit la traiter (null = rien de prévu).
+export const sequenceEnrollments = pgTable(
+  "sequence_enrollments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sequenceId: uuid("sequence_id").notNull(),
+    prospectId: uuid("prospect_id").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("active"),
+    currentStep: integer("current_step").notNull().default(0),
+    nextRunAt: timestamp("next_run_at", { withTimezone: true, mode: "date" }),
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true, mode: "date" }),
+    gmailThreadId: text("gmail_thread_id"),
+    lastError: text("last_error"),
+    // Dernière lecture du fil Gmail (réponse, rebond) par le moteur d'envoi.
+    replyCheckedAt: timestamp("reply_checked_at", { withTimezone: true, mode: "date" }),
+    createdAt: createdAt(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.sequenceId, table.userId],
+      foreignColumns: [sequences.id, sequences.userId],
+      name: "sequence_enrollments_sequence_owner_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.prospectId, table.userId],
+      foreignColumns: [prospects.id, prospects.userId],
+      name: "sequence_enrollments_prospect_owner_fk",
+    }).onDelete("cascade"),
+    uniqueIndex("sequence_enrollments_sequence_prospect_uidx").on(
+      table.sequenceId,
+      table.prospectId,
+    ),
+    index("sequence_enrollments_status_next_run_idx").on(table.status, table.nextRunAt),
+    index("sequence_enrollments_prospect_idx").on(table.prospectId),
+    check(
+      "sequence_enrollments_status_check",
+      sql`${table.status} in ('active', 'paused', 'replied', 'finished', 'unsubscribed', 'error')`,
+    ),
+    check("sequence_enrollments_step_check", sql`${table.currentStep} between 0 and 12`),
+    check("sequence_enrollments_thread_check", sql`char_length(${table.gmailThreadId}) <= 200`),
+    check("sequence_enrollments_error_check", sql`char_length(${table.lastError}) <= 500`),
+  ],
+);
+
+// Journal des envois du moteur. La ligne est posée AVANT l'appel à Gmail :
+// l'index unique (enrollment_id, step_position) garantit « au plus une fois ».
+// Pas de clé étrangère vers l'inscription : le compte du jour survit à un retrait.
+export const sequenceSends = pgTable(
+  "sequence_sends",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    enrollmentId: uuid("enrollment_id").notNull(),
+    stepPosition: integer("step_position").notNull(),
+    status: text("status").notNull().default("pending"),
+    gmailMessageId: text("gmail_message_id"),
+    createdAt: createdAt(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (table) => [
+    uniqueIndex("sequence_sends_enrollment_step_uidx").on(table.enrollmentId, table.stepPosition),
+    index("sequence_sends_user_created_idx").on(table.userId, table.createdAt),
+    check("sequence_sends_status_check", sql`${table.status} in ('pending', 'sent', 'failed')`),
+    check("sequence_sends_step_check", sql`${table.stepPosition} between 0 and 11`),
+    check("sequence_sends_message_check", sql`char_length(${table.gmailMessageId}) <= 200`),
+  ],
+);
+
+// Liste d'opposition par utilisateur : empreinte SHA-256 de l'adresse
+// normalisée (pas l'adresse en clair), lue avant inscription et avant envoi.
+export const sequenceOptOuts = pgTable(
+  "sequence_opt_outs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    emailHash: text("email_hash").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("sequence_opt_outs_user_hash_uidx").on(table.userId, table.emailHash),
+    check("sequence_opt_outs_hash_check", sql`${table.emailHash} ~ '^[0-9a-f]{64}$'`),
   ],
 );
 

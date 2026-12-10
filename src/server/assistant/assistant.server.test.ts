@@ -9,6 +9,7 @@ import {
   parseAssistantRequest,
   pickUserKey,
   providerErrorMessage,
+  apiModelId,
   serverKey,
 } from "./assistant.server";
 import { PROSPECTING_INSTRUCTIONS } from "./prospecting-instructions";
@@ -94,9 +95,15 @@ describe("assistant IA : requête", () => {
     expect(prompt.split(/\s+/).length).toBeLessThan(900);
   });
 
+  it("donne à Groq le nom complet de ses modèles GPT-OSS", () => {
+    expect(apiModelId("groq", "gpt-oss-120b")).toBe("openai/gpt-oss-120b");
+    expect(apiModelId("claude", "sonnet-5.5")).toBe("claude-sonnet-5-5");
+  });
+
   it("explique simplement une clé refusée ou un quota épuisé", () => {
     expect(providerErrorMessage("OpenAI", { status: 401 })).toContain("refusée");
     expect(providerErrorMessage("Groq", { statusCode: 429 })).toContain("quota");
+    expect(providerErrorMessage("Mistral AI", { statusCode: 402 })).toContain("offre active");
     expect(providerErrorMessage("Mistral AI", new Error("x"))).toContain("ne répond pas");
   });
 });

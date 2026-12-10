@@ -13,8 +13,9 @@ import { z } from "zod";
 
 import { getPlan } from "../../../frontend/lib/data/pricing-strategy";
 import { getCurrentUser } from "../auth/session.server";
-import { subscriptions } from "../db/auth-schema";
+import { subscriptions, users } from "../db/auth-schema";
 import { withUser } from "../db/with-user.server";
+import { BETA_CLOSED_MESSAGE, betaInfo, isBetaActive } from "./beta.server";
 import { complimentaryUntil } from "./complimentary.server";
 import { appUrl, isSameOriginRequest, readLimitedBody } from "../http/web.server";
 import { logServerError } from "../security/log-error.server";
@@ -179,7 +180,17 @@ export async function handleBillingStatus(request: Request): Promise<Response> {
     logServerError("acces-offert", error);
     return null;
   });
-  const reply = (body: object) => json(200, { ...body, complimentaryUntil: complimentary });
+  const founderSince = await withUser(user.id, (tx) =>
+    tx.select({ since: users.founderSince }).from(users).where(eq(users.id, user.id)),
+  ).then(
+    ([row]) => row?.since ?? null,
+    (error: unknown) => {
+      logServerError("membre-fondateur", error);
+      return null;
+    },
+  );
+  const reply = (body: object) =>
+    json(200, { ...body, complimentaryUntil: complimentary, beta: betaInfo(), founderSince });
   if (!stripeKey()) return reply({ enabled: false, subscription: null });
   try {
     const rows = await userSubscriptions(user.id);
@@ -204,6 +215,8 @@ export async function handleCheckout(request: Request): Promise<Response> {
   if (!isSameOriginRequest(request)) return refuse(403, "Origine de requête invalide.");
   const user = await getCurrentUser(request);
   if (!user) return refuse(401, "Authentification requise.");
+  // Bêta gratuite : aucune session Stripe n'est créée.
+  if (isBetaActive()) return refuse(403, BETA_CLOSED_MESSAGE);
   const key = stripeKey();
   if (!key) return refuse(503, "Le paiement n'est pas configuré.");
 
@@ -319,6 +332,7 @@ export async function handlePortal(request: Request): Promise<Response> {
   if (!isSameOriginRequest(request)) return refuse(403, "Origine de requête invalide.");
   const user = await getCurrentUser(request);
   if (!user) return refuse(401, "Authentification requise.");
+  if (isBetaActive()) return refuse(403, BETA_CLOSED_MESSAGE);
   const key = stripeKey();
   if (!key) return refuse(503, "Le paiement n'est pas configuré.");
 

@@ -37,6 +37,8 @@ const Messaging = z.strictObject({
     .regex(/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/)
     .max(64)
     .optional(),
+  // Plafond d'e-mails de séquence par jour (défaut 50, voir sending-rules.ts).
+  dailySendLimit: z.number().int().min(1).max(100).optional(),
 });
 
 const Assistant = z.strictObject({

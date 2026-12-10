@@ -43,7 +43,7 @@ const REASONING = (levels: EffortDef[], def: string, title = "Effort") => ({
 
 export const BRAND_MODELS: Record<AiBrand, BrandModels> = {
   claude: {
-    defaultModel: "opus-5.5",
+    defaultModel: "sonnet-5.5",
     models: [
       {
         id: "fable-5.2",
@@ -226,11 +226,11 @@ export const BRAND_MODELS: Record<AiBrand, BrandModels> = {
     ],
   },
   groq: {
-    defaultModel: "llama-3.3-70b",
+    // Llama 3.x retirés des offres gratuites Groq (août 2026).
+    defaultModel: "gpt-oss-120b",
     models: [
-      { id: "llama-3.3-70b", name: "Llama 3.3 70B", description: "Polyvalent, très rapide" },
-      { id: "llama-3.1-8b", name: "Llama 3.1 8B", description: "Le plus rapide" },
-      { id: "gpt-oss-120b", name: "GPT-OSS 120B", description: "Raisonnement ouvert" },
+      { id: "gpt-oss-120b", name: "GPT-OSS 120B", description: "Polyvalent, très rapide" },
+      { id: "gpt-oss-20b", name: "GPT-OSS 20B", description: "Le plus rapide" },
     ],
   },
 };

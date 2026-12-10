@@ -12,7 +12,7 @@
       }
 
       .st0, .st1, .st2, .st4, .st5, .st6, .st7 {
-        stroke: #39a433;
+        stroke: #335ca4;
       }
 
       .st0, .st2, .st3, .st4, .st5, .st6 {
@@ -32,7 +32,7 @@
       }
 
       .st3 {
-        stroke: #317f2a;
+        stroke: #2a497f;
         stroke-width: 3px;
       }
 
@@ -55,7 +55,7 @@
       }
 
       .st9, .st11 {
-        fill: #39a433;
+        fill: #335ca4;
       }
     </style>
   </defs>

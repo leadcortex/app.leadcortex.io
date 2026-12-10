@@ -52,6 +52,7 @@ function Section({
 }) {
   const open = agent.open.has(id);
   const working = agent.active === id;
+  if (!agent.used.has(id)) return null;
   return (
     <section className="border-b border-border">
       <button
@@ -309,6 +310,13 @@ function CompactMap({
 
 export function AgentWorkspace({ agent }: { agent: Agent }) {
   const unmatched = agent.registry?.filter((c) => c.status === "unmatched").length;
+  if (agent.used.size === 0) {
+    return (
+      <p className="m-auto px-4 text-center text-sm text-muted-foreground">
+        L'aperçu s'affiche quand l'agent agit.
+      </p>
+    );
+  }
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <Section

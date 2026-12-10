@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getBeta } from "@server/billing/beta.functions";
 import {
   LayoutDashboard,
   Users,
@@ -85,6 +86,7 @@ export function AppSidebar({ badges = {} }: { badges?: Record<string, string> })
   const [openedWhileNarrow, setOpenedWhileNarrow] = useState(false);
   const collapsed = narrow ? !openedWhileNarrow : saved;
   const { openSettings } = useSettings();
+  const beta = useQuery({ queryKey: ["beta"], queryFn: () => getBeta(), staleTime: Infinity });
 
   useEffect(() => {
     try {
@@ -202,7 +204,10 @@ export function AppSidebar({ badges = {} }: { badges?: Record<string, string> })
               <BrandLogoMark size={28} />
             </Link>
           ) : (
-            <BrandLogo size={28} to="/app" />
+            <div className="flex items-center gap-2">
+              <BrandLogo size={28} to="/app" />
+              {beta.data && <span className="counter-pill counter-pill--sm">Bêta</span>}
+            </div>
           )}
           {collapseButton}
         </div>
@@ -464,7 +469,11 @@ function ThemeQuickSwitch() {
         <Sun className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
       )}
       <span className="flex-1 text-foreground">Thème</span>
-      <div role="radiogroup" aria-label="Thème" className="flex items-center gap-0.5 rounded-lg bg-secondary/60 p-0.5">
+      <div
+        role="radiogroup"
+        aria-label="Thème"
+        className="flex items-center gap-0.5 rounded-lg bg-secondary/60 p-0.5"
+      >
         {THEME_OPTIONS.map((opt) => {
           const active = mode === opt.value;
           const Icon = opt.icon;

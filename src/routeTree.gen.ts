@@ -14,6 +14,7 @@ import { Route as rootRouteImport } from './../frontend/routes/__root'
 import { Route as IndexRouteImport } from './../frontend/routes/index'
 import { Route as AdminRouteImport } from './../frontend/routes/admin'
 import { Route as AppRouteImport } from './../frontend/routes/app'
+import { Route as DesinscriptionRouteImport } from './../frontend/routes/desinscription'
 import { Route as DocsRouteImport } from './../frontend/routes/docs'
 import { Route as ForgotPasswordRouteImport } from './../frontend/routes/forgot-password'
 import { Route as LoginRouteImport } from './../frontend/routes/login'
@@ -34,6 +35,7 @@ import { Route as AppAgentRouteImport } from './../frontend/routes/app/agent'
 import { Route as AppCarteRouteImport } from './../frontend/routes/app/carte'
 import { Route as AppCompaniesRouteRouteImport } from './../frontend/routes/app/companies/route'
 import { Route as AppPeopleRouteRouteImport } from './../frontend/routes/app/people/route'
+import { Route as AppSequencesRouteRouteImport } from './../frontend/routes/app/sequences/route'
 import { Route as AuthGmailRouteImport } from './../frontend/routes/auth.gmail'
 import { Route as DocsDemarrageRapideRouteImport } from './../frontend/routes/docs.demarrage-rapide'
 import { Route as DocsEnrichissementRouteImport } from './../frontend/routes/docs.enrichissement'
@@ -53,6 +55,7 @@ import { Route as ApiBillingCheckoutRouteImport } from './../frontend/routes/api
 import { Route as ApiBillingPortalRouteImport } from './../frontend/routes/api/billing/portal'
 import { Route as ApiBillingStatusRouteImport } from './../frontend/routes/api/billing/status'
 import { Route as ApiBillingWebhookRouteImport } from './../frontend/routes/api/billing/webhook'
+import { Route as ApiInternalSequencesRunRouteImport } from './../frontend/routes/api/internal/sequences-run'
 import { Route as ApiMailSplatRouteImport } from './../frontend/routes/api/mail/$'
 import { Route as ApiMailAccountsRouteImport } from './../frontend/routes/api/mail/accounts'
 import { Route as AppCompaniesIdRouteImport } from './../frontend/routes/app/companies/$id'
@@ -62,9 +65,13 @@ import { Route as AppEnrichmentIndexRouteImport } from './../frontend/routes/app
 import { Route as AppPeopleIdRouteImport } from './../frontend/routes/app/people/$id'
 import { Route as AppPeopleNewRouteImport } from './../frontend/routes/app/people/new'
 import { Route as AppPeopleSignalsRouteImport } from './../frontend/routes/app/people/signals'
+import { Route as AppSequencesIndexRouteImport } from './../frontend/routes/app/sequences/index'
+import { Route as AppSequencesIdRouteImport } from './../frontend/routes/app/sequences/$id'
+import { Route as AppSequencesNewRouteImport } from './../frontend/routes/app/sequences/new'
 import { Route as AppSettingsIndexRouteImport } from './../frontend/routes/app/settings/index'
 import { Route as AppSettingsBillingRouteImport } from './../frontend/routes/app/settings/billing'
 import { Route as AuthGmailCallbackRouteImport } from './../frontend/routes/auth.gmail.callback'
+import { Route as AppSequencesIdEditRouteImport } from './../frontend/routes/app/sequences/$id_.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -79,6 +86,11 @@ const AdminRoute = AdminRouteImport.update({
 const AppRoute = AppRouteImport.update({
   id: '/app',
   path: '/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesinscriptionRoute = DesinscriptionRouteImport.update({
+  id: '/desinscription',
+  path: '/desinscription',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocsRoute = DocsRouteImport.update({
@@ -181,6 +193,11 @@ const AppPeopleRouteRoute = AppPeopleRouteRouteImport.update({
   path: '/people',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSequencesRouteRoute = AppSequencesRouteRouteImport.update({
+  id: '/sequences',
+  path: '/sequences',
+  getParentRoute: () => AppRoute,
+} as any)
 const AuthGmailRoute = AuthGmailRouteImport.update({
   id: '/auth/gmail',
   path: '/auth/gmail',
@@ -276,6 +293,11 @@ const ApiBillingWebhookRoute = ApiBillingWebhookRouteImport.update({
   path: '/api/billing/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiInternalSequencesRunRoute = ApiInternalSequencesRunRouteImport.update({
+  id: '/api/internal/sequences-run',
+  path: '/api/internal/sequences-run',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMailSplatRoute = ApiMailSplatRouteImport.update({
   id: '/api/mail/$',
   path: '/api/mail/$',
@@ -321,6 +343,21 @@ const AppPeopleSignalsRoute = AppPeopleSignalsRouteImport.update({
   path: '/signals',
   getParentRoute: () => AppPeopleRouteRoute,
 } as any)
+const AppSequencesIndexRoute = AppSequencesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSequencesRouteRoute,
+} as any)
+const AppSequencesIdRoute = AppSequencesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppSequencesRouteRoute,
+} as any)
+const AppSequencesNewRoute = AppSequencesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppSequencesRouteRoute,
+} as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   id: '/settings/',
   path: '/settings/',
@@ -336,11 +373,17 @@ const AuthGmailCallbackRoute = AuthGmailCallbackRouteImport.update({
   path: '/callback',
   getParentRoute: () => AuthGmailRoute,
 } as any)
+const AppSequencesIdEditRoute = AppSequencesIdEditRouteImport.update({
+  id: '/$id_/edit',
+  path: '/$id/edit',
+  getParentRoute: () => AppSequencesRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/app': typeof AppRouteWithChildren
+  '/desinscription': typeof DesinscriptionRoute
   '/docs': typeof DocsRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -355,6 +398,7 @@ export interface FileRoutesByFullPath {
   '/verify-email': typeof VerifyEmailRoute
   '/app/companies': typeof AppCompaniesRouteRouteWithChildren
   '/app/people': typeof AppPeopleRouteRouteWithChildren
+  '/app/sequences': typeof AppSequencesRouteRouteWithChildren
   '/api/assistant': typeof ApiAssistantRoute
   '/api/dev-login': typeof ApiDevLoginRoute
   '/api/me': typeof ApiMeRoute
@@ -380,6 +424,7 @@ export interface FileRoutesByFullPath {
   '/api/billing/portal': typeof ApiBillingPortalRoute
   '/api/billing/status': typeof ApiBillingStatusRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/internal/sequences-run': typeof ApiInternalSequencesRunRoute
   '/api/mail/$': typeof ApiMailSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
   '/app/companies/$id': typeof AppCompaniesIdRoute
@@ -387,15 +432,20 @@ export interface FileRoutesByFullPath {
   '/app/people/$id': typeof AppPeopleIdRoute
   '/app/people/new': typeof AppPeopleNewRoute
   '/app/people/signals': typeof AppPeopleSignalsRoute
+  '/app/sequences/$id': typeof AppSequencesIdRoute
+  '/app/sequences/new': typeof AppSequencesNewRoute
   '/app/settings/billing': typeof AppSettingsBillingRoute
   '/auth/gmail/callback': typeof AuthGmailCallbackRoute
   '/app/emails/': typeof AppEmailsIndexRoute
   '/app/enrichment/': typeof AppEnrichmentIndexRoute
+  '/app/sequences/': typeof AppSequencesIndexRoute
   '/app/settings/': typeof AppSettingsIndexRoute
+  '/app/sequences/$id/edit': typeof AppSequencesIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/desinscription': typeof DesinscriptionRoute
   '/docs': typeof DocsRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -435,6 +485,7 @@ export interface FileRoutesByTo {
   '/api/billing/portal': typeof ApiBillingPortalRoute
   '/api/billing/status': typeof ApiBillingStatusRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/internal/sequences-run': typeof ApiInternalSequencesRunRoute
   '/api/mail/$': typeof ApiMailSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
   '/app/companies/$id': typeof AppCompaniesIdRoute
@@ -442,17 +493,22 @@ export interface FileRoutesByTo {
   '/app/people/$id': typeof AppPeopleIdRoute
   '/app/people/new': typeof AppPeopleNewRoute
   '/app/people/signals': typeof AppPeopleSignalsRoute
+  '/app/sequences/$id': typeof AppSequencesIdRoute
+  '/app/sequences/new': typeof AppSequencesNewRoute
   '/app/settings/billing': typeof AppSettingsBillingRoute
   '/auth/gmail/callback': typeof AuthGmailCallbackRoute
   '/app/emails': typeof AppEmailsIndexRoute
   '/app/enrichment': typeof AppEnrichmentIndexRoute
+  '/app/sequences': typeof AppSequencesIndexRoute
   '/app/settings': typeof AppSettingsIndexRoute
+  '/app/sequences/$id/edit': typeof AppSequencesIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/app': typeof AppRouteWithChildren
+  '/desinscription': typeof DesinscriptionRoute
   '/docs': typeof DocsRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -467,6 +523,7 @@ export interface FileRoutesById {
   '/verify-email': typeof VerifyEmailRoute
   '/app/companies': typeof AppCompaniesRouteRouteWithChildren
   '/app/people': typeof AppPeopleRouteRouteWithChildren
+  '/app/sequences': typeof AppSequencesRouteRouteWithChildren
   '/api/assistant': typeof ApiAssistantRoute
   '/api/dev-login': typeof ApiDevLoginRoute
   '/api/me': typeof ApiMeRoute
@@ -492,6 +549,7 @@ export interface FileRoutesById {
   '/api/billing/portal': typeof ApiBillingPortalRoute
   '/api/billing/status': typeof ApiBillingStatusRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/internal/sequences-run': typeof ApiInternalSequencesRunRoute
   '/api/mail/$': typeof ApiMailSplatRoute
   '/api/mail/accounts': typeof ApiMailAccountsRoute
   '/app/companies/$id': typeof AppCompaniesIdRoute
@@ -499,11 +557,15 @@ export interface FileRoutesById {
   '/app/people/$id': typeof AppPeopleIdRoute
   '/app/people/new': typeof AppPeopleNewRoute
   '/app/people/signals': typeof AppPeopleSignalsRoute
+  '/app/sequences/$id': typeof AppSequencesIdRoute
+  '/app/sequences/new': typeof AppSequencesNewRoute
   '/app/settings/billing': typeof AppSettingsBillingRoute
   '/auth/gmail/callback': typeof AuthGmailCallbackRoute
   '/app/emails/': typeof AppEmailsIndexRoute
   '/app/enrichment/': typeof AppEnrichmentIndexRoute
+  '/app/sequences/': typeof AppSequencesIndexRoute
   '/app/settings/': typeof AppSettingsIndexRoute
+  '/app/sequences/$id_/edit': typeof AppSequencesIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -511,6 +573,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/app'
+    | '/desinscription'
     | '/docs'
     | '/forgot-password'
     | '/login'
@@ -525,6 +588,7 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/app/companies'
     | '/app/people'
+    | '/app/sequences'
     | '/api/assistant'
     | '/api/dev-login'
     | '/api/me'
@@ -550,6 +614,7 @@ export interface FileRouteTypes {
     | '/api/billing/portal'
     | '/api/billing/status'
     | '/api/billing/webhook'
+    | '/api/internal/sequences-run'
     | '/api/mail/$'
     | '/api/mail/accounts'
     | '/app/companies/$id'
@@ -557,15 +622,20 @@ export interface FileRouteTypes {
     | '/app/people/$id'
     | '/app/people/new'
     | '/app/people/signals'
+    | '/app/sequences/$id'
+    | '/app/sequences/new'
     | '/app/settings/billing'
     | '/auth/gmail/callback'
     | '/app/emails/'
     | '/app/enrichment/'
+    | '/app/sequences/'
     | '/app/settings/'
+    | '/app/sequences/$id/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/admin'
+    | '/desinscription'
     | '/docs'
     | '/forgot-password'
     | '/login'
@@ -605,6 +675,7 @@ export interface FileRouteTypes {
     | '/api/billing/portal'
     | '/api/billing/status'
     | '/api/billing/webhook'
+    | '/api/internal/sequences-run'
     | '/api/mail/$'
     | '/api/mail/accounts'
     | '/app/companies/$id'
@@ -612,16 +683,21 @@ export interface FileRouteTypes {
     | '/app/people/$id'
     | '/app/people/new'
     | '/app/people/signals'
+    | '/app/sequences/$id'
+    | '/app/sequences/new'
     | '/app/settings/billing'
     | '/auth/gmail/callback'
     | '/app/emails'
     | '/app/enrichment'
+    | '/app/sequences'
     | '/app/settings'
+    | '/app/sequences/$id/edit'
   id:
     | '__root__'
     | '/'
     | '/admin'
     | '/app'
+    | '/desinscription'
     | '/docs'
     | '/forgot-password'
     | '/login'
@@ -636,6 +712,7 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/app/companies'
     | '/app/people'
+    | '/app/sequences'
     | '/api/assistant'
     | '/api/dev-login'
     | '/api/me'
@@ -661,6 +738,7 @@ export interface FileRouteTypes {
     | '/api/billing/portal'
     | '/api/billing/status'
     | '/api/billing/webhook'
+    | '/api/internal/sequences-run'
     | '/api/mail/$'
     | '/api/mail/accounts'
     | '/app/companies/$id'
@@ -668,17 +746,22 @@ export interface FileRouteTypes {
     | '/app/people/$id'
     | '/app/people/new'
     | '/app/people/signals'
+    | '/app/sequences/$id'
+    | '/app/sequences/new'
     | '/app/settings/billing'
     | '/auth/gmail/callback'
     | '/app/emails/'
     | '/app/enrichment/'
+    | '/app/sequences/'
     | '/app/settings/'
+    | '/app/sequences/$id_/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   AppRoute: typeof AppRouteWithChildren
+  DesinscriptionRoute: typeof DesinscriptionRoute
   DocsRoute: typeof DocsRouteWithChildren
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
@@ -707,6 +790,7 @@ export interface RootRouteChildren {
   ApiBillingPortalRoute: typeof ApiBillingPortalRoute
   ApiBillingStatusRoute: typeof ApiBillingStatusRoute
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
+  ApiInternalSequencesRunRoute: typeof ApiInternalSequencesRunRoute
   ApiMailSplatRoute: typeof ApiMailSplatRoute
   ApiMailAccountsRoute: typeof ApiMailAccountsRoute
 }
@@ -732,6 +816,13 @@ declare module '@tanstack/react-router' {
       path: '/app'
       fullPath: '/app'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/desinscription': {
+      id: '/desinscription'
+      path: '/desinscription'
+      fullPath: '/desinscription'
+      preLoaderRoute: typeof DesinscriptionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs': {
@@ -874,6 +965,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPeopleRouteRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/sequences': {
+      id: '/app/sequences'
+      path: '/sequences'
+      fullPath: '/app/sequences'
+      preLoaderRoute: typeof AppSequencesRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/auth/gmail': {
       id: '/auth/gmail'
       path: '/auth/gmail'
@@ -1007,6 +1105,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBillingWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/internal/sequences-run': {
+      id: '/api/internal/sequences-run'
+      path: '/api/internal/sequences-run'
+      fullPath: '/api/internal/sequences-run'
+      preLoaderRoute: typeof ApiInternalSequencesRunRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/mail/$': {
       id: '/api/mail/$'
       path: '/api/mail/$'
@@ -1070,6 +1175,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPeopleSignalsRouteImport
       parentRoute: typeof AppPeopleRouteRoute
     }
+    '/app/sequences/': {
+      id: '/app/sequences/'
+      path: '/'
+      fullPath: '/app/sequences/'
+      preLoaderRoute: typeof AppSequencesIndexRouteImport
+      parentRoute: typeof AppSequencesRouteRoute
+    }
+    '/app/sequences/$id': {
+      id: '/app/sequences/$id'
+      path: '/$id'
+      fullPath: '/app/sequences/$id'
+      preLoaderRoute: typeof AppSequencesIdRouteImport
+      parentRoute: typeof AppSequencesRouteRoute
+    }
+    '/app/sequences/new': {
+      id: '/app/sequences/new'
+      path: '/new'
+      fullPath: '/app/sequences/new'
+      preLoaderRoute: typeof AppSequencesNewRouteImport
+      parentRoute: typeof AppSequencesRouteRoute
+    }
     '/app/settings/': {
       id: '/app/settings/'
       path: '/settings'
@@ -1090,6 +1216,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/gmail/callback'
       preLoaderRoute: typeof AuthGmailCallbackRouteImport
       parentRoute: typeof AuthGmailRoute
+    }
+    '/app/sequences/$id_/edit': {
+      id: '/app/sequences/$id_/edit'
+      path: '/$id/edit'
+      fullPath: '/app/sequences/$id/edit'
+      preLoaderRoute: typeof AppSequencesIdEditRouteImport
+      parentRoute: typeof AppSequencesRouteRoute
     }
   }
 }
@@ -1123,9 +1256,27 @@ const AppPeopleRouteRouteWithChildren = AppPeopleRouteRoute._addFileChildren(
   AppPeopleRouteRouteChildren,
 )
 
+interface AppSequencesRouteRouteChildren {
+  AppSequencesIdRoute: typeof AppSequencesIdRoute
+  AppSequencesNewRoute: typeof AppSequencesNewRoute
+  AppSequencesIndexRoute: typeof AppSequencesIndexRoute
+  AppSequencesIdEditRoute: typeof AppSequencesIdEditRoute
+}
+
+const AppSequencesRouteRouteChildren: AppSequencesRouteRouteChildren = {
+  AppSequencesIdRoute: AppSequencesIdRoute,
+  AppSequencesNewRoute: AppSequencesNewRoute,
+  AppSequencesIndexRoute: AppSequencesIndexRoute,
+  AppSequencesIdEditRoute: AppSequencesIdEditRoute,
+}
+
+const AppSequencesRouteRouteWithChildren =
+  AppSequencesRouteRoute._addFileChildren(AppSequencesRouteRouteChildren)
+
 interface AppRouteChildren {
   AppCompaniesRouteRoute: typeof AppCompaniesRouteRouteWithChildren
   AppPeopleRouteRoute: typeof AppPeopleRouteRouteWithChildren
+  AppSequencesRouteRoute: typeof AppSequencesRouteRouteWithChildren
   AppAgentRoute: typeof AppAgentRoute
   AppCarteRoute: typeof AppCarteRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -1138,6 +1289,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppCompaniesRouteRoute: AppCompaniesRouteRouteWithChildren,
   AppPeopleRouteRoute: AppPeopleRouteRouteWithChildren,
+  AppSequencesRouteRoute: AppSequencesRouteRouteWithChildren,
   AppAgentRoute: AppAgentRoute,
   AppCarteRoute: AppCarteRoute,
   AppIndexRoute: AppIndexRoute,
@@ -1185,6 +1337,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   AppRoute: AppRouteWithChildren,
+  DesinscriptionRoute: DesinscriptionRoute,
   DocsRoute: DocsRouteWithChildren,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
@@ -1213,6 +1366,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBillingPortalRoute: ApiBillingPortalRoute,
   ApiBillingStatusRoute: ApiBillingStatusRoute,
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
+  ApiInternalSequencesRunRoute: ApiInternalSequencesRunRoute,
   ApiMailSplatRoute: ApiMailSplatRoute,
   ApiMailAccountsRoute: ApiMailAccountsRoute,
 }

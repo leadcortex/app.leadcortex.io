@@ -7,16 +7,22 @@ import { Link } from "@tanstack/react-router";
 
 import { openAssistant } from "@/components/ai-assistant/assistant-bus";
 import { Questionnaire } from "@/components/ai-assistant/questionnaire";
+import { MessageContent } from "@/components/ai-assistant/message-content";
+import { PromptActions } from "@/components/ai-assistant/prompt-actions";
+import { CopyButton } from "@/components/ui/copy-button";
 import { AttachmentPillRow } from "@/components/ai-assistant/attachment-pill";
 import { FileViewer } from "@/components/file-viewer/file-viewer";
 import type { EditedFile } from "@/components/file-viewer/file-viewer";
 import type { Shape } from "@/components/file-viewer/annotations";
-import { ArrowLeft, Check, Loader2, X } from "@/components/icons";
+import { ArrowLeft, Check, ChevronRight, Loader2, X } from "@/components/icons";
+import { AttachmentDownloadCard } from "@/components/ai-assistant/attachment-download";
+import { LeadSheetDialog } from "@/components/people/lead-sheet-dialog";
 import { Button } from "@/components/ui/button";
 import { useFileDrop } from "@/hooks/use-file-drop";
 import { cn } from "@/lib/core/utils";
 import { addAgentFiles, AgentComposer, type AgentFile } from "./agent-composer";
 import { AgentSuggestions } from "./agent-suggestions";
+import { AgentTerminal, commandText } from "./agent-terminal";
 import { AgentWorkspace } from "./agent-workspace";
 import { useAgent, type Line } from "./use-agent";
 
@@ -24,29 +30,64 @@ function Message({
   line,
   onOpenFile,
   onAnswer,
+  onEdit,
+  onRelaunch,
+  busy,
 }: {
   line: Line;
   onOpenFile: (files: AgentFile[], index: number) => void;
   onAnswer?: (text: string) => void;
+  /** Remet le message dans le champ de saisie pour le modifier. */
+  onEdit?: (text: string) => void;
+  onRelaunch?: (text: string) => void;
+  busy?: boolean;
 }) {
   if (line.from === "step") {
     return (
-      <p className="flex items-start gap-2 text-xs text-muted-foreground">
-        {line.state === "running" ? (
-          <Loader2 className="size-4 shrink-0 animate-spin" />
-        ) : line.state === "failed" ? (
-          <X className="size-4 shrink-0 text-destructive" />
-        ) : (
-          <Check className="size-4 shrink-0 text-primary" />
-        )}
-        <span className="min-w-0 break-words">{line.text}</span>
-      </p>
+      <details className="group text-xs text-muted-foreground">
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg py-1 hover:text-foreground [&::-webkit-details-marker]:hidden">
+          {line.state === "running" ? (
+            <Loader2 className="size-4 shrink-0 animate-spin" />
+          ) : line.state === "failed" ? (
+            <X className="size-4 shrink-0 text-destructive" />
+          ) : (
+            <Check className="size-4 shrink-0 text-primary" />
+          )}
+          <span className="min-w-0 truncate">
+            {line.state === "running" ? "Exécute" : "A exécuté"}
+            <ChevronRight
+              aria-hidden
+              className="mx-1 inline size-3 transition-transform duration-150 group-open:rotate-90"
+            />
+            {line.text}
+          </span>
+        </summary>
+        <div className="ml-6 mt-1 flex flex-col gap-1 rounded-lg bg-secondary/40 px-3 py-2">
+          <code className="break-words font-mono text-foreground">{commandText(line)}</code>
+          {line.output && (
+            <p className={cn("break-words", line.state === "failed" && "text-destructive")}>
+              {line.output}
+            </p>
+          )}
+        </div>
+      </details>
+    );
+  }
+  if (line.download) {
+    return (
+      <AttachmentDownloadCard
+        className="max-w-[90%] self-start"
+        attachment={{ id: line.download.url, kind: "document", ...line.download }}
+      />
     );
   }
   const mine = line.from === "me";
   return (
     <div
-      className={cn("flex max-w-[90%] flex-col gap-1", mine ? "items-end self-end" : "self-start")}
+      className={cn(
+        "group/msg flex max-w-[90%] flex-col gap-1",
+        mine ? "items-end self-end" : "self-start",
+      )}
     >
       {!!line.files?.length && (
         <AttachmentPillRow
@@ -55,18 +96,44 @@ function Message({
           onOpen={(i) => onOpenFile(line.files!, i)}
         />
       )}
-      <p
-        data-selectable
-        className={cn(
-          "whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm leading-relaxed",
-          mine ? "bg-primary text-primary-foreground" : "bg-surface",
-        )}
-      >
-        {line.text}
-      </p>
+      {mine ? (
+        <p
+          data-selectable
+          className="whitespace-pre-wrap break-words rounded-2xl bg-primary px-3 py-2 text-sm leading-relaxed text-primary-foreground"
+        >
+          {line.text}
+        </p>
+      ) : (
+        // Même rendu que l'assistant : tableaux, blocs de code avec copie, listes, titres.
+        <div
+          data-selectable
+          className="min-w-0 rounded-2xl bg-surface px-3 py-2 text-sm leading-relaxed"
+        >
+          <MessageContent text={line.text} />
+        </div>
+      )}
       {!!line.questions?.length && (
         <Questionnaire questions={line.questions} {...(onAnswer ? { onAnswer } : {})} />
       )}
+      {line.text.trim() &&
+        (mine && onEdit && onRelaunch ? (
+          <PromptActions
+            message={line}
+            onEdit={() => onEdit(line.text)}
+            onRelaunch={() => onRelaunch(line.text)}
+            disabled={busy}
+            className="opacity-0 transition-opacity group-hover/msg:opacity-100 [@media(pointer:coarse)]:opacity-100"
+          />
+        ) : (
+          <div className="opacity-0 transition-opacity group-hover/msg:opacity-100 [@media(pointer:coarse)]:opacity-100">
+            <CopyButton
+              text={line.text}
+              label={mine ? "Copier le message" : "Copier la réponse"}
+              copiedLabel="Copié"
+              size="sm"
+            />
+          </div>
+        ))}
     </div>
   );
 }
@@ -160,6 +227,12 @@ export function AgentPage() {
                   key={line.id}
                   line={line}
                   onOpenFile={openFile}
+                  onEdit={(value) => {
+                    setText(value);
+                    input.current?.focus();
+                  }}
+                  onRelaunch={(value) => agent.ask(value, [])}
+                  busy={agent.running}
                   {...(i === agent.lines.length - 1 && !agent.running
                     ? { onAnswer: (t: string) => agent.ask(t, []) }
                     : {})}
@@ -193,8 +266,12 @@ export function AgentPage() {
           )}
         >
           <AgentWorkspace agent={agent} />
+          {/* En L : le chat garde toute la hauteur, le terminal ne remonte que sous l'aperçu. */}
+          <AgentTerminal lines={agent.lines} />
         </section>
       </div>
+
+      {agent.sheet && <LeadSheetDialog initialTab={agent.sheet} onClose={agent.closeSheet} />}
 
       {viewer && (
         <FileViewer

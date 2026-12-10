@@ -6,7 +6,7 @@ export type ThemeMode = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
 const STORAGE_KEY = "leadcortex:theme";
-const DEFAULT_MODE: ThemeMode = "system";
+const DEFAULT_MODE: ThemeMode = "light"; // essai bleu et blanc : clair par défaut
 
 type Ctx = {
   mode: ThemeMode;

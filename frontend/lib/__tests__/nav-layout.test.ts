@@ -130,7 +130,7 @@ describe("buildBar", () => {
       "carte",
       "other",
     ]);
-    expect(allTargets(main[5]!)).toEqual(["/app/enrichment"]);
+    expect(allTargets(main[5]!)).toEqual(["/app/sequences", "/app/enrichment"]);
     expect(DEFAULT_NAV_LAYOUT.header).toBe("emails");
   });
 
@@ -142,7 +142,7 @@ describe("buildBar", () => {
     expect(bubble).toBeNull();
     const other = main[main.length - 1]!;
     expect(other.key).toBe("other");
-    expect(allTargets(other)).toEqual(["/app/agent", "/app", "/app/enrichment"]);
+    expect(allTargets(other)).toEqual(["/app/agent", "/app", "/app/sequences", "/app/enrichment"]);
     expect(isSectionActive(other, "/app")).toBe(true);
     expect(isSectionActive(other, "/app/people")).toBe(false);
     const home = buildBar(DEFAULT_NAV_LAYOUT).main.find((x) => x.key === "home")!;

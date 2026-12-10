@@ -6,11 +6,13 @@
 // (Stripe relance la carte ; réglez le dashboard pour résilier après les
 // relances) ET que sa fin de période n'est pas dépassée de plus de 3 jours
 // (garde-fou si un webhook se perd). Ou un accès offert en cours (complimentary.server.ts).
+// Ou la bêta gratuite en cours (beta.server.ts).
 
 import { eq } from "drizzle-orm";
 
 import { subscriptions } from "../db/auth-schema";
 import { withUser } from "../db/with-user.server";
+import { isBetaActive } from "./beta.server";
 import { complimentaryUntil } from "./complimentary.server";
 import { stripeKey } from "./stripe.server";
 
@@ -36,6 +38,8 @@ export function grantsAccess(row: Row, now = Date.now()): boolean {
 }
 
 export async function hasPaidAccess(userId: string): Promise<boolean> {
+  // Bêta gratuite : accès complet pour tout compte connecté, sans écrire d'abonnement.
+  if (isBetaActive()) return true;
   // Sans Stripe configuré : ouvert en dev/test, fermé en production (sauf accès offert).
   const key = stripeKey();
   if (!key && process.env.NODE_ENV !== "production") return true;

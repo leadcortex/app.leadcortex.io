@@ -43,7 +43,8 @@ type ProviderConfig =
 
 /** Fournisseurs pris en charge, du préféré au moins préféré quand plusieurs clés existent. */
 export const ASSISTANT_PROVIDERS: Record<OnboardingProvider, ProviderConfig> = {
-  Anthropic: { kind: "anthropic", model: "claude-opus-5-5" },
+  // Sonnet par défaut : Opus coûte bien plus cher pour ce travail (séquences, agent).
+  Anthropic: { kind: "anthropic", model: "claude-sonnet-5-5" },
   OpenAI: {
     kind: "openai-compatible",
     baseURL: "https://api.openai.com/v1",
@@ -62,7 +63,8 @@ export const ASSISTANT_PROVIDERS: Record<OnboardingProvider, ProviderConfig> = {
   Groq: {
     kind: "openai-compatible",
     baseURL: "https://api.groq.com/openai/v1",
-    model: "llama-3.3-70b-versatile",
+    // Llama 3.3 70B retiré des offres gratuites Groq le 16/08/2026.
+    model: "openai/gpt-oss-120b",
   },
   DeepSeek: {
     kind: "openai-compatible",
@@ -370,7 +372,9 @@ const BRAND_PROVIDERS: Record<string, OnboardingProvider> = {
 /** Identifiant du menu des modèles → identifiant attendu par le fournisseur. */
 export function apiModelId(brand: string, id: string): string {
   if (!/^[\w.-]+$/.test(id)) return "";
-  return brand === "claude" ? `claude-${id.replace(/\./g, "-")}` : id;
+  if (brand === "claude") return `claude-${id.replace(/\./g, "-")}`;
+  // Groq nomme ces modèles avec leur éditeur : openai/gpt-oss-120b.
+  return brand === "groq" && id.startsWith("gpt-oss") ? `openai/${id}` : id;
 }
 
 /** Clé et modèle pour le choix du menu ; null : aucune clé nulle part. */
@@ -447,6 +451,9 @@ export function providerErrorMessage(provider: string, error: unknown): string {
   if (status === 401 || status === 403) {
     return `Ta clé ${provider} a été refusée. Vérifie-la dans Paramètres → Capacités → Clés API.`;
   }
+  if (status === 402) {
+    return `Ton compte ${provider} n'a pas d'offre active pour l'API. Active une offre (gratuite si le fournisseur en propose) dans sa console, puis réessaie.`;
+  }
   if (status === 429) {
     return `Le quota de ta clé ${provider} est épuisé pour le moment. Réessaie dans quelques minutes.`;
   }
@@ -499,7 +506,12 @@ export async function handleAssistantRequest(request: Request): Promise<Response
     } catch (error) {
       if (request.signal.aborted) return;
       const name = error instanceof Error ? error.name : typeof error;
-      console.error(`[assistant] échec ${choice.key.provider} : ${name}`);
+      // Code HTTP + début du message du fournisseur : jamais la clé ni la conversation.
+      const status = (error as { statusCode?: unknown } | null)?.statusCode ?? "?";
+      const detail = error instanceof Error ? error.message.slice(0, 160) : "";
+      console.error(
+        `[assistant] échec ${choice.key.provider} (${choice.picked}) : ${name} ${status} ${detail}`,
+      );
       const message = providerErrorMessage(choice.key.provider, error);
       if (sent) send({ error: message, retryable: false });
       else {

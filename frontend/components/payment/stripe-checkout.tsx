@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Loader2 } from "@/components/icons";
 import { PAYMENT_TERMS_HREF } from "@/components/payment/checkout/order-summary";
 import { Button } from "@/components/ui/button";
-import { getPlan, type PlanId } from "@/lib/data/pricing-strategy";
+import { FOUNDER_MEMBER_DISCOUNT_PERCENT, getPlan, type PlanId } from "@/lib/data/pricing-strategy";
 import { formatDateFr, type Cycle } from "@/lib/payment/order";
 
 export type BillingStatus = {
@@ -22,6 +22,10 @@ export type BillingStatus = {
   } | null;
   /** Fin d'un accès offert par l'admin, en cours ; null sinon. */
   complimentaryUntil?: string | null;
+  /** Bêta gratuite en cours (paiement fermé) ; null sinon. */
+  beta?: { endsAt: string | null } | null;
+  /** Compte créé pendant la bêta (membre fondateur) ; null sinon. */
+  founderSince?: string | null;
   /** Faux tant que le serveur n'a pas répondu. */
   loaded?: boolean;
 };
@@ -57,6 +61,36 @@ export function ComplimentaryLine({ until }: { until: string }) {
       {end.getUTCFullYear() < 9999 && (
         <span className="text-muted-foreground">{` jusqu'au ${formatDateFr(end)}`}</span>
       )}
+    </p>
+  );
+}
+
+export const BETA_PAYMENTS_TEXT = "Bêta gratuite : les paiements ouvriront après la bêta.";
+
+/** Bêta gratuite : remplace le parcours de paiement. */
+export function BetaLine({ beta, founderSince }: Pick<BillingStatus, "beta" | "founderSince">) {
+  if (!beta) return null;
+  return (
+    <div className="space-y-2">
+      <p role="status" className="rounded-xl border border-border px-4 py-3 text-sm">
+        <span className="font-medium">{BETA_PAYMENTS_TEXT}</span>
+        {beta.endsAt && (
+          <span className="text-muted-foreground">{` Fin prévue le ${formatDateFr(new Date(beta.endsAt))}.`}</span>
+        )}
+      </p>
+      <FounderLine founderSince={founderSince} />
+    </div>
+  );
+}
+
+export function FounderLine({ founderSince }: Pick<BillingStatus, "founderSince">) {
+  if (!founderSince) return null;
+  return (
+    <p className="rounded-xl border border-border px-4 py-3 text-sm">
+      <span className="font-medium">Membre fondateur</span>
+      <span className="text-muted-foreground">
+        {` : -${FOUNDER_MEMBER_DISCOUNT_PERCENT} % à vie à l'ouverture des paiements`}
+      </span>
     </p>
   );
 }

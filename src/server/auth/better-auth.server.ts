@@ -12,6 +12,7 @@ import {
   authVerifications,
   users,
 } from "../db/auth-schema";
+import { isBetaActive } from "../billing/beta.server";
 import { getAuthDatabase } from "../db/database.server";
 import { sendMail } from "../mail/mailer.server";
 import { CLIENT_IP_HEADER, withClientIp } from "../security/client-ip.server";
@@ -142,12 +143,18 @@ function createAuth() {
         name: "fullName",
         image: "avatarUrl",
       },
+      additionalFields: {
+        // input: false : jamais modifiable par le navigateur (inscription ni mise à jour).
+        founderSince: { type: "date", required: false, input: false },
+      },
     },
     databaseHooks: {
       user: {
         create: {
           before: async (user) => {
             assertHttpsAvatar(user);
+            // Bêta gratuite : le compte est marqué membre fondateur, dans la même insertion.
+            if (isBetaActive()) return { data: { ...user, founderSince: new Date() } };
           },
         },
         update: {

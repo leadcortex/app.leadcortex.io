@@ -22,6 +22,7 @@ tableau de bord, notifications, assistant).
 | Prospects | `/app/people` |
 | Entreprises | `/app/companies` |
 | Emails (Gmail) | `/app/emails` |
+| Séquences | `/app/sequences` (branchées sur le serveur ; envoi automatique pas encore actif) |
 | Paramètres | Profil, Facturation, Général, Sécurité, Intégrations, Capacités (modèles d'IA et clés API) |
 | Assistant IA | bouton « IA », branché sur `/api/assistant` |
 
@@ -46,7 +47,6 @@ remettre, il faudra des colonnes côté serveur : ne pas recopier ces fichiers t
 | Hub | `hub/` | `components/hub/` |
 | Leadex IA | `leadex-ia/` | `components/leadex-ia/` |
 | Listes | `lists/` | `components/hub/lists-view.tsx` |
-| Séquences | `sequences/` | `components/sequences/` (interrupteur `VITE_FEATURE_SEQUENCES`) |
 | Rendez-vous | `meetings/` | `components/meetings/`, `lib/meetings/booking-mock.ts` |
 | Éléments enregistrés | `saved/` | `components/hub/saved-view.tsx` |
 | Tâches | `tasks/` | `components/tasks/task-card.tsx` |

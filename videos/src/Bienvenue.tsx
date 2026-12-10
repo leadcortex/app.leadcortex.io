@@ -54,8 +54,8 @@ const LogoLockup: React.FC<{ size: number }> = ({ size }) => {
         scale: interpolate(s, [0, 1], [0.94, 1]),
       }}
     >
-      <Img src={staticFile("sonavit-mark.svg")} style={{ width: size, height: size }} />
-      <Img src={staticFile("sonavit-wordmark.svg")} style={{ height: wordH, width: (wordH * 1012) / 179 }} />
+      <Img src={staticFile("sonavit-mark-sombre.svg")} style={{ width: size, height: size }} />
+      <Img src={staticFile("sonavit-wordmark-sombre.svg")} style={{ height: wordH, width: (wordH * 1012) / 179 }} />
     </div>
   );
 };
@@ -242,72 +242,68 @@ const EnrichRows: React.FC<{ t: Theme; f: number; clickAt: number }> = ({ t, f, 
   </>
 );
 
-// Étape 3 : séquence e-mail > attente > e-mail, reliée par des traits qui se dessinent.
-const SequenceFlow: React.FC<{ t: Theme; f: number; clickAt: number }> = ({ t, f, clickAt }) => {
-  const nodes = [
-    { x: 320, kind: "mail" },
-    { x: 630, kind: "wait" },
-    { x: 940, kind: "mail" },
+// Étape 3 : un brouillon généré (2 e-mails avec {{prenom}}), puis des prospects inscrits.
+const SequenceDraft: React.FC<{ t: Theme; f: number; clickAt: number }> = ({ t, f, clickAt }) => {
+  const cards = [
+    { top: 190, day: "Jour de l'inscription", subject: "Bonjour {{prenom}}," },
+    { top: 340, day: "Jour 3", subject: "Une question, {{prenom}}" },
   ];
-  const y = 370;
+  const enroll = prog(f, clickAt + 34, clickAt + 52);
   return (
     <>
-      <svg style={{ position: "absolute", left: 0, top: 0 }} width={WIN_W} height={WIN_H}>
-        {[0, 1].map((i) => {
-          const p = prog(f, clickAt + 14 + i * 14, clickAt + 34 + i * 14);
-          const x1 = nodes[i].x + 60;
-          const len = nodes[i + 1].x - 60 - x1;
-          return (
-            <line
-              key={i}
-              x1={x1}
-              y1={y}
-              x2={nodes[i + 1].x - 60}
-              y2={y}
-              stroke={t.accent}
-              strokeWidth={4}
-              strokeLinecap="round"
-              strokeDasharray={len}
-              strokeDashoffset={len * (1 - p)}
-            />
-          );
-        })}
-      </svg>
-      {nodes.map((n, i) => {
-        const p = prog(f, clickAt + 2 + i * 14, clickAt + 22 + i * 14);
+      {cards.map((c, i) => {
+        const p = prog(f, clickAt + 4 + i * 12, clickAt + 22 + i * 12);
         return (
           <div
             key={i}
             style={{
               position: "absolute",
-              left: n.x - 60,
-              top: y - 60,
-              width: 120,
-              height: 120,
-              borderRadius: 28,
+              left: 260,
+              top: c.top,
+              width: 740,
+              height: 130,
+              borderRadius: 16,
               background: t.surfaceHigh,
-              border: `3px solid ${n.kind === "mail" ? t.accent : t.muted}`,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              scale: p,
+              padding: "16px 24px",
+              boxSizing: "border-box",
               opacity: p,
+              translate: `0px ${(1 - p) * 24}px`,
+              fontFamily: inter.fontFamily,
             }}
           >
-            {n.kind === "mail" ? (
-              <svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke={t.accent} strokeWidth="4" strokeLinejoin="round" strokeLinecap="round">
-                <rect x="6" y="12" width="44" height="32" rx="6" />
-                <path d="M8 16 L28 31 L48 16" />
-              </svg>
-            ) : (
-              <svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke={t.muted} strokeWidth="4" strokeLinecap="round">
-                <circle cx="28" cy="28" r="20" />
-                <path d="M28 16 V28 L37 33" />
-              </svg>
-            )}
+            <div style={{ display: "flex", gap: 16, fontSize: 20, color: t.muted }}>
+              <span style={{ color: t.text, fontWeight: 600 }}>{i + 1}</span>
+              <span>E-mail</span>
+              <span>{c.day}</span>
+            </div>
+            <div style={{ marginTop: 12, fontSize: 26, fontWeight: 600, color: t.accent }}>{c.subject}</div>
+            <Bar w={560} h={12} color={t.muted} style={{ opacity: 0.4, marginTop: 16 }} />
+            <Bar w={400 - i * 60} h={12} color={t.muted} style={{ opacity: 0.4, marginTop: 10 }} />
           </div>
         );
       })}
+      <div
+        style={{
+          position: "absolute",
+          left: 260,
+          top: 500,
+          height: 64,
+          width: 740,
+          display: "flex",
+          alignItems: "center",
+          gap: 16,
+          opacity: enroll,
+          translate: `0px ${(1 - enroll) * 16}px`,
+          fontFamily: inter.fontFamily,
+        }}
+      >
+        <div style={{ padding: "0 24px", height: 48, borderRadius: 12, border: `2px solid ${t.muted}`, color: t.text, fontSize: 22, fontWeight: 500, display: "flex", alignItems: "center" }}>
+          Inscrire des prospects
+        </div>
+        {[0, 1, 2].map((i) => (
+          <div key={i} style={{ width: 36, height: 36, borderRadius: 18, background: t.accent, opacity: 0.9 - i * 0.2, marginLeft: i === 0 ? "auto" : -20 }} />
+        ))}
+      </div>
     </>
   );
 };
@@ -494,7 +490,7 @@ const Window: React.FC<{
       </div>
       {index === 0 && <AddRows t={t} f={f} clickAt={clickAt} />}
       {index === 1 && <EnrichRows t={t} f={f} clickAt={clickAt} />}
-      {index === 2 && <SequenceFlow t={t} f={f} clickAt={clickAt} />}
+      {index === 2 && <SequenceDraft t={t} f={f} clickAt={clickAt} />}
       {index === 3 && <Results t={t} f={f} clickAt={clickAt} />}
       <Cursor f={f} from={from} clickAt={clickAt} t={t} />
     </div>

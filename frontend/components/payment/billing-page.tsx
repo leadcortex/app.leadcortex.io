@@ -14,7 +14,9 @@ import {
 import { CycleSwitch, PlanPicker } from "@/components/payment/checkout/plan-picker";
 import { CustomPlanBuilder } from "@/components/payment/custom-plan-builder";
 import {
+  BetaLine,
   ComplimentaryLine,
+  FounderLine,
   StripeCheckoutButton,
   SubscriptionLine,
   useBillingStatus,
@@ -319,6 +321,16 @@ export function BillingPage() {
     );
   }
 
+  // Bêta gratuite : paiement fermé (le serveur refuse aussi), le parcours reste dans le code.
+  if (stripe.beta) {
+    return (
+      <div className="mx-auto w-full max-w-lg space-y-4">
+        <BetaLine beta={stripe.beta} founderSince={stripe.founderSince} />
+        <SubscriptionLine subscription={stripe.subscription} />
+      </div>
+    );
+  }
+
   // Accès offert en cours : pas de parcours de paiement.
   if (stripe.complimentaryUntil) {
     return (
@@ -331,6 +343,11 @@ export function BillingPage() {
 
   return (
     <div ref={topRef} className="@container mx-auto w-full max-w-lg scroll-mt-4">
+      {stripe.founderSince && (
+        <div className="mb-4">
+          <FounderLine founderSince={stripe.founderSince} />
+        </div>
+      )}
       {stripe.enabled ? (
         <SubscriptionLine subscription={stripe.subscription} />
       ) : (
