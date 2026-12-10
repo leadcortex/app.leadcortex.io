@@ -44,7 +44,8 @@ export function PromptActions({
   disabled,
   className,
 }: {
-  message: AssistantMessage;
+  /** Seul le texte sert : l'agent IA réutilise ces actions avec ses propres messages. */
+  message: Pick<AssistantMessage, "text">;
   onRelaunch: () => void;
   onEdit: () => void;
   disabled?: boolean;

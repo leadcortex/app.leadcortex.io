@@ -7,6 +7,9 @@ import { Link } from "@tanstack/react-router";
 
 import { openAssistant } from "@/components/ai-assistant/assistant-bus";
 import { Questionnaire } from "@/components/ai-assistant/questionnaire";
+import { MessageContent } from "@/components/ai-assistant/message-content";
+import { PromptActions } from "@/components/ai-assistant/prompt-actions";
+import { CopyButton } from "@/components/ui/copy-button";
 import { AttachmentPillRow } from "@/components/ai-assistant/attachment-pill";
 import { FileViewer } from "@/components/file-viewer/file-viewer";
 import type { EditedFile } from "@/components/file-viewer/file-viewer";
@@ -27,10 +30,17 @@ function Message({
   line,
   onOpenFile,
   onAnswer,
+  onEdit,
+  onRelaunch,
+  busy,
 }: {
   line: Line;
   onOpenFile: (files: AgentFile[], index: number) => void;
   onAnswer?: (text: string) => void;
+  /** Remet le message dans le champ de saisie pour le modifier. */
+  onEdit?: (text: string) => void;
+  onRelaunch?: (text: string) => void;
+  busy?: boolean;
 }) {
   if (line.from === "step") {
     return (
@@ -74,7 +84,10 @@ function Message({
   const mine = line.from === "me";
   return (
     <div
-      className={cn("flex max-w-[90%] flex-col gap-1", mine ? "items-end self-end" : "self-start")}
+      className={cn(
+        "group/msg flex max-w-[90%] flex-col gap-1",
+        mine ? "items-end self-end" : "self-start",
+      )}
     >
       {!!line.files?.length && (
         <AttachmentPillRow
@@ -83,18 +96,41 @@ function Message({
           onOpen={(i) => onOpenFile(line.files!, i)}
         />
       )}
-      <p
-        data-selectable
-        className={cn(
-          "whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm leading-relaxed",
-          mine ? "bg-primary text-primary-foreground" : "bg-surface",
-        )}
-      >
-        {line.text}
-      </p>
+      {mine ? (
+        <p
+          data-selectable
+          className="whitespace-pre-wrap break-words rounded-2xl bg-primary px-3 py-2 text-sm leading-relaxed text-primary-foreground"
+        >
+          {line.text}
+        </p>
+      ) : (
+        // Même rendu que l'assistant : tableaux, blocs de code avec copie, listes, titres.
+        <div data-selectable className="min-w-0 rounded-2xl bg-surface px-3 py-2 text-sm leading-relaxed">
+          <MessageContent text={line.text} />
+        </div>
+      )}
       {!!line.questions?.length && (
         <Questionnaire questions={line.questions} {...(onAnswer ? { onAnswer } : {})} />
       )}
+      {line.text.trim() &&
+        (mine && onEdit && onRelaunch ? (
+          <PromptActions
+            message={line}
+            onEdit={() => onEdit(line.text)}
+            onRelaunch={() => onRelaunch(line.text)}
+            disabled={busy}
+            className="opacity-0 transition-opacity group-hover/msg:opacity-100 [@media(pointer:coarse)]:opacity-100"
+          />
+        ) : (
+          <div className="opacity-0 transition-opacity group-hover/msg:opacity-100 [@media(pointer:coarse)]:opacity-100">
+            <CopyButton
+              text={line.text}
+              label={mine ? "Copier le message" : "Copier la réponse"}
+              copiedLabel="Copié"
+              size="sm"
+            />
+          </div>
+        ))}
     </div>
   );
 }
@@ -188,6 +224,12 @@ export function AgentPage() {
                   key={line.id}
                   line={line}
                   onOpenFile={openFile}
+                  onEdit={(value) => {
+                    setText(value);
+                    input.current?.focus();
+                  }}
+                  onRelaunch={(value) => agent.ask(value, [])}
+                  busy={agent.running}
                   {...(i === agent.lines.length - 1 && !agent.running
                     ? { onAnswer: (t: string) => agent.ask(t, []) }
                     : {})}
