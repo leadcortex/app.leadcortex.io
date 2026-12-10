@@ -97,6 +97,7 @@ describe("assistant IA : requête", () => {
   it("explique simplement une clé refusée ou un quota épuisé", () => {
     expect(providerErrorMessage("OpenAI", { status: 401 })).toContain("refusée");
     expect(providerErrorMessage("Groq", { statusCode: 429 })).toContain("quota");
+    expect(providerErrorMessage("Mistral AI", { statusCode: 402 })).toContain("offre active");
     expect(providerErrorMessage("Mistral AI", new Error("x"))).toContain("ne répond pas");
   });
 });

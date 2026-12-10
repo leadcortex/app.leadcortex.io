@@ -448,6 +448,9 @@ export function providerErrorMessage(provider: string, error: unknown): string {
   if (status === 401 || status === 403) {
     return `Ta clé ${provider} a été refusée. Vérifie-la dans Paramètres → Capacités → Clés API.`;
   }
+  if (status === 402) {
+    return `Ton compte ${provider} n'a pas d'offre active pour l'API. Active une offre (gratuite si le fournisseur en propose) dans sa console, puis réessaie.`;
+  }
   if (status === 429) {
     return `Le quota de ta clé ${provider} est épuisé pour le moment. Réessaie dans quelques minutes.`;
   }
@@ -500,7 +503,12 @@ export async function handleAssistantRequest(request: Request): Promise<Response
     } catch (error) {
       if (request.signal.aborted) return;
       const name = error instanceof Error ? error.name : typeof error;
-      console.error(`[assistant] échec ${choice.key.provider} : ${name}`);
+      // Code HTTP + début du message du fournisseur : jamais la clé ni la conversation.
+      const status = (error as { statusCode?: unknown } | null)?.statusCode ?? "?";
+      const detail = error instanceof Error ? error.message.slice(0, 160) : "";
+      console.error(
+        `[assistant] échec ${choice.key.provider} (${choice.picked}) : ${name} ${status} ${detail}`,
+      );
       const message = providerErrorMessage(choice.key.provider, error);
       if (sent) send({ error: message, retryable: false });
       else {
