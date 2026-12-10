@@ -268,7 +268,7 @@ function installLayers(
       source: "lc-points",
       filter: ["has", "point_count"],
       paint: {
-        "circle-color": ["case", [">", ["get", "own"], 0], "#10613d", "#1a8a5a"],
+        "circle-color": ["case", [">", ["get", "own"], 0], "#163f9e", "#1f63de"],
         "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 50, 25],
         "circle-stroke-width": 3,
         "circle-stroke-color": "#ffffff",
@@ -578,7 +578,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
       <div ref={containerRef} className="absolute inset-0 size-full" />
       {!ready && !failed && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <div className="size-48 animate-pulse rounded-full bg-gradient-to-br from-white/70 to-emerald-100/60 shadow-inner dark:from-neutral-700/60 dark:to-neutral-900/60 motion-reduce:animate-none" />
+          <div className="size-48 animate-pulse rounded-full bg-gradient-to-br from-white/70 to-blue-100/60 shadow-inner dark:from-neutral-700/60 dark:to-neutral-900/60 motion-reduce:animate-none" />
         </div>
       )}
       {failed && (

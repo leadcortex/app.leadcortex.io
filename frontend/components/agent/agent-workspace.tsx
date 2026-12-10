@@ -1,13 +1,13 @@
 // frontend/components/agent/agent-workspace.tsx
-// L'espace de travail : une version compacte de chaque section, repliée au départ,
-// que l'agent ouvre et remplit en direct.
+// L'espace de travail : une liste d'aperçus (un par résultat de l'agent) ; un clic ouvre
+// l'aperçu en grand. Prospects et entreprises affichent la vraie page de l'app.
 
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import { Link } from "@tanstack/react-router";
 
 import {
   Building2,
-  ChevronDown,
+  ArrowLeft,
   Download,
   FileText,
   ExternalLink,
@@ -26,7 +26,8 @@ import { activity } from "@/lib/agent/results";
 import { cn } from "@/lib/core/utils";
 import { EnrichPanel } from "./enrich-panel";
 import { MailPanel } from "./mail-panel";
-import type { Agent, SectionId } from "./use-agent";
+import type { SectionId } from "./agent-previews";
+import type { Agent } from "./use-agent";
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
 
@@ -41,63 +42,6 @@ const PAGES = {
 
 /** Fiches montrées au plus dans le panneau (le reste est dans la page complète). */
 const LEADS_SHOWN = 100;
-
-function Section({
-  agent,
-  id,
-  icon: Icon,
-  title,
-  status,
-  children,
-}: {
-  agent: Agent;
-  id: SectionId;
-  icon: ComponentType<{ className?: string }>;
-  title: string;
-  status: string;
-  children: ReactNode;
-}) {
-  const open = agent.open.has(id);
-  const working = agent.active === id;
-  if (!agent.used.has(id)) return null;
-  return (
-    <section className="border-b border-border">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => agent.show(id, !open)}
-        className={cn(
-          "flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-secondary",
-          working && "bg-primary/10",
-        )}
-      >
-        <Icon className="size-4 shrink-0 text-muted-foreground" />
-        <span className="shrink-0 text-sm font-semibold">{title}</span>
-        <span className="min-w-0 flex-1 truncate text-right text-xs tabular-nums text-muted-foreground">
-          {status}
-        </span>
-        {working ? (
-          <Loader2 className="size-4 shrink-0 animate-spin text-primary" />
-        ) : (
-          <ChevronDown
-            className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")}
-          />
-        )}
-      </button>
-      {open && (
-        <div className="flex flex-col gap-3 px-4 pb-4 pt-2">
-          {children}
-          <Link
-            to={PAGES[id]}
-            className="self-start text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-          >
-            Ouvrir la page complète
-          </Link>
-        </div>
-      )}
-    </section>
-  );
-}
 
 /** Les fiches que l'agent vient de créer, de ranger ou d'ouvrir. */
 function LeadsView({ agent }: { agent: Agent }) {
@@ -144,7 +88,7 @@ function FileTable({ agent }: { agent: Agent }) {
           </a>
         </Button>
       </div>
-      <div className="max-h-80 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         <ScrollableTable headers={table.headers} rows={table.rows} />
       </div>
     </>
@@ -285,9 +229,9 @@ function LeadMap({ agent }: { agent: Agent }) {
   }));
   const focus = agent.zones.at(-1);
   return (
-    <>
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       {focus ? (
-        <div className="relative h-64 overflow-hidden rounded-xl border border-border">
+        <div className="relative min-h-[420px] flex-1 overflow-hidden rounded-xl border border-border">
           <CompactMap agent={agent} points={points} />
         </div>
       ) : (
@@ -327,7 +271,7 @@ function LeadMap({ agent }: { agent: Agent }) {
           </Button>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -370,71 +314,184 @@ function CompactMap({
   );
 }
 
-export function AgentWorkspace({ agent }: { agent: Agent }) {
+type Meta = {
+  icon: ComponentType<{ className?: string }>;
+  title: string;
+  summary: string;
+  lines: string[];
+};
+
+/** Titre, résumé et quelques lignes d'aperçu d'une section, d'après l'état réel de l'agent. */
+function metaOf(id: SectionId, agent: Agent): Meta {
   const unmatched = agent.registry?.filter((c) => c.status === "unmatched").length;
-  if (agent.used.size === 0) {
+  switch (id) {
+    case "prospects":
+      return {
+        icon: Users,
+        title: `Vos prospects · ${agent.leads.length}`,
+        summary:
+          agent.leadsView?.title ??
+          (agent.created.size ? `${agent.created.size} créés ici` : "Fiches de l'application"),
+        lines: agent.leads.slice(0, 3).map((l) => [l.name, l.company].filter(Boolean).join(" · ")),
+      };
+    case "file":
+      return {
+        icon: FileText,
+        title: agent.table ? `Fichier ${agent.table.name}` : "Fichier",
+        summary: agent.table ? plural(agent.table.total, "ligne") : "",
+        lines: (agent.table?.rows ?? [])
+          .slice(0, 3)
+          .map((r) => r.filter(Boolean).slice(0, 3).join(" · ")),
+      };
+    case "companies":
+      return {
+        icon: Building2,
+        title: `Entreprises · ${agent.places.length}`,
+        summary: `${agent.saved.size} ajoutées, ${agent.picked.size} cochées`,
+        lines: agent.places.slice(0, 3).map((p) => [p.name, p.city].filter(Boolean).join(" · ")),
+      };
+    case "map": {
+      const city = agent.zones.at(-1)?.label.split(",")[0];
+      return {
+        icon: MapPin,
+        title: city ? `Carte · ${city}` : "Carte",
+        summary: plural(agent.places.length, "entreprise"),
+        lines: agent.zones.slice(0, 3).map((z) => `${z.label.split(",")[0]} · ${z.radiusKm} km`),
+      };
+    }
+    case "enrich":
+      return {
+        icon: Sparkles,
+        title: "Enrichissement",
+        summary: unmatched === undefined ? "" : `${unmatched} à relier`,
+        lines: [],
+      };
+    case "mail":
+      return {
+        icon: Mail,
+        title: "Emails",
+        summary: agent.draft ? "Brouillon en cours" : (agent.account?.address ?? ""),
+        lines: agent.threads?.slice(0, 3).map((t) => t.subject ?? "") ?? [],
+      };
+  }
+}
+
+const hour = (at: number) =>
+  new Date(at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
+/** La vraie page de l'app, sans barre latérale ni en-tête (?embed=1), rechargée à chaque résultat. */
+function RealPage({ id, rev }: { id: SectionId; rev: number }) {
+  return (
+    <iframe
+      key={rev}
+      title={`Page ${id}`}
+      src={`${PAGES[id]}?embed=1`}
+      className="min-h-0 w-full flex-1 border-0 bg-background"
+    />
+  );
+}
+
+function Detail({ agent, id, back }: { agent: Agent; id: SectionId; back: boolean }) {
+  const { icon: Icon, title } = metaOf(id, agent);
+  const real = id === "prospects" || id === "companies";
+  const [page, setPage] = useState<Partial<Record<SectionId, boolean>>>({});
+  const showPage = real && (page[id] ?? (id === "prospects" || agent.saved.size > 0));
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-12 shrink-0 items-center gap-2 border-b border-border px-4 py-2">
+        {back && (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Retour aux aperçus"
+            onClick={agent.closePreview}
+          >
+            <ArrowLeft />
+            <span className="hidden sm:inline">Aperçus</span>
+          </Button>
+        )}
+        <Icon className="size-4 shrink-0 text-muted-foreground" />
+        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h2>
+        {agent.active === id && <Loader2 className="size-4 shrink-0 animate-spin text-primary" />}
+        {real && (
+          <Button variant="ghost" size="sm" onClick={() => setPage({ ...page, [id]: !showPage })}>
+            {showPage ? "Résultats de l'agent" : "Page réelle"}
+          </Button>
+        )}
+        <Button asChild variant="outline" size="sm">
+          <Link to={PAGES[id]}>
+            <ExternalLink />
+            <span className="hidden sm:inline">Ouvrir la page</span>
+          </Link>
+        </Button>
+      </div>
+      {showPage ? (
+        <RealPage id={id} rev={agent.rev} />
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+          {id === "prospects" && <Prospects agent={agent} />}
+          {id === "file" && <FileTable agent={agent} />}
+          {id === "companies" && <Companies agent={agent} />}
+          {id === "map" && <LeadMap agent={agent} />}
+          {id === "enrich" && <EnrichPanel agent={agent} />}
+          {id === "mail" && <MailPanel agent={agent} />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AgentWorkspace({ agent }: { agent: Agent }) {
+  const { previews, focused } = agent;
+  const canGoBack = previews.length > 1;
+  useEffect(() => {
+    if (!focused || !canGoBack) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && agent.closePreview();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [focused, canGoBack, agent]);
+
+  if (previews.length === 0) {
     return (
-      <p className="m-auto px-4 text-center text-sm text-muted-foreground">
+      <p className="m-auto flex items-center gap-2 px-4 text-center text-sm text-muted-foreground">
+        {agent.running && <Loader2 className="size-4 animate-spin" />}
         L'aperçu s'affiche quand l'agent agit.
       </p>
     );
   }
+  if (focused) return <Detail agent={agent} id={focused} back={canGoBack} />;
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <Section
-        agent={agent}
-        id="prospects"
-        icon={Users}
-        title="Prospects"
-        status={`${plural(agent.leads.length, "fiche")}${agent.created.size ? ` · ${agent.created.size} d'ici` : ""}`}
-      >
-        <Prospects agent={agent} />
-      </Section>
-      <Section
-        agent={agent}
-        id="file"
-        icon={FileText}
-        title="Fichier"
-        status={agent.table?.name ?? ""}
-      >
-        <FileTable agent={agent} />
-      </Section>
-      <Section
-        agent={agent}
-        id="companies"
-        icon={Building2}
-        title="Entreprises"
-        status={agent.places.length ? `${agent.places.length} trouvées` : ""}
-      >
-        <Companies agent={agent} />
-      </Section>
-      <Section
-        agent={agent}
-        id="map"
-        icon={MapPin}
-        title="Carte"
-        status={agent.zones.map((z) => z.label.split(",")[0]).join(", ")}
-      >
-        <LeadMap agent={agent} />
-      </Section>
-      <Section
-        agent={agent}
-        id="enrich"
-        icon={Sparkles}
-        title="Enrichissement"
-        status={unmatched === undefined ? "" : `${unmatched} à relier`}
-      >
-        <EnrichPanel agent={agent} />
-      </Section>
-      <Section
-        agent={agent}
-        id="mail"
-        icon={Mail}
-        title="Emails"
-        status={agent.draft ? "Brouillon en cours" : (agent.account?.address ?? "")}
-      >
-        <MailPanel agent={agent} />
-      </Section>
-    </div>
+    <ul className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+      {previews.map(({ section, at }) => {
+        const { icon: Icon, title, summary, lines } = metaOf(section, agent);
+        return (
+          <li key={section}>
+            <button
+              type="button"
+              onClick={() => agent.openPreview(section)}
+              className="flex w-full flex-col gap-2 rounded-2xl border border-border bg-background p-4 text-left transition-colors hover:bg-secondary/60"
+            >
+              <span className="flex items-center gap-2">
+                <Icon className="size-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</span>
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                  {hour(at)}
+                </span>
+              </span>
+              {summary && <span className="truncate text-xs text-muted-foreground">{summary}</span>}
+              {lines.filter(Boolean).length > 0 && (
+                <span className="flex flex-col gap-1 rounded-xl bg-secondary/50 px-3 py-2 text-xs">
+                  {lines.filter(Boolean).map((l, i) => (
+                    <span key={i} className="truncate">
+                      {l}
+                    </span>
+                  ))}
+                </span>
+              )}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

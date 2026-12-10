@@ -24,6 +24,7 @@ import { addAgentFiles, AgentComposer, type AgentFile } from "./agent-composer";
 import { AgentSuggestions } from "./agent-suggestions";
 import { AgentTerminal, commandText } from "./agent-terminal";
 import { AgentWorkspace } from "./agent-workspace";
+import type { SectionId } from "./agent-previews";
 import { useAgent, type Line } from "./use-agent";
 
 function Message({
@@ -32,6 +33,7 @@ function Message({
   onAnswer,
   onEdit,
   onRelaunch,
+  onSee,
   busy,
 }: {
   line: Line;
@@ -40,37 +42,51 @@ function Message({
   /** Remet le message dans le champ de saisie pour le modifier. */
   onEdit?: (text: string) => void;
   onRelaunch?: (text: string) => void;
+  /** Ouvre en grand l'aperçu créé par une étape. */
+  onSee?: (section: SectionId) => void;
   busy?: boolean;
 }) {
   if (line.from === "step") {
+    const see = line.sections?.[0];
     return (
-      <details className="group text-xs text-muted-foreground">
-        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg py-1 hover:text-foreground [&::-webkit-details-marker]:hidden">
-          {line.state === "running" ? (
-            <Loader2 className="size-4 shrink-0 animate-spin" />
-          ) : line.state === "failed" ? (
-            <X className="size-4 shrink-0 text-destructive" />
-          ) : (
-            <Check className="size-4 shrink-0 text-primary" />
-          )}
-          <span className="min-w-0 truncate">
-            {line.state === "running" ? "Exécute" : "A exécuté"}
-            <ChevronRight
-              aria-hidden
-              className="mx-1 inline size-3 transition-transform duration-150 group-open:rotate-90"
-            />
-            {line.text}
-          </span>
-        </summary>
-        <div className="ml-6 mt-1 flex flex-col gap-1 rounded-lg bg-secondary/40 px-3 py-2">
-          <code className="break-words font-mono text-foreground">{commandText(line)}</code>
-          {line.output && (
-            <p className={cn("break-words", line.state === "failed" && "text-destructive")}>
-              {line.output}
-            </p>
-          )}
-        </div>
-      </details>
+      <div className="flex items-center gap-2">
+        <details className="group min-w-0 flex-1 text-xs text-muted-foreground">
+          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg py-1 hover:text-foreground [&::-webkit-details-marker]:hidden">
+            {line.state === "running" ? (
+              <Loader2 className="size-4 shrink-0 animate-spin" />
+            ) : line.state === "failed" ? (
+              <X className="size-4 shrink-0 text-destructive" />
+            ) : (
+              <Check className="size-4 shrink-0 text-primary" />
+            )}
+            <span className="min-w-0 truncate">
+              {line.state === "running" ? "Exécute" : "A exécuté"}
+              <ChevronRight
+                aria-hidden
+                className="mx-1 inline size-3 transition-transform duration-150 group-open:rotate-90"
+              />
+              {line.text}
+            </span>
+          </summary>
+          <div className="ml-6 mt-1 flex flex-col gap-1 rounded-lg bg-secondary/40 px-3 py-2">
+            <code className="break-words font-mono text-foreground">{commandText(line)}</code>
+            {line.output && (
+              <p className={cn("break-words", line.state === "failed" && "text-destructive")}>
+                {line.output}
+              </p>
+            )}
+          </div>
+        </details>
+        {see && onSee && (
+          <button
+            type="button"
+            onClick={() => onSee(see)}
+            className="shrink-0 text-xs text-primary underline-offset-4 hover:underline"
+          >
+            Voir
+          </button>
+        )}
+      </div>
     );
   }
   if (line.download) {
@@ -229,6 +245,10 @@ export function AgentPage() {
                     input.current?.focus();
                   }}
                   onRelaunch={(value) => agent.ask(value, [])}
+                  onSee={(section) => {
+                    agent.openPreview(section);
+                    setView("work");
+                  }}
                   busy={agent.running}
                   {...(i === agent.lines.length - 1 && !agent.running
                     ? { onAnswer: (t: string) => agent.ask(t, []) }

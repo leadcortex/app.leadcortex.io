@@ -1,7 +1,14 @@
 // frontend/components/layout/app-shell.tsx
 
 import { Link, useRouterState } from "@tanstack/react-router";
-import { createContext, useContext, useEffect, useMemo, type ReactNode, type DependencyList } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  type ReactNode,
+  type DependencyList,
+} from "react";
 import {
   LayoutDashboard,
   LayoutGrid,
@@ -140,6 +147,7 @@ function AppShellBody({ children }: { children: ReactNode }) {
     };
   }, []);
   const hydrated = useHydrated();
+  const embed = useRouterState({ select: (r) => /[?&]embed=1(?:&|$)/.test(r.location.searchStr) });
   const sidebarSide = useSidebarSide();
   const mobileNavSide = useMobileNavSide();
   const { emails, tasks } = useAppStore();
@@ -172,11 +180,24 @@ function AppShellBody({ children }: { children: ReactNode }) {
     return map;
   }, [groups]);
 
+  // Mode intégré (?embed=1) : la page de l'agent dans un cadre, sans barre latérale ni en-tête.
+  // Mêmes routes et même authentification, seul l'habillage est masqué.
+  if (embed && pathname.startsWith("/app/") && !pathname.startsWith("/app/agent")) {
+    return (
+      <div className="app-decor h-dvh overflow-y-auto bg-background text-sm text-foreground">
+        <div className={cn(!isFullBleed && "p-4")}>{children}</div>
+      </div>
+    );
+  }
+
   // L'agent prend tout l'écran : ni barre latérale ni barre du bas, seulement son retour.
   if (pathname.startsWith("/app/agent")) {
     return (
       <>
-        <div data-tab-capture className="app-decor h-dvh overflow-hidden bg-background text-sm text-foreground">
+        <div
+          data-tab-capture
+          className="app-decor h-dvh overflow-hidden bg-background text-sm text-foreground"
+        >
           {children}
         </div>
         <SettingsModal />

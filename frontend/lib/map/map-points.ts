@@ -10,7 +10,7 @@ export const KIND_COLORS: Record<PointKind, string> = {
   prospect: "#2f6bff",
   company: "#7a4cf0",
   suggestion: "#f0a020",
-  ai: "#12a67a",
+  ai: "#1f63de",
 };
 
 export const KIND_LABELS: Record<PointKind, string> = {
