@@ -8,6 +8,8 @@ import { Link } from "@tanstack/react-router";
 import {
   Building2,
   ChevronDown,
+  Download,
+  FileText,
   ExternalLink,
   Loader2,
   Mail,
@@ -19,6 +21,7 @@ import {
 import { MapCanvas, type MapCanvasHandle } from "@/components/map/map-canvas";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ScrollableTable } from "@/components/ui/scrollable-table";
 import { activity } from "@/lib/agent/results";
 import { cn } from "@/lib/core/utils";
 import { EnrichPanel } from "./enrich-panel";
@@ -33,7 +36,11 @@ const PAGES = {
   map: "/app/carte",
   enrich: "/app/enrichment",
   mail: "/app/emails",
+  file: "/app/people",
 } as const;
+
+/** Fiches montrées au plus dans le panneau (le reste est dans la page complète). */
+const LEADS_SHOWN = 100;
 
 function Section({
   agent,
@@ -92,6 +99,58 @@ function Section({
   );
 }
 
+/** Les fiches que l'agent vient de créer, de ranger ou d'ouvrir. */
+function LeadsView({ agent }: { agent: Agent }) {
+  const view = agent.leadsView;
+  if (!view) return null;
+  const ids = new Set(view.ids);
+  const rows = agent.leads.filter((l) => ids.has(l.id));
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="text-sm font-medium">
+        {view.title} <span className="text-muted-foreground">· {plural(rows.length, "fiche")}</span>
+      </p>
+      <ScrollableTable
+        headers={["Nom", "Poste", "Entreprise", "E-mail"]}
+        rows={rows.slice(0, LEADS_SHOWN).map((l) => [l.name, l.title, l.company, l.email ?? ""])}
+      />
+      {rows.length > LEADS_SHOWN && (
+        <p className="text-xs text-muted-foreground">
+          {rows.length - LEADS_SHOWN} autres dans la page complète.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Le CSV exporté : en-têtes et lignes, avec le bouton de téléchargement. */
+function FileTable({ agent }: { agent: Agent }) {
+  const table = agent.table;
+  if (!table) return null;
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 truncate text-sm">
+          {table.name}{" "}
+          <span className="text-muted-foreground">
+            · {plural(table.total, "ligne")}
+            {table.total > table.rows.length ? ` (${table.rows.length} affichées)` : ""}
+          </span>
+        </p>
+        <Button asChild size="sm" variant="outline" className="shrink-0">
+          <a href={table.url} download={table.name}>
+            <Download className="size-4" />
+            Télécharger
+          </a>
+        </Button>
+      </div>
+      <div className="max-h-80 overflow-y-auto">
+        <ScrollableTable headers={table.headers} rows={table.rows} />
+      </div>
+    </>
+  );
+}
+
 function Prospects({ agent }: { agent: Agent }) {
   const pool = agent.places.some((p) => agent.picked.has(p.siren))
     ? agent.places.filter((p) => agent.picked.has(p.siren))
@@ -99,7 +158,9 @@ function Prospects({ agent }: { agent: Agent }) {
   const people = pool.filter((p) => p.director);
   const pending = people.filter((p) => !agent.created.has(p.siren));
   if (people.length === 0) {
-    return (
+    return agent.leadsView ? (
+      <LeadsView agent={agent} />
+    ) : (
       <p className="text-sm text-muted-foreground">
         Les dirigeants des entreprises trouvées apparaîtront ici.
       </p>
@@ -107,6 +168,7 @@ function Prospects({ agent }: { agent: Agent }) {
   }
   return (
     <>
+      <LeadsView agent={agent} />
       <Button
         size="sm"
         className="self-start"
@@ -327,6 +389,15 @@ export function AgentWorkspace({ agent }: { agent: Agent }) {
         status={`${plural(agent.leads.length, "fiche")}${agent.created.size ? ` · ${agent.created.size} d'ici` : ""}`}
       >
         <Prospects agent={agent} />
+      </Section>
+      <Section
+        agent={agent}
+        id="file"
+        icon={FileText}
+        title="Fichier"
+        status={agent.table?.name ?? ""}
+      >
+        <FileTable agent={agent} />
       </Section>
       <Section
         agent={agent}

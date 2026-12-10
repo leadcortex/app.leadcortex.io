@@ -82,7 +82,7 @@ export function extractPlaces(instruction: string): string[] {
   const match =
     instruction.match(/(?:^|\s)(?:(?:à|vers)\s+|autour d(?:e\s+|')|pr[eè]s d(?:e\s+|'))(.+)$/i) ??
     instruction.match(/(?:^|\s)(?:dans|sur|near|in|around)\s+(.+)$/i);
-  if (!match?.[1]) return [];
+  if (!match?.[1]) return trailingPlaces(instruction);
   return match[1]
     .split(/\s*(?:,|;|\bet\b|\bou\b|\band\b|\+)\s*/i)
     .map((part) =>
@@ -93,6 +93,39 @@ export function extractPlaces(instruction: string): string[] {
     )
     .filter((part) => part.length >= 2 && part.length <= 80)
     .slice(0, MAX_ZONES);
+}
+
+/**
+ * Sans préposition : villes en fin de phrase, en majuscule initiale
+ * (« restauration Lyon », « boulangeries Paris 11 », « agences web Lyon Villeurbanne »).
+ * Le premier mot n'est jamais un lieu. shortcut: une ville en minuscules n'est pas lue.
+ */
+function trailingPlaces(instruction: string): string[] {
+  const words = instruction
+    .replace(/[.!?,;]+$/, "")
+    .split(/\s+/)
+    .filter(Boolean);
+  // Un sigle (CSV, IA) n'est pas une ville.
+  const isPlace = (w: string) =>
+    /^(?:\p{Lu}[\p{L}'’-]*|\d{1,5})$/u.test(w) && !/^\p{Lu}{2,}$/u.test(w);
+  let start = words.length;
+  while (start > 1 && isPlace(words[start - 1]!)) start--;
+  const tail = words.slice(start);
+  // « du Mans », « pour Lyon » : une tournure que seule l'IA sait lire.
+  if (/^(?:du|des|de|d'|au|aux|en|pour|avec|sans|par)$/i.test(words[start - 1] ?? "")) return [];
+  if (!tail.some((w) => /^\p{Lu}/u.test(w))) return [];
+  const places: string[] = [];
+  let pending = "";
+  for (const word of tail) {
+    if (/^\d/.test(word) && places.length) places[places.length - 1] += ` ${word}`;
+    else if (/^(?:Le|La|Les|Saint|Sainte)$/.test(word)) pending = `${pending} ${word}`.trim();
+    else {
+      places.push(`${pending} ${word}`.trim());
+      pending = "";
+    }
+  }
+  if (pending) places.push(pending);
+  return places.filter((p) => p.length >= 2 && p.length <= 80).slice(0, MAX_ZONES);
 }
 
 export const MAX_ZONES = 4;

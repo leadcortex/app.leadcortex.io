@@ -19,7 +19,8 @@ import {
 } from "@server/why-now/why-now.functions";
 import { MAX_AGENT_FILE_CHARS, type AgentCommand } from "@shared/domain/agent";
 import { planTurn } from "@shared/domain/agent-supervisor";
-import { csvFileName, leadsToCsv } from "@/lib/people/csv";
+import { failuresForModel, giveUpMessage, runWithRetries } from "@shared/domain/agent-retry";
+import { csvFileName, leadsToCsv, parseCsv } from "@/lib/people/csv";
 import { flattenPages } from "@/lib/people/list-layout";
 import { leadListActions, loadedLeadLists } from "@/lib/people/use-lead-lists";
 import type { QuestionnaireQuestion } from "@/components/ai-assistant/assistant-engine";
@@ -35,7 +36,22 @@ import type {
 } from "@shared/types/mail-types";
 import type { AgentFile } from "./agent-composer";
 
-export type SectionId = "prospects" | "companies" | "map" | "enrich" | "mail";
+export type SectionId = "prospects" | "companies" | "map" | "enrich" | "mail" | "file";
+
+/** Fichier exporté, montré en tableau dans l'espace de travail. */
+export type AgentTable = {
+  name: string;
+  url: string;
+  headers: string[];
+  rows: string[][];
+  total: number;
+};
+
+/** Prospects montrés dans l'espace de travail (liste rangée, tableur, fiches créées). */
+export type LeadsView = { title: string; ids: string[] };
+
+/** Lignes de CSV affichées au plus. */
+export const FILE_MAX_ROWS = 500;
 
 export type AgentDownload = { name: string; url: string; size: number };
 
@@ -77,12 +93,12 @@ const SECTION_OF: Record<AgentCommand["type"], SectionId> = {
   open_map: "map",
   open_sheet: "prospects",
   to_list: "prospects",
-  export_csv: "prospects",
+  export_csv: "file",
 };
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-type StepResult = string | { text: string; download: AgentDownload };
+type StepResult = string | { text: string; download: AgentDownload; table?: AgentTable };
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
 
@@ -133,6 +149,8 @@ export function useAgent() {
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
   /** Prospects créés pendant la conversation : ce que « to_list » range. */
   const createdIds = useRef<string[]>([]);
+  const [leadsView, setLeadsView] = useState<LeadsView | null>(null);
+  const [table, setTable] = useState<AgentTable | null>(null);
   const found = useRef<MapPlace[]>([]);
   const pickedRef = useRef(picked);
   pickedRef.current = picked;
@@ -193,6 +211,10 @@ export function useAgent() {
     const plan = await planMapSearch({ data: { instruction: query, center: null } });
     if (plan.zones.length === 0) throw new Error("Aucun lieu trouvé. Citez au moins une ville.");
     const added = await sweep(plan, 1);
+    if (found.current.length === 0) {
+      const where = plan.zones.map((z) => z.label).join(", ");
+      throw new Error(`Aucune entreprise trouvée pour « ${query} » (${where}).`);
+    }
     return `${plural(added, "entreprise")} en plus · ${plan.zones.map((z) => z.label).join(", ")}`;
   }
 
@@ -237,6 +259,7 @@ export function useAgent() {
     const result = await importLeads(list.flatMap((p) => placeToLead(p) ?? []));
     setCreated((s) => new Set([...s, ...list.map((p) => p.siren)]));
     createdIds.current.push(...result.ids);
+    setLeadsView({ title: "Prospects créés ici", ids: [...createdIds.current] });
     return `${plural(result.created, "prospect")} créé${result.created > 1 ? "s" : ""}, ${result.duplicates} déjà là`;
   }
 
@@ -370,6 +393,10 @@ export function useAgent() {
   async function openSheet(name?: string) {
     const list = name ? (await loadedLeadLists()).find((l) => sameName(l.name, name)) : undefined;
     setSheet(list?.id ?? "all");
+    setLeadsView({
+      title: list?.name ?? "Tous les prospects",
+      ids: list ? flattenPages(list.pages) : leadsRef.current.map((l) => l.id),
+    });
     return list ? `Tableur ouvert sur « ${list.name} »` : "Tableur ouvert sur tous les prospects";
   }
 
@@ -383,10 +410,11 @@ export function useAgent() {
     const present = new Set(flattenPages(list.pages));
     const fresh = ids.filter((id) => !present.has(id));
     leadListActions.add(list.id, fresh);
+    setLeadsView({ title: list.name, ids: [...present, ...fresh] });
     return `${plural(fresh.length, "prospect")} dans « ${list.name} », ${ids.length - fresh.length} déjà là`;
   }
 
-  async function exportCsv(name?: string): Promise<{ text: string; download: AgentDownload }> {
+  async function exportCsv(name?: string): Promise<StepResult> {
     let rows = leadsRef.current;
     let label = `prospects-${new Date().toISOString().slice(0, 10)}`;
     if (name) {
@@ -397,9 +425,12 @@ export function useAgent() {
       label = list.name;
     }
     if (rows.length === 0) throw new Error("Aucun prospect à exporter.");
-    const blob = new Blob([leadsToCsv(rows)], { type: "text/csv;charset=utf-8" });
+    const csv = leadsToCsv(rows);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const download = { name: csvFileName(label), url: URL.createObjectURL(blob), size: blob.size };
-    return { text: `${plural(rows.length, "prospect")} dans ${download.name}`, download };
+    const [headers = [], ...body] = parseCsv(csv);
+    const table = { ...download, headers, rows: body.slice(0, FILE_MAX_ROWS), total: body.length };
+    return { text: `${plural(rows.length, "prospect")} dans ${download.name}`, download, table };
   }
 
   // ---------- Exécution ----------
@@ -464,13 +495,20 @@ export function useAgent() {
     setActive(section);
     try {
       const result = await work();
-      const { text, download } = typeof result === "string" ? { text: result } : result;
+      const {
+        text,
+        download,
+        table: shown,
+      } = typeof result === "string" ? { text: result } : result;
       patch(id, { output: text, state: "done", ms: Date.now() - startedAt });
+      if (shown) setTable(shown);
       if (download) add({ from: "agent", text: "", download });
-      return true;
+      show(section);
+      return { ok: true, output: text };
     } catch (error) {
-      patch(id, { output: errorText(error), state: "failed", ms: Date.now() - startedAt });
-      return false;
+      const output = errorText(error);
+      patch(id, { output, state: "failed", ms: Date.now() - startedAt });
+      return { ok: false, output };
     } finally {
       setActive(null);
     }
@@ -520,7 +558,10 @@ export function useAgent() {
           }
         }
         const brand = selectedConfig.team.work;
-        const askModel = (allowed: AgentCommand["type"][] | null) =>
+        const askModel = (
+          allowed: AgentCommand["type"][] | null,
+          failures: Parameters<typeof failuresForModel>[0] = [],
+        ) =>
           planAgent({
             data: {
               instruction,
@@ -530,6 +571,7 @@ export function useAgent() {
               brand,
               model: resolveModel(brand, selectedConfig.models?.work?.model).id,
               allowed,
+              failures: failuresForModel(failures),
             },
           });
         // Avec des fichiers joints, le modèle doit les lire : pas de raccourci du superviseur.
@@ -549,17 +591,29 @@ export function useAgent() {
             ...(turn.questions?.length ? { questions: turn.questions } : {}),
           });
         }
-        for (const command of turn.commands) {
-          if (cancelled.current) break;
-          if (command.type === "search") show("companies");
-          const ok = await step(
-            LABELS[command.type],
-            SECTION_OF[command.type],
-            () => execute(command),
-            command,
-          );
-          if (!ok) break;
-        }
+        const outcome = await runWithRetries(turn.commands, {
+          runCommand: (command) => {
+            if (command.type === "search") show("companies");
+            return step(
+              LABELS[command.type],
+              SECTION_OF[command.type],
+              () => execute(command),
+              command,
+            );
+          },
+          // Chaque relance est un appel IA (quota) ; sans clé, plan vide : on s'arrête.
+          replan: async (failures) => {
+            try {
+              const retry = await askModel(null, failures);
+              if (retry.reply.trim()) add({ from: "agent", text: retry.reply.trim() });
+              return retry.commands;
+            } catch {
+              return [];
+            }
+          },
+          cancelled: () => cancelled.current,
+        });
+        if (outcome.status === "gave_up") add({ from: "agent", text: giveUpMessage(outcome) });
       } catch (error) {
         add({ from: "agent", text: errorText(error) });
       }
@@ -589,6 +643,8 @@ export function useAgent() {
     next,
     created,
     saved,
+    leadsView,
+    table,
     searchMore: () =>
       next &&
       run("Suite de la recherche", "map", async () => {

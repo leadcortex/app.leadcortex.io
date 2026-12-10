@@ -105,10 +105,7 @@ function Message({
         </p>
       ) : (
         // Même rendu que l'assistant : tableaux, blocs de code avec copie, listes, titres.
-        <div
-          data-selectable
-          className="min-w-0 rounded-2xl bg-surface px-3 py-2 text-sm leading-relaxed"
-        >
+        <div data-selectable className="min-w-0 text-sm leading-relaxed">
           <MessageContent text={line.text} />
         </div>
       )}
