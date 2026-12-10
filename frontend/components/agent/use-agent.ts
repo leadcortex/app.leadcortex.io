@@ -35,8 +35,15 @@ import type {
   MailThreadSummary,
 } from "@shared/types/mail-types";
 import type { AgentFile } from "./agent-composer";
+import {
+  addPreview,
+  resolveFocus,
+  sectionsFor,
+  type Preview,
+  type SectionId,
+} from "./agent-previews";
 
-export type SectionId = "prospects" | "companies" | "map" | "enrich" | "mail" | "file";
+export type { SectionId };
 
 /** Fichier exporté, montré en tableau dans l'espace de travail. */
 export type AgentTable = {
@@ -68,6 +75,8 @@ export type Line = {
   startedAt?: number;
   ms?: number;
   download?: AgentDownload;
+  /** Étape : aperçus que ce résultat a créés (lien « Voir »). */
+  sections?: SectionId[];
 };
 
 export type AgentDraft = MailDraftFields & {
@@ -82,19 +91,6 @@ const EMPTY_DRAFT: AgentDraft = { to: "", cc: "", bcc: "", subject: "", body: ""
 const PAGES_PER_TURN = 2;
 /** Recherches au registre d'un coup : les services publics limitent le débit. */
 const ENRICH_BATCH = 8;
-
-const SECTION_OF: Record<AgentCommand["type"], SectionId> = {
-  search: "map",
-  save_companies: "companies",
-  create_prospects: "prospects",
-  enrich: "enrich",
-  mail_search: "mail",
-  mail_draft: "mail",
-  open_map: "map",
-  open_sheet: "prospects",
-  to_list: "prospects",
-  export_csv: "file",
-};
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -112,7 +108,7 @@ export function useAgent() {
   const [lines, setLines] = useState<Line[]>([]);
   const [running, setRunning] = useState(false);
   const [active, setActive] = useState<SectionId | null>(null);
-  const [open, setOpen] = useState<ReadonlySet<SectionId>>(new Set());
+  const asked = useRef("");
   const lineId = useRef(0);
   const cancelled = useRef(false);
   const companiesRef = useRef(companies);
@@ -126,18 +122,12 @@ export function useAgent() {
   const patch = (id: number, change: Partial<Line>) =>
     setLines((all) => all.map((l) => (l.id === id ? { ...l, ...change } : l)));
 
-  /** Sections que l'agent a déjà utilisées : l'aperçu n'affiche qu'elles. */
-  const [used, setUsed] = useState<ReadonlySet<SectionId>>(new Set());
-
-  const show = (id: SectionId, value = true) => {
-    if (value) setUsed((current) => (current.has(id) ? current : new Set([...current, id])));
-    setOpen((current) => {
-      const copy = new Set(current);
-      if (value) copy.add(id);
-      else copy.delete(id);
-      return copy;
-    });
-  };
+  /** Aperçus produits pendant la conversation (le plus récent en haut) et celui montré en grand. */
+  const [previews, setPreviews] = useState<Preview[]>([]);
+  const [focus, setFocus] = useState<SectionId | null>(null);
+  /** Change à chaque résultat : les pages réelles de l'aperçu se rechargent. */
+  const [rev, setRev] = useState(0);
+  const focused = resolveFocus(previews, focus);
 
   // ---------- Entreprises et carte ----------
 
@@ -479,7 +469,7 @@ export function useAgent() {
   /** Une action lancée à la main ou par un plan, suivie en direct dans la discussion. */
   async function step(
     label: string,
-    section: SectionId,
+    sections: SectionId[],
     work: () => Promise<StepResult>,
     command?: AgentCommand,
   ) {
@@ -491,8 +481,7 @@ export function useAgent() {
       startedAt,
       ...(command ? { command } : {}),
     });
-    show(section);
-    setActive(section);
+    setActive(sections[0] ?? null);
     try {
       const result = await work();
       const {
@@ -503,7 +492,14 @@ export function useAgent() {
       patch(id, { output: text, state: "done", ms: Date.now() - startedAt });
       if (shown) setTable(shown);
       if (download) add({ from: "agent", text: "", download });
-      show(section);
+      patch(id, { sections });
+      const at = Date.now();
+      setPreviews((all) =>
+        sections.reduce((list, section) => addPreview(list, { section, at }), all),
+      );
+      // Un seul résultat : montré en grand tout de suite ; plusieurs : la liste d'aperçus.
+      setFocus(sections.length === 1 ? sections[0]! : null);
+      setRev((n) => n + 1);
       return { ok: true, output: text };
     } catch (error) {
       const output = errorText(error);
@@ -525,7 +521,7 @@ export function useAgent() {
   }
 
   const run = (label: string, section: SectionId, work: () => Promise<string>) =>
-    busy(() => step(label, section, work));
+    busy(() => step(label, [section], work));
 
   const ask = (text: string, files: AgentFile[]) => {
     const instruction = text.trim() || (files.length ? "Analyse les fichiers joints." : "");
@@ -540,6 +536,7 @@ export function useAgent() {
     // L'agent venait de poser une question : la réponse n'a de sens qu'avec le fil.
     const followUp = !![...lines].reverse().find((l) => l.from === "agent")?.questions?.length;
     add({ from: "me", text: instruction, files });
+    asked.current = instruction;
     void busy(async () => {
       try {
         const sent: { name: string; content: string; encoding?: "base64" }[] = [];
@@ -593,10 +590,9 @@ export function useAgent() {
         }
         const outcome = await runWithRetries(turn.commands, {
           runCommand: (command) => {
-            if (command.type === "search") show("companies");
             return step(
               LABELS[command.type],
-              SECTION_OF[command.type],
+              sectionsFor(command.type, asked.current),
               () => execute(command),
               command,
             );
@@ -626,9 +622,11 @@ export function useAgent() {
     lines,
     running,
     active,
-    open,
-    used,
-    show,
+    previews,
+    focused,
+    rev,
+    openPreview: (id: SectionId) => setFocus(id),
+    closePreview: () => setFocus(null),
     ask,
     stop: () => {
       cancelled.current = true;
