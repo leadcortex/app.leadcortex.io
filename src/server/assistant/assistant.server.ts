@@ -63,7 +63,8 @@ export const ASSISTANT_PROVIDERS: Record<OnboardingProvider, ProviderConfig> = {
   Groq: {
     kind: "openai-compatible",
     baseURL: "https://api.groq.com/openai/v1",
-    model: "llama-3.3-70b-versatile",
+    // Llama 3.3 70B retiré des offres gratuites Groq le 16/08/2026.
+    model: "openai/gpt-oss-120b",
   },
   DeepSeek: {
     kind: "openai-compatible",
@@ -371,7 +372,9 @@ const BRAND_PROVIDERS: Record<string, OnboardingProvider> = {
 /** Identifiant du menu des modèles → identifiant attendu par le fournisseur. */
 export function apiModelId(brand: string, id: string): string {
   if (!/^[\w.-]+$/.test(id)) return "";
-  return brand === "claude" ? `claude-${id.replace(/\./g, "-")}` : id;
+  if (brand === "claude") return `claude-${id.replace(/\./g, "-")}`;
+  // Groq nomme ces modèles avec leur éditeur : openai/gpt-oss-120b.
+  return brand === "groq" && id.startsWith("gpt-oss") ? `openai/${id}` : id;
 }
 
 /** Clé et modèle pour le choix du menu ; null : aucune clé nulle part. */
