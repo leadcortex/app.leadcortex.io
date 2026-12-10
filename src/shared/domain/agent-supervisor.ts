@@ -40,7 +40,7 @@ const maybe = (type: AgentCommandType, confidence: number): Scored => ({ type, c
 const MAIL = /\b(e-?mails?|mails?|messages?|bo[iî]te)\b/;
 /** « crée une liste » crée une liste, pas des prospects. */
 const CREATE = /\bcr[eé]{1,2}e(?!\s+(?:une|la|ma|cette)\s+liste)/;
-const ADDS = /\b(ajoute|enregistre|cr[eé]{1,2}e|importe|garde)/;
+const ADDS = /\b(ajoute|enregistre|cr[eé]{1,2}e|importe|garde|int[eè]gre)/;
 const PUT_IN_LIST = /\b(mets?|range|ajoute|envoie|place|regroupe)\b/;
 const DRAFT =
   /\b(r[eé]dige|[eé]cris|relance|pr[eé]pare (?:un|une) (?:e-?mail|mail|message|relance))/;
@@ -128,7 +128,7 @@ export const ruleBasedCommands = (instruction: string): AgentCommand[] =>
  */
 export async function planTurn<P extends { reply: string; commands: AgentCommand[] }>(
   instruction: string,
-  askModel: (allowed: AgentCommandType[]) => Promise<P>,
+  askModel: (allowed: AgentCommandType[] | null) => Promise<P>,
   /** Réponse à une question de l'agent : le modèle a le fil, pas le superviseur. */
   { followUp = false }: { followUp?: boolean } = {},
 ): Promise<
@@ -138,5 +138,7 @@ export async function planTurn<P extends { reply: string; commands: AgentCommand
   const scored = supervise(instruction);
   const commands = followUp ? null : autoPlan(scored);
   if (commands) return { source: "supervisor", reply: "", commands };
-  return { source: "model", ...(await askModel(candidates(scored))) };
+  // Rien de reconnu (« fais-le alors ») ou réponse à une question : le modèle a le fil, toutes les commandes.
+  const allowed = followUp || !scored.length ? null : candidates(scored);
+  return { source: "model", ...(await askModel(allowed)) };
 }

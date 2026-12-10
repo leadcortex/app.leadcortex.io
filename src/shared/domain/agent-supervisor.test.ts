@@ -43,8 +43,8 @@ describe("superviseur", () => {
   });
 
   it("n'appelle pas le modèle quand le superviseur est sûr", async () => {
-    const calls: string[][] = [];
-    const fake = async (allowed: string[]) => {
+    const calls: (string[] | null)[] = [];
+    const fake = async (allowed: string[] | null) => {
       calls.push(allowed);
       return { reply: "faux", commands: [] };
     };
@@ -53,9 +53,25 @@ describe("superviseur", () => {
     expect(turn).toMatchObject({ source: "supervisor", commands: [{ type: "open_map" }] });
   });
 
+  it("donne toutes les commandes quand rien n'est reconnu (« fais-le alors »)", async () => {
+    const calls: (string[] | null)[] = [];
+    const fake = async (allowed: string[] | null) => {
+      calls.push(allowed);
+      return { reply: "ok", commands: [] };
+    };
+    await planTurn("fais le alors", fake);
+    expect(calls).toEqual([null]);
+  });
+
+  it("comprend « intègre-les à ma page de prospects »", () => {
+    expect(candidates(supervise("trouve des prospects et intègre les a ma page de prospect"))).toContain(
+      "create_prospects",
+    );
+  });
+
   it("appelle le faux modèle avec les seuls candidats", async () => {
-    const calls: string[][] = [];
-    const fake = async (allowed: string[]) => {
+    const calls: (string[] | null)[] = [];
+    const fake = async (allowed: string[] | null) => {
       calls.push(allowed);
       return { reply: "Je prépare la relance.", commands: [] };
     };
@@ -75,17 +91,8 @@ describe("superviseur", () => {
     expect(plan("ajoute les entreprises à la liste Lyon")).toBeNull();
   });
 
-  it("donne au modèle zéro commande quand rien n'est reconnu", async () => {
-    const calls: string[][] = [];
-    await planTurn("bonjour", async (allowed) => {
-      calls.push(allowed);
-      return { reply: "Bonjour.", commands: [] };
-    });
-    expect(calls).toEqual([[]]);
-  });
-
   it("laisse le modèle répondre à une relance de l'agent", async () => {
-    const calls: string[][] = [];
+    const calls: (string[] | null)[] = [];
     const turn = await planTurn(
       "Oui, à Bordeaux",
       async (allowed) => {
@@ -94,7 +101,7 @@ describe("superviseur", () => {
       },
       { followUp: true },
     );
-    expect(calls).toEqual([["search"]]);
+    expect(calls).toEqual([null]);
     expect(turn.source).toBe("model");
   });
 
