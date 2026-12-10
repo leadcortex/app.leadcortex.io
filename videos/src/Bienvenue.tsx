@@ -54,8 +54,8 @@ const LogoLockup: React.FC<{ size: number }> = ({ size }) => {
         scale: interpolate(s, [0, 1], [0.94, 1]),
       }}
     >
-      <Img src={staticFile("sonavit-mark.svg")} style={{ width: size, height: size }} />
-      <Img src={staticFile("sonavit-wordmark.svg")} style={{ height: wordH, width: (wordH * 1012) / 179 }} />
+      <Img src={staticFile("sonavit-mark-sombre.svg")} style={{ width: size, height: size }} />
+      <Img src={staticFile("sonavit-wordmark-sombre.svg")} style={{ height: wordH, width: (wordH * 1012) / 179 }} />
     </div>
   );
 };
