@@ -62,7 +62,7 @@ describe("generateSequenceForRequest", () => {
         industry: "",
         location: "",
         signal: "Levée",
-        enrichment: { companySize: "51-200" },
+        enrichment: { companySize: "51-200", sector: "Commerce (NAF 47.11F)" },
       },
     ]);
     await generateSequenceForRequest(request, { ...data, prospectId });
@@ -70,7 +70,7 @@ describe("generateSequenceForRequest", () => {
     expect(mocks.generateSequenceWithAi.mock.calls[0]![1].prospect).toEqual({
       title: "DAF",
       company: "Acme",
-      industry: "",
+      industry: "Commerce (NAF 47.11F)",
       location: "",
       signal: "Levée",
       companySize: "51-200",

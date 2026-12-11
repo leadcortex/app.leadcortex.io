@@ -131,6 +131,9 @@ const uniteSchema = z.object({
   date_creation: isoDate.nullish(),
   date_fermeture: isoDate.nullish(),
   opposition_diffusion_commerciale: z.boolean().nullish(),
+  activite_principale: z.string().max(10).nullish(),
+  section_activite_principale: z.string().max(2).nullish(),
+  tranche_effectif_salarie: z.string().max(2).nullish(),
   siege: z
     .object({
       libelle_commune: z.string().max(200).nullish(),
@@ -159,7 +162,58 @@ async function searchUnites(fetcher: Fetcher, q: string, perPage: number): Promi
   });
 }
 
+// Tranches d'effectif salarié de l'INSEE (NN et 00 : pas de salarié connu).
+const SIZES: Record<string, string> = {
+  "01": "1-2 salariés",
+  "02": "3-5 salariés",
+  "03": "6-9 salariés",
+  "11": "10-19 salariés",
+  "12": "20-49 salariés",
+  "21": "50-99 salariés",
+  "22": "100-199 salariés",
+  "31": "200-249 salariés",
+  "32": "250-499 salariés",
+  "41": "500-999 salariés",
+  "42": "1 000-1 999 salariés",
+  "51": "2 000-4 999 salariés",
+  "52": "5 000-9 999 salariés",
+  "53": "10 000 salariés et plus",
+};
+
+// Sections de la nomenclature NAF rév. 2.
+const SECTORS: Record<string, string> = {
+  A: "Agriculture, sylviculture et pêche",
+  B: "Industries extractives",
+  C: "Industrie manufacturière",
+  D: "Énergie",
+  E: "Eau, assainissement et déchets",
+  F: "Construction",
+  G: "Commerce",
+  H: "Transports et entreposage",
+  I: "Hébergement et restauration",
+  J: "Information et communication",
+  K: "Finance et assurance",
+  L: "Immobilier",
+  M: "Activités spécialisées, scientifiques et techniques",
+  N: "Services administratifs et de soutien",
+  O: "Administration publique",
+  P: "Enseignement",
+  Q: "Santé et action sociale",
+  R: "Arts, spectacles et loisirs",
+  S: "Autres services",
+  T: "Ménages employeurs",
+  U: "Organisations extraterritoriales",
+};
+
+function sectorOf(unite: Unite): string | null {
+  const label = SECTORS[unite.section_activite_principale ?? ""];
+  if (!label) return null;
+  return unite.activite_principale ? `${label} (NAF ${unite.activite_principale})` : label;
+}
+
 function toCandidate(unite: Unite): SirenCandidate {
+  // Opposition à la prospection : rien de plus que l'identification n'est repris.
+  const optOut = unite.opposition_diffusion_commerciale === true;
   return {
     siren: unite.siren,
     name: unite.nom_complet ?? "Nom non diffusé",
@@ -168,7 +222,16 @@ function toCandidate(unite: Unite): SirenCandidate {
     postalCode: unite.siege?.code_postal ?? "",
     active: unite.etat_administratif === "A",
     createdOn: unite.date_creation ?? null,
+    size: optOut ? null : (SIZES[unite.tranche_effectif_salarie ?? ""] ?? null),
+    sector: optOut ? null : sectorOf(unite),
   };
+}
+
+/** Candidat déjà proposé à l'utilisateur pour ce nom, sans nouvel appel externe.
+ * shortcut: cache mémoire d'un seul processus ; après redémarrage, pas d'enrichissement
+ * à la confirmation (il faut relancer la recherche). Passer par Redis si plusieurs instances. */
+export function cachedCandidate(name: string, siren: string): SirenCandidate | undefined {
+  return searchCache.get(name.trim().toLowerCase())?.find((c) => c.siren === siren);
 }
 
 /** Entreprises qui peuvent correspondre au nom saisi : à faire confirmer par l'utilisateur. */

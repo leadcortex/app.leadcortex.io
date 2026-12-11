@@ -17,6 +17,7 @@ import { getRateLimitStorage } from "../security/rate-limit.server";
 import {
   SourceBusy,
   SourceFailed,
+  cachedCandidate,
   fetchCompanySignals,
   searchCandidates,
 } from "./why-now-sources.server";
@@ -126,8 +127,9 @@ export async function searchSirenForRequest(
 export async function setSirenForRequest(
   request: Request,
   data: SetCompanySirenInput,
-): Promise<{ siren: string | null }> {
+): Promise<{ siren: string | null; size: string | null; sector: string | null; enriched: number }> {
   const user = await requireUser(request, true);
+  const found = data.siren ? cachedCandidate(data.companyName, data.siren) : undefined;
   return guarded(() =>
     withUser(user.id, async (tx) => {
       await assertOwnCompany(tx, user.id, data.companyName);
@@ -138,7 +140,32 @@ export async function setSirenForRequest(
           target: [companySirens.userId, companySirens.companyKey],
           set: { siren: data.siren, updatedAt: new Date() },
         });
-      return { siren: data.siren };
+      let enriched = 0;
+      if (found && (found.size || found.sector)) {
+        // Le registre complète sans écraser : les valeurs déjà présentes gagnent (à droite de ||).
+        const fresh = sql`jsonb_strip_nulls(jsonb_build_object('companySize', ${found.size}::text, 'sector', ${found.sector}::text))`;
+        const rows = await tx
+          .update(prospects)
+          .set({
+            enrichmentData: sql`${fresh} || coalesce(${prospects.enrichmentData}, '{}'::jsonb)`,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(prospects.userId, user.id),
+              isNull(prospects.deletedAt),
+              eq(prospectKey, keyOf(data.companyName)),
+            ),
+          )
+          .returning({ id: prospects.id });
+        enriched = rows.length;
+      }
+      return {
+        siren: data.siren,
+        size: found?.size ?? null,
+        sector: found?.sector ?? null,
+        enriched,
+      };
     }),
   );
 }

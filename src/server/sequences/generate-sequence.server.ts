@@ -61,6 +61,8 @@ export async function loadSequenceContext(
     const { enrichment, ...rest } = row;
     prospect = {
       ...rest,
+      // Secteur saisi d'abord, sinon celui du registre public.
+      industry: rest.industry || enrichment?.sector,
       companySize: enrichment?.companySize,
       technologies: enrichment?.technologies,
     };
