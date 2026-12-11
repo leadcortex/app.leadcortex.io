@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ShieldCheck } from "@/components/icons";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { CookiePreferencesButton } from "@/components/consent/cookie-preferences-button";
 import { Switch } from "@/components/ui/switch";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { cn } from "@/lib/core/utils";
@@ -85,6 +86,13 @@ export function SecurityPanel() {
               description="Autoriser l'usage anonymisé pour entraîner les modèles."
             >
               <Switch defaultChecked aria-label="Contribuer à l'amélioration des modèles" />
+            </Row>
+            <Row title="Cookies" description="Accepter ou refuser les cookies facultatifs.">
+              <CookiePreferencesButton
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                Modifier
+              </CookiePreferencesButton>
             </Row>
           </div>
         </SettingsCard>
