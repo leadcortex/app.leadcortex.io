@@ -57,24 +57,8 @@ export type CustomModule = {
 const off = (label = "Non"): CustomOption => ({ value: 0, label, price: 0 });
 
 export const CUSTOM_MODULES: CustomModule[] = [
-  {
-    id: "credits",
-    label: "Crédits d'enrichissement",
-    hint: "Emails, téléphones et données entreprises retrouvés pour vos leads.",
-    group: "prospection",
-    kind: "steps",
-    unit: "crédits / mois",
-    better: "higher",
-    defaultIndex: 2,
-    options: [
-      off("0"),
-      { value: 200, label: "200", price: 2.5 },
-      { value: 500, label: "500", price: 5.5 },
-      { value: 1000, label: "1 000", price: 10 },
-      { value: 2500, label: "2 500", price: 22 },
-      { value: 5000, label: "5 000", price: 40 },
-    ],
-  },
+  // Crédits d'enrichissement mis de côté tant qu'aucun fournisseur payant n'est branché :
+  // voir mis-de-cote/frontend/lib/data/custom-plan-credits.ts.
   {
     id: "signals",
     label: "Signaux d'intention",
