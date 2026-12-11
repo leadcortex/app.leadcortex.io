@@ -3,63 +3,44 @@
 import { ArrowRight } from "./landing-icons";
 import { SiteLink, routes } from "./landing-link";
 
-const docsGettingStarted = "/images/site/docs/getting-started.avif";
-const docsProspecting = "/images/site/docs/prospecting.avif";
-const docsEnrichment = "/images/site/docs/enrichment.avif";
+const docs = [
+  {
+    by: "Démarrage",
+    t: "Bien démarrer sur Sonavit",
+    d: "Créer votre espace, importer une liste, lancer une première recherche.",
+    to: routes.docsStart,
+  },
+  {
+    by: "Prospection",
+    t: "Recherche par langage naturel",
+    d: "Comment écrire une phrase qui donne les bons résultats.",
+    to: routes.docsSearch,
+  },
+  {
+    by: "Enrichissement",
+    t: "Comprendre le registre public",
+    d: "Ce que contient une fiche, et d'où viennent les données.",
+    to: routes.docsEnrichment,
+  },
+];
 
 export function LandingDocs() {
-  const pb = [
-    {
-      t: "Bien démarrer sur Sonavit",
-      by: "Démarrage",
-      to: routes.docsStart,
-      img: docsGettingStarted,
-    },
-    {
-      t: "Recherche par langage naturel",
-      by: "Prospection",
-      to: routes.docsSearch,
-      img: docsProspecting,
-    },
-    {
-      t: "Comprendre l'enrichissement",
-      by: "Enrichissement",
-      to: routes.docsEnrichment,
-      img: docsEnrichment,
-    },
-  ];
   return (
-    <section id="resources" className="bg-surface py-24">
-      <div className="mx-auto max-w-6xl px-6">
-        <h2 className="max-w-3xl">
-          Pour <em>bien démarrer</em>.
+    <section id="resources" className="lc-section bg-surface">
+      <div className="lc-container">
+        <h2>
+          Pour <em>bien démarrer.</em>
         </h2>
         <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {pb.map((p) => (
-            <article
-              key={p.t}
-              className="flex flex-col overflow-hidden rounded-xl border border-border bg-background"
-            >
-              <div className="overflow-hidden">
-                <img
-                  src={p.img}
-                  alt=""
-                  loading="lazy"
-                  className="aspect-[4/3] w-full object-cover"
-                />
-              </div>
-              <div className="flex flex-1 flex-col p-6">
-                <p className="text-sm text-brand">{p.by}</p>
-                <h3 className="mt-1 text-2xl leading-tight">{p.t}</h3>
-                <div className="flex-1" />
-                <SiteLink
-                  to={p.to}
-                  className="mt-6 inline-flex items-center gap-1 text-sm font-medium transition-colors hover:text-primary"
-                >
-                  Lire la documentation <ArrowRight className="h-4 w-4" />
-                </SiteLink>
-              </div>
-            </article>
+          {docs.map((p) => (
+            <SiteLink key={p.t} to={p.to} className="lc-card group">
+              <span className="text-xs font-medium text-primary">{p.by}</span>
+              <span className="text-xl font-semibold">{p.t}</span>
+              <span className="flex-1 text-sm leading-relaxed text-muted-foreground">{p.d}</span>
+              <span className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary">
+                Lire le guide <ArrowRight size={16} />
+              </span>
+            </SiteLink>
           ))}
         </div>
       </div>

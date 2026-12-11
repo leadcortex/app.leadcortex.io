@@ -26,7 +26,7 @@ const faqs = [
 export function LandingFaq() {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <section id="faq" className="mx-auto max-w-3xl px-6 py-24">
+    <section id="faq" className="lc-section mx-auto max-w-3xl px-4 md:px-6">
       <h2 className="text-center">
         Questions <em>fréquentes</em>.
       </h2>

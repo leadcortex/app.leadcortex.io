@@ -30,7 +30,7 @@ const plans = [
 
 export function LandingPricing() {
   return (
-    <section id="pricing" className="mx-auto max-w-6xl px-6 py-24">
+    <section id="pricing" className="lc-section lc-container">
       <h2 className="max-w-3xl">
         Un prix qui <em>baisse</em> quand vous restez.
       </h2>
@@ -66,9 +66,12 @@ export function LandingPricing() {
         ))}
       </div>
       <div className="mt-8">
-        <SiteLink to={routes.pricing} className="lc-feature-link">
+        <SiteLink
+          to={routes.pricing}
+          className="inline-flex items-center gap-1 text-[15px] font-medium text-primary"
+        >
           Voir tous les tarifs
-          <ArrowRight size={17} />
+          <ArrowRight size={16} />
         </SiteLink>
       </div>
     </section>
