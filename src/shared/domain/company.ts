@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 
-import { secureLink, shortText, webLink } from "./lead";
+import { imageLink, shortText, webLink } from "./lead";
 
 export const COMPANY_INTENTS = ["hot", "warm", "cold"] as const;
 export type CompanyIntent = (typeof COMPANY_INTENTS)[number];
@@ -38,7 +38,8 @@ const companyFields = {
   employees: z.number().int().min(0).max(10_000_000),
   intent: z.enum(COMPANY_INTENTS),
   saved: z.boolean(),
-  companyLogoUrl: secureLink,
+  // Logo recadré dans le navigateur (data URL) ou lien https, comme pour les prospects.
+  companyLogoUrl: imageLink,
   linkedin: webLink,
   website: webLink,
   description: z.string().max(5000),

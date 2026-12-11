@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 const session = vi.hoisted(() => ({ getCurrentUser: vi.fn() }));
 vi.mock("../auth/session.server", () => ({ getCurrentUser: session.getCurrentUser }));
 
-import { companies, users } from "../db/auth-schema";
+import { companies, prospects, users } from "../db/auth-schema";
 import { getAuthDatabase } from "../db/database.server";
 import { withUser } from "../db/with-user.server";
 import {
@@ -19,6 +19,7 @@ import {
   parseCreateCompany,
   parseListCompanies,
   parseUpdateCompany,
+  syncCompaniesFromProspectsForRequest,
   updateCompanyForRequest,
 } from "./companies.server";
 
@@ -166,6 +167,29 @@ describe("API Entreprises", () => {
     });
     await expect(getCompanyForRequest(requestAs(userA), { id: companyOfA })).rejects.toThrow(
       "Entreprise introuvable.",
+    );
+  });
+
+  test("crée une fiche par entreprise des prospects actifs, une seule fois", async () => {
+    await withUser(userB, (tx) =>
+      tx.insert(prospects).values([
+        { userId: userB, name: "P1", companyName: " Globex ", location: "Nantes" },
+        { userId: userB, name: "P2", companyName: "globex", industry: "Logiciel" },
+        { userId: userB, name: "P3", companyName: "—" },
+        { userId: userB, name: "P4", companyName: "Corbeille SA", deletedAt: new Date() },
+        { userId: userB, name: "P5", companyName: "Déjà là" },
+      ]),
+    );
+    await createCompanyForRequest(requestAs(userB), parseCreateCompany({ name: "déjà là" }));
+
+    const created = await syncCompaniesFromProspectsForRequest(requestAs(userB));
+    expect(created).toHaveLength(1);
+    expect(created[0]).toMatchObject({ name: "Globex", industry: "Logiciel", location: "Nantes" });
+    expect(await syncCompaniesFromProspectsForRequest(requestAs(userB))).toEqual([]);
+    // Rien chez un autre utilisateur.
+    expect(await syncCompaniesFromProspectsForRequest(requestAs(userA))).toEqual([]);
+    await expect(syncCompaniesFromProspectsForRequest(requestAs(userB, hostile))).rejects.toThrow(
+      "Origine de requête invalide.",
     );
   });
 });

@@ -1,6 +1,6 @@
 // src/server/companies/companies.server.ts
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull, notExists, notInArray, sql, type SQL } from "drizzle-orm";
 import type { z } from "zod";
 
 import {
@@ -14,7 +14,7 @@ import {
   type ParsedCompanyInput,
 } from "../../shared/domain/company";
 import { getCurrentUser } from "../auth/session.server";
-import { companies } from "../db/auth-schema";
+import { companies, prospects } from "../db/auth-schema";
 import { withUser } from "../db/with-user.server";
 import { isSameOriginRequest } from "../http/web.server";
 import { assertCreateQuota } from "../security/create-quota.server";
@@ -142,6 +142,71 @@ export async function updateCompanyForRequest(
     );
     return rowToCompany(found(row));
   });
+}
+
+// Nombre maximal de fiches créées par passage (le suivant reprend le reste).
+const SYNC_MAX = 500;
+const companyKey = (value: SQL) => sql<string>`lower(btrim(${value}))`;
+
+/**
+ * Crée la fiche de chaque entreprise citée par un prospect actif et absente de la base,
+ * en une requête (une importation de prospects ne bute pas sur le quota de création).
+ * shortcut: pas de contrainte d'unicité sur le nom ; deux passages simultanés peuvent
+ * créer un doublon. Ajouter un index unique sur lower(btrim(name)) si cela arrive.
+ */
+export async function syncCompaniesFromProspectsForRequest(request: Request): Promise<Company[]> {
+  const user = await requireUser(request, true);
+  return guarded(() =>
+    withUser(user.id, async (tx) => {
+      const filled = (column: SQL) =>
+        sql<string>`coalesce(max(nullif(nullif(btrim(${column}), ''), '—')), '')`;
+      const missing = await tx
+        .select({
+          name: sql<string>`min(btrim(${prospects.companyName}))`,
+          industry: filled(sql`${prospects.industry}`),
+          location: filled(sql`${prospects.location}`),
+          logo: sql<string | null>`max(${prospects.companyLogoUrl})`,
+        })
+        .from(prospects)
+        .where(
+          and(
+            eq(prospects.userId, user.id),
+            isNull(prospects.deletedAt),
+            notInArray(sql`btrim(coalesce(${prospects.companyName}, ''))`, ["", "—"]),
+            notExists(
+              tx
+                .select({ one: sql`1` })
+                .from(companies)
+                .where(
+                  and(
+                    eq(companies.userId, user.id),
+                    eq(
+                      companyKey(sql`${companies.name}`),
+                      companyKey(sql`${prospects.companyName}`),
+                    ),
+                  ),
+                ),
+            ),
+          ),
+        )
+        .groupBy(companyKey(sql`${prospects.companyName}`))
+        .limit(SYNC_MAX);
+      if (missing.length === 0) return [];
+      const rows = await tx
+        .insert(companies)
+        .values(
+          missing.map((m) => ({
+            userId: user.id,
+            name: m.name.slice(0, 200),
+            industry: m.industry,
+            location: m.location,
+            companyLogoUrl: m.logo,
+          })),
+        )
+        .returning();
+      return rows.map(rowToCompany);
+    }),
+  );
 }
 
 export async function deleteCompanyForRequest(

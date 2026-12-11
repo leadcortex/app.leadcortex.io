@@ -25,7 +25,6 @@ import type {
   Visitor,
   CallItem,
 } from "../data/mock-data";
-import { guessDomainFromName } from "../companies/database";
 import {
   errorMessage,
   fetchAllLeads,
@@ -50,6 +49,20 @@ import {
   toTaskInput,
   toTaskPatch,
 } from "../crm/crm-sync";
+import {
+  LEGACY_COMPANIES_KEY,
+  companyFromServer,
+  fetchAllCompanies,
+  migrateLocalCompanies,
+  toCompanyInput,
+  toCompanyPatch,
+} from "../companies/company-sync";
+import {
+  createCompany as serverCreateCompany,
+  deleteCompany as serverDeleteCompany,
+  syncCompaniesFromProspects,
+  updateCompany as serverUpdateCompany,
+} from "@server/companies/companies.functions";
 import {
   createDeal,
   createTask,
@@ -142,7 +155,9 @@ type State = {
   /** Copie en mémoire des prospects du serveur (jamais enregistrée dans le navigateur). */
   leads: Lead[];
   leadsStatus: "idle" | "loading" | "ready" | "error";
+  /** Entreprises du serveur (jamais enregistrées dans le navigateur). */
   companies: Company[];
+  companiesStatus: "idle" | "loading" | "ready" | "error";
   tasks: Task[];
   /** Tâches et affaires viennent du serveur (jamais enregistrées dans le navigateur). */
   crmStatus: "idle" | "loading" | "ready" | "error";
@@ -321,7 +336,12 @@ type Actions = {
   syncData: () => Promise<void>;
   setSyncStatus: (status: State["syncStatus"]) => void;
   setLeads: (leads: Lead[]) => void;
+  /** Applique une liste (annuler, rétablir, réordonner) : les entreprises en moins sont
+   * supprimées du serveur, celles en plus y sont recréées. */
   setCompanies: (companies: Company[]) => void;
+  loadCompanies: () => Promise<void>;
+  /** Création attendue : renvoie l'entreprise enregistrée, ou lève une erreur lisible. */
+  createCompany: (c: Omit<Company, "id">) => Promise<Company>;
 
   pushUndo: (entry: UndoEntry) => void;
   undoLastAction: () => void;
@@ -340,6 +360,7 @@ const initialState: State = {
   leads: [],
   leadsStatus: "idle",
   companies: [],
+  companiesStatus: "idle",
   tasks: [],
   crmStatus: "idle",
   sequences: [],
@@ -368,38 +389,8 @@ const Ctx = createContext<(State & Actions & Runtime) | null>(null);
 
 const UNDO_TTL_MS = 8000;
 
-function findCompanyByName(companies: Company[], name: string): Company | undefined {
-  const normalized = name.trim().toLowerCase();
-  if (!normalized) return undefined;
-  return companies.find((c) => c.name.trim().toLowerCase() === normalized);
-}
-
 function uniqueId(prefix: string): string {
   return `${prefix}${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-/** Crée la fiche entreprise d'un prospect si elle n'existe pas encore. */
-function withAutoCompany(companies: Company[], lead: Lead): Company[] {
-  const name = lead.company?.trim();
-  if (!name || name === "—" || findCompanyByName(companies, name)) return companies;
-  return [buildCompanyFromLead(lead), ...companies];
-}
-
-function buildCompanyFromLead(lead: Lead): Company {
-  const domain = guessDomainFromName(lead.company) ?? "";
-  return {
-    id: uniqueId("c"),
-    name: lead.company.trim(),
-    domain,
-    industry: lead.industry || "—",
-    location: lead.location || "—",
-    size: "—",
-    revenue: "—",
-    employees: 0,
-    intent: "warm",
-    saved: false,
-    ...(lead.companyLogoUrl ? { companyLogoUrl: lead.companyLogoUrl } : {}),
-  };
 }
 
 function enrichCompanyFromLead(company: Company, lead: Lead): Company {
@@ -445,6 +436,14 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         }
         delete parsed?.tasks;
         delete parsed?.deals;
+        // Entreprises : même principe (voir migrateLocalCompanies).
+        if (Array.isArray(parsed?.companies)) {
+          if (parsed.companies.length > 0 && !localStorage.getItem(LEGACY_COMPANIES_KEY)) {
+            localStorage.setItem(LEGACY_COMPANIES_KEY, JSON.stringify(parsed.companies));
+          }
+        }
+        delete parsed?.companies;
+        delete parsed?.companiesStatus;
         if (parsed?.version === CURRENT_VERSION) {
           const persistedNotifications = normalizeNotifications(parsed.notifications);
           setState((s) => ({
@@ -489,6 +488,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         tasks: _tasks,
         deals: _deals,
         crmStatus: _crm,
+        companies: _companies,
+        companiesStatus: _companiesStatus,
         ...persistedState
       } = state;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(persistedState));
@@ -525,6 +526,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       tasks: [],
       deals: [],
       crmStatus: "idle",
+      companies: [],
+      companiesStatus: "idle",
     }));
   }, []);
 
@@ -578,6 +581,41 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const clearUndo = useCallback(() => setUndoEntry(null), []);
 
+  // Fiches entreprises des prospects : créées par le serveur, un passage à la fois
+  // (un appel pendant un passage en relance un seul après).
+  const syncCompanies = useMemo(() => {
+    let running = false;
+    let again = false;
+    const run = async (): Promise<void> => {
+      if (running) {
+        again = true;
+        return;
+      }
+      running = true;
+      try {
+        const created = (await syncCompaniesFromProspects()).map(companyFromServer);
+        if (created.length) {
+          setState((s) => {
+            const known = new Set(s.companies.map((c) => c.id));
+            return {
+              ...s,
+              companies: [...created.filter((c) => !known.has(c.id)), ...s.companies],
+            };
+          });
+        }
+      } catch {
+        // Sans gravité : le prochain chargement refera le passage.
+      } finally {
+        running = false;
+      }
+      if (again) {
+        again = false;
+        await run();
+      }
+    };
+    return run;
+  }, []);
+
   // Prospects : écran mis à jour tout de suite, serveur ensuite ; un refus du
   // serveur remet l'écran dans l'état d'avant et affiche la raison.
   const leadActions = useMemo(() => {
@@ -585,7 +623,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       setState((s) => ({
         ...s,
         leads: [lead, ...s.leads.filter((l) => l.id !== lead.id)],
-        companies: withAutoCompany(s.companies, lead),
       }));
     const replaceLocal = (id: string, lead: Lead | undefined) =>
       setState((s) => ({
@@ -606,19 +643,20 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         fail(error);
         return;
       }
-      setState((s) => {
-        const nextLeads = s.leads.map((l) => (l.id === id ? { ...l, ...patch, id: l.id } : l));
-        const lead = nextLeads.find((l) => l.id === id);
-        const companies = lead && patch.company ? withAutoCompany(s.companies, lead) : s.companies;
-        return { ...s, leads: nextLeads, companies };
-      });
+      setState((s) => ({
+        ...s,
+        leads: s.leads.map((l) => (l.id === id ? { ...l, ...patch, id: l.id } : l)),
+      }));
       if (!isServerId(id)) {
         toast.info("Enregistrement du prospect en cours, réessayez dans un instant.");
         replaceLocal(id, before);
         return;
       }
       serverUpdateLead(id, serverPatch).then(
-        (saved) => replaceLocal(id, saved),
+        (saved) => {
+          replaceLocal(id, saved);
+          if (patch.company) void syncCompanies();
+        },
         (error) => {
           replaceLocal(id, before);
           fail(error);
@@ -656,6 +694,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       createLead: async (l: Omit<Lead, "id">) => {
         const saved = await serverCreateLead(toServerInput(l));
         insertLocal(saved);
+        void syncCompanies();
         return saved;
       },
       addLead: (l: Omit<Lead, "id"> & { id?: string }) => {
@@ -669,7 +708,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         }
         insertLocal(draft);
         serverCreateLead(input).then(
-          (saved) => replaceLocal(draft.id, saved),
+          (saved) => {
+            replaceLocal(draft.id, saved);
+            void syncCompanies();
+          },
           (error) => {
             replaceLocal(draft.id, undefined);
             fail(error);
@@ -712,11 +754,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       },
       importLeads: async (inputs: ParsedLeadInput[], onProgress?: (done: number) => void) => {
         const { created, duplicates } = await serverImport(inputs, onProgress);
-        setState((s) => ({
-          ...s,
-          leads: [...created, ...s.leads],
-          companies: created.reduce(withAutoCompany, s.companies),
-        }));
+        setState((s) => ({ ...s, leads: [...created, ...s.leads] }));
+        void syncCompanies();
         return { created: created.length, duplicates, ids: created.map((l) => l.id) };
       },
     };
@@ -907,6 +946,153 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Entreprises : même principe que les tâches (écran tout de suite, serveur ensuite).
+  const companyActions = useMemo(() => {
+    const fail = (error: unknown) => toast.error(errorMessage(error));
+    const pending = () => toast.info("Enregistrement en cours, réessayez dans un instant.");
+    const put = (id: string, item?: Company, at?: number) =>
+      setState((s) => {
+        const list = s.companies;
+        const next = item
+          ? list.some((x) => x.id === id)
+            ? list.map((x) => (x.id === id ? item : x))
+            : at === undefined
+              ? [item, ...list]
+              : [...list.slice(0, at), item, ...list.slice(at)]
+          : list.filter((x) => x.id !== id);
+        return { ...s, companies: next };
+      });
+    const withLeadDetails = (company: Company) =>
+      stateRef.current.leads
+        .filter((l) => l.company.trim().toLowerCase() === company.name.trim().toLowerCase())
+        .reduce(enrichCompanyFromLead, company);
+    const draftOf = (c: Omit<Company, "id">): Company =>
+      withLeadDetails({
+        ...c,
+        id: uniqueId("tmp-"),
+        industry: c.industry || "—",
+        location: c.location || "—",
+        size: c.size || "—",
+        revenue: c.revenue || "—",
+        employees: c.employees ?? 0,
+        intent: c.intent ?? "warm",
+        saved: c.saved ?? false,
+        tags: c.tags ?? [],
+      });
+    const insert = (draft: Company, at?: number) => {
+      put(draft.id, draft, at);
+      serverCreateCompany({ data: toCompanyInput(draft) }).then(
+        (saved) => put(draft.id, companyFromServer(saved)),
+        (error) => {
+          put(draft.id, undefined);
+          fail(error);
+        },
+      );
+    };
+    const patchCompany = (id: string, patch: Partial<Company>) => {
+      const before = stateRef.current.companies.find((c) => c.id === id);
+      if (!before) return;
+      if (!isServerId(id)) return pending();
+      put(id, { ...before, ...patch, id });
+      // Renommer l'entreprise renomme aussi ses prospects (enregistrés sur le serveur).
+      const oldName = before.name.trim().toLowerCase();
+      const newName = patch.name?.trim();
+      if (newName && newName.toLowerCase() !== oldName) {
+        for (const lead of stateRef.current.leads) {
+          if (lead.company.trim().toLowerCase() === oldName) {
+            leadActions.updateLead(lead.id, { company: newName });
+          }
+        }
+      }
+      serverUpdateCompany({ data: { id, patch: toCompanyPatch(patch) } }).then(
+        (saved) => put(id, companyFromServer(saved)),
+        (error) => {
+          put(id, before);
+          fail(error);
+        },
+      );
+    };
+    const removeCompany = (id: string) => {
+      const index = stateRef.current.companies.findIndex((c) => c.id === id);
+      const before = stateRef.current.companies[index];
+      if (!before) return;
+      if (!isServerId(id)) return pending();
+      put(id, undefined);
+      serverDeleteCompany({ data: { id } }).catch((error) => {
+        put(id, before, index);
+        fail(error);
+      });
+    };
+
+    return {
+      loadCompanies: async () => {
+        setState((s) => ({ ...s, companiesStatus: "loading" }));
+        try {
+          const companies = await fetchAllCompanies();
+          const migrated = await migrateLocalCompanies(companies).catch((error) => {
+            toast.error(
+              errorMessage(
+                error,
+                "Vos anciennes entreprises n'ont pas toutes pu être transférées.",
+              ),
+            );
+            return [];
+          });
+          setState((s) => ({
+            ...s,
+            companies: [...migrated, ...companies],
+            companiesStatus: "ready",
+          }));
+          void syncCompanies();
+        } catch (error) {
+          setState((s) => ({ ...s, companiesStatus: "error" }));
+          toast.error(errorMessage(error, "Entreprises indisponibles pour le moment."));
+        }
+      },
+      addCompany: (c: Omit<Company, "id"> & { id?: string }) => {
+        const draft = draftOf(c);
+        insert(draft);
+        return draft;
+      },
+      createCompany: async (c: Omit<Company, "id">) => {
+        const saved = companyFromServer(
+          await serverCreateCompany({ data: toCompanyInput(draftOf(c)) }),
+        );
+        put(saved.id, saved);
+        return saved;
+      },
+      updateCompany: patchCompany,
+      toggleCompanySaved: (id: string) => {
+        const c = stateRef.current.companies.find((x) => x.id === id);
+        if (c) patchCompany(id, { saved: !c.saved });
+      },
+      deleteCompany: removeCompany,
+      setCompanies: (next: Company[]) => {
+        const current = stateRef.current.companies;
+        const nextIds = new Set(next.map((c) => c.id));
+        const currentIds = new Set(current.map((c) => c.id));
+        // L'ordre reste à l'écran seulement ; les entreprises revenues sont recréées.
+        setState((s) => ({ ...s, companies: next }));
+        for (const c of current) if (!nextIds.has(c.id)) removeCompanyQuiet(c);
+        next.forEach((c, at) => {
+          if (!currentIds.has(c.id)) {
+            put(c.id, undefined);
+            insert({ ...c, id: uniqueId("tmp-") }, at);
+          }
+        });
+      },
+    };
+
+    // Suppression déjà retirée de l'écran par l'appelant.
+    function removeCompanyQuiet(c: Company) {
+      if (!isServerId(c.id)) return;
+      serverDeleteCompany({ data: { id: c.id } }).catch((error) => {
+        put(c.id, c);
+        fail(error);
+      });
+    }
+  }, [leadActions, syncCompanies]);
+
   const actions: Actions = useMemo(
     () => ({
       setUser,
@@ -920,75 +1106,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       },
       ...leadActions,
 
-      toggleCompanySaved: (id) =>
-        update("companies", (cs) => cs.map((c) => (c.id === id ? { ...c, saved: !c.saved } : c))),
-
-      addCompany: (c) => {
-        let newCompany: Company = {
-          id: c.id ?? uniqueId("c"),
-          name: c.name,
-          domain: c.domain,
-          industry: c.industry || "—",
-          location: c.location || "—",
-          size: c.size || "—",
-          revenue: c.revenue || "—",
-          employees: c.employees ?? 0,
-          intent: c.intent ?? "warm",
-          saved: c.saved ?? false,
-          companyLogoUrl: c.companyLogoUrl,
-          linkedin: c.linkedin,
-          website: c.website,
-          description: c.description,
-          notes: c.notes,
-          tags: c.tags ?? [],
-        };
-
-        setState((s) => {
-          const matchingLeads = s.leads.filter(
-            (l) => l.company.trim().toLowerCase() === c.name.trim().toLowerCase(),
-          );
-          if (matchingLeads.length > 0) {
-            newCompany = matchingLeads.reduce(
-              (acc, lead) => enrichCompanyFromLead(acc, lead),
-              newCompany,
-            );
-          }
-
-          return { ...s, companies: [newCompany, ...s.companies] };
-        });
-
-        return newCompany;
-      },
-
-      updateCompany: (id, patch) => {
-        setState((s) => {
-          const current = s.companies.find((c) => c.id === id);
-          if (!current) return s;
-
-          const nextCompanies = s.companies.map((c) =>
-            c.id === id ? { ...c, ...patch, id: c.id } : c,
-          );
-
-          let nextLeads = s.leads;
-          if (
-            patch.name &&
-            patch.name.trim() &&
-            current.name.trim().toLowerCase() !== patch.name.trim().toLowerCase()
-          ) {
-            const oldName = current.name.trim().toLowerCase();
-            const newName = patch.name.trim();
-            nextLeads = s.leads.map((l) =>
-              l.company.trim().toLowerCase() === oldName ? { ...l, company: newName } : l,
-            );
-          }
-
-          return { ...s, companies: nextCompanies, leads: nextLeads };
-        });
-      },
-
-      deleteCompany: (id) => {
-        update("companies", (cs) => cs.filter((c) => c.id !== id));
-      },
+      ...companyActions,
 
       addSequence: (input) => {
         const newSequence: Sequence = {
@@ -1247,7 +1365,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       syncData,
       setSyncStatus,
       setLeads: (leads) => setState((s) => ({ ...s, leads })),
-      setCompanies: (companies) => setState((s) => ({ ...s, companies })),
 
       pushUndo,
       undoLastAction,
@@ -1265,6 +1382,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       clearUndo,
       leadActions,
       crmActions,
+      companyActions,
     ],
   );
 

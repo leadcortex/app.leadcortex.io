@@ -12,8 +12,13 @@ import {
   parseCreateCompany,
   parseListCompanies,
   parseUpdateCompany,
+  syncCompaniesFromProspectsForRequest,
   updateCompanyForRequest,
 } from "./companies.server";
+
+export const syncCompaniesFromProspects = createServerFn({ method: "POST" }).handler(async () =>
+  syncCompaniesFromProspectsForRequest(getRequest()),
+);
 
 export const listCompanies = createServerFn({ method: "GET" })
   .validator((data: unknown) => parseListCompanies(data))

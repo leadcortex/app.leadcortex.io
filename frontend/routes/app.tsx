@@ -201,7 +201,8 @@ function AppRouteSkeleton() {
 
 // Charge les prospects de l'utilisateur depuis le serveur (source de vérité).
 function useServerLeads() {
-  const { hydrated, leadsStatus, loadLeads, crmStatus, loadCrm } = useAppStore();
+  const { hydrated, leadsStatus, loadLeads, crmStatus, loadCrm, companiesStatus, loadCompanies } =
+    useAppStore();
   useEffect(() => {
     if (hydrated && leadsStatus === "idle") void loadLeads();
   }, [hydrated, leadsStatus, loadLeads]);
@@ -209,6 +210,9 @@ function useServerLeads() {
   useEffect(() => {
     if (hydrated && crmStatus === "idle") void loadCrm();
   }, [hydrated, crmStatus, loadCrm]);
+  useEffect(() => {
+    if (hydrated && companiesStatus === "idle") void loadCompanies();
+  }, [hydrated, companiesStatus, loadCompanies]);
 }
 
 function AppLayout() {
