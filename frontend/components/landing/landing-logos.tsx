@@ -1,47 +1,72 @@
 // frontend/components/landing/landing-logos.tsx
-// Ancien bandeau concurrents + bandeau outils, fusionnés en un seul défilement.
+// Deux bandeaux qui défilent : les concurrents, puis les outils branchés.
 
+import type * as React from "react";
 import {
   ApolloLogo,
   ClayLogo,
   HunterLogo,
   LemlistLogo,
 } from "@/components/marketing/pricing-logos";
+import { GmailLogo, OutlookLogo } from "@/components/mailbox/provider-logos";
+import {
+  AnthropicLogo,
+  DeepSeekLogo,
+  GeminiLogo,
+  MistralLogo,
+  OpenAILogo,
+} from "@/components/ai-assistant/provider-logos";
+import { Linkedin } from "@/components/icons";
 
-const competitors = [
-  { label: "Apollo", Logo: ApolloLogo },
-  { label: "Clay", Logo: ClayLogo },
-  { label: "Lemlist", Logo: LemlistLogo },
-  { label: "Hunter", Logo: HunterLogo },
+type Item = { label: string; logo: React.ReactNode };
+
+const competitors: Item[] = [
+  { label: "Apollo", logo: <ApolloLogo className="size-6" /> },
+  { label: "Clay", logo: <ClayLogo className="size-6" /> },
+  { label: "Lemlist", logo: <LemlistLogo className="size-6" /> },
+  { label: "Hunter", logo: <HunterLogo className="size-6" /> },
 ];
-const tools = ["Gmail", "Outlook", "LinkedIn", "WhatsApp", "Anthropic", "OpenAI", "Mistral"];
 
-export function LandingLogos() {
+const tools: Item[] = [
+  { label: "Gmail", logo: <GmailLogo className="size-6" /> },
+  { label: "Outlook", logo: <OutlookLogo className="size-6" /> },
+  { label: "LinkedIn", logo: <Linkedin size={24} color="#0A66C2" /> },
+  { label: "Claude", logo: <AnthropicLogo size={24} /> },
+  { label: "ChatGPT", logo: <OpenAILogo size={24} /> },
+  { label: "Gemini", logo: <GeminiLogo size={24} /> },
+  { label: "Mistral", logo: <MistralLogo size={24} /> },
+  { label: "DeepSeek", logo: <DeepSeekLogo size={24} /> },
+];
+
+function Band({ title, items }: { title: string; items: Item[] }) {
+  // Assez de copies pour remplir les grands écrans avant la boucle.
+  const row = [...items, ...items, ...items];
   return (
-    <section className="py-12" aria-labelledby="logos-title">
-      <p id="logos-title" className="px-4 text-center text-sm text-muted-foreground">
-        L'alternative aux outils enterprise, branchée sur ceux que vous utilisez déjà
-      </p>
-      <div className="lc-marquee mt-6" aria-hidden="true">
+    <div className="lc-band">
+      <p className="lc-band-title">{title}</p>
+      <div className="lc-marquee" aria-label={items.map((i) => i.label).join(", ")}>
         <div className="lc-marquee-track">
           {[0, 1].map((copy) => (
-            <div key={copy} className="lc-marquee-group">
-              {competitors.map(({ label, Logo }) => (
-                <span key={label} className="lc-brand-chip">
-                  <Logo className="size-5" />
-                  {label}
-                </span>
+            <ul key={copy} className="lc-marquee-group" aria-hidden={copy === 1}>
+              {row.map((i, n) => (
+                <li key={`${i.label}-${n}`} className="lc-brand-chip">
+                  {i.logo}
+                  {i.label}
+                </li>
               ))}
-              <span className="lc-brand-chip">·</span>
-              {tools.map((t) => (
-                <span key={t} className="lc-brand-chip lc-brand-chip-soft">
-                  {t}
-                </span>
-              ))}
-            </div>
+            </ul>
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+export function LandingLogos() {
+  return (
+    <section aria-label="Concurrents et outils compatibles">
+      <Band title="L'alternative à" items={competitors} />
+      <Band title="Se branche à vos outils" items={tools} />
     </section>
   );
 }

@@ -1,6 +1,5 @@
 // frontend/components/landing/landing-cta.tsx
 
-import { ArrowRight } from "./landing-icons";
 import { SiteLink, routes } from "./landing-link";
 import { SeaCurves } from "./landing-curves";
 
@@ -17,7 +16,6 @@ export function LandingCta() {
         <p className="text-muted-foreground">Essai gratuit · Sans carte bancaire</p>
         <SiteLink to={routes.signup} className="lc-button lc-button-dark">
           Essayer gratuitement
-          <ArrowRight size={16} />
         </SiteLink>
       </div>
     </section>

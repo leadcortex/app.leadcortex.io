@@ -2,7 +2,6 @@
 
 import { useRef } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { ArrowRight } from "./landing-icons";
 import { SiteLink, routes } from "./landing-link";
 import { SeaCurves } from "./landing-curves";
 import { ProductScreen } from "./landing-product";
@@ -18,20 +17,16 @@ export function LandingHero() {
     <section id="top" className="lc-hero">
       <SeaCurves side="left" />
       <div className="lc-hero-copy">
-        <p className="lc-pill">Prospection B2B · entreprises françaises</p>
         <h1>
           Une phrase suffit pour trouver <br />
           <em>vos prochains clients.</em>
         </h1>
         <p className="lc-hero-lead">
-          Décrivez votre client idéal comme à un collègue. Sonavit trouve les entreprises qui
-          correspondent, complète leurs fiches avec le registre public et prépare un premier
-          message. Vous relisez, vous envoyez.
+          Sonavit trouve les entreprises, remplit leurs fiches et prépare le premier message.
         </p>
         <div className="lc-cta-row">
           <SiteLink to={routes.signup} className="lc-button lc-button-dark">
             Essayer gratuitement
-            <ArrowRight size={16} />
           </SiteLink>
           <SiteLink to={routes.product} className="lc-button lc-button-light">
             Voir le produit

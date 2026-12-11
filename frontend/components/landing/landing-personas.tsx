@@ -1,24 +1,27 @@
 // frontend/components/landing/landing-personas.tsx
 
-import { ArrowRight } from "./landing-icons";
+import { Code, User, Users, UsersRound, type Icon } from "@/components/icons";
 import { SiteLink, routes } from "./landing-link";
 
-const ps = [
+const ps: { t: string; plan: string; d: string; icon: Icon }[] = [
+  { t: "Seul", plan: "Starter", d: "Vous prospectez entre deux rendez-vous clients.", icon: User },
   {
-    t: "Founders solo",
-    plan: "Plan Starter",
-    d: "Vous prospectez entre deux rendez-vous clients.",
+    t: "À deux",
+    plan: "Founder",
+    d: "Un qui cherche, un qui relance, sur la même liste.",
+    icon: Users,
   },
-  { t: "Duos", plan: "Plan Founder", d: "Un qui cherche, un qui relance, sur la même liste." },
   {
-    t: "Équipes commerciales",
-    plan: "Plan Studio",
+    t: "Équipe commerciale",
+    plan: "Studio",
     d: "Rôles, listes partagées et séquences pour toute l'équipe.",
+    icon: UsersRound,
   },
   {
-    t: "Équipes techniques",
-    plan: "Plan Studio · API",
+    t: "Équipe technique",
+    plan: "Studio · API",
     d: "Branchez Sonavit à vos outils par l'API.",
+    icon: Code,
   },
 ];
 
@@ -29,21 +32,17 @@ export function LandingPersonas() {
         <h2>
           Seul, à deux <em>ou en équipe.</em>
         </h2>
-        <p className="mt-4 text-lg text-muted-foreground">
-          Le même outil, avec un forfait adapté à la taille de votre équipe.
-        </p>
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {ps.map((p) => (
-            <SiteLink key={p.t} to={routes.pricing} className="lc-card group">
-              <span className="text-xs font-medium text-primary">{p.plan}</span>
-              <span className="flex items-center justify-between gap-2 text-xl font-semibold">
-                {p.t}
-                <ArrowRight
-                  size={16}
-                  className="shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
-                />
+            <SiteLink key={p.t} to={routes.pricing} className="lc-card">
+              <span className="lc-icon-tile">
+                <p.icon size={20} />
               </span>
+              <span className="mt-2 text-xl font-semibold">{p.t}</span>
               <span className="text-sm leading-relaxed text-muted-foreground">{p.d}</span>
+              <span className="mt-auto pt-2 text-xs font-medium text-primary">
+                Forfait {p.plan}
+              </span>
             </SiteLink>
           ))}
         </div>

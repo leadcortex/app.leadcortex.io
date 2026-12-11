@@ -30,9 +30,9 @@ export function LandingFaq() {
       <h2 className="text-center">
         Questions <em>fréquentes</em>.
       </h2>
-      <div className="mt-12 divide-y divide-border border-y border-border">
+      <div className="mt-12 flex flex-col gap-2">
         {faqs.map(([q, a], i) => (
-          <div key={q}>
+          <div key={q} className="lc-box px-6">
             <Button
               variant="lcFaq"
               aria-expanded={open === i}

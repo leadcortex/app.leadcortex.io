@@ -1,6 +1,7 @@
 // frontend/components/landing/landing-how.tsx
 
 import type * as React from "react";
+import { FileSearch, MailCheck, MessageSquare, type Icon } from "@/components/icons";
 import { SeaCurves } from "./landing-curves";
 import { Avatar, SignalTag } from "./landing-product";
 
@@ -79,20 +80,23 @@ function Message() {
   );
 }
 
-const steps = [
+const steps: { title: string; text: string; icon: Icon; visual: React.ReactNode }[] = [
   {
-    title: "Décrivez votre cible en une phrase",
-    text: "Secteur, ville, taille, ce qui bouge chez eux : écrivez-la comme vous la diriez à un collègue. Sonavit en fait des filtres et liste les entreprises qui correspondent.",
+    title: "Décrivez votre cible",
+    text: "Une phrase, comme à un collègue. Sonavit en fait des filtres.",
+    icon: MessageSquare,
     visual: <Search />,
   },
   {
-    title: "Les fiches se remplissent seules",
-    text: "Taille, activité exacte, forme juridique et date de création viennent du registre public des entreprises. Vous ne tapez rien, vous choisissez qui contacter.",
+    title: "Les fiches se remplissent",
+    text: "Taille, activité et date de création viennent du registre public.",
+    icon: FileSearch,
     visual: <Record />,
   },
   {
-    title: "Vous relisez, puis vous envoyez",
-    text: "L'IA écrit un premier message à partir du poste, de l'entreprise et du signal repéré. Rien ne part sans votre accord, depuis votre propre boîte Gmail ou Outlook.",
+    title: "Vous relisez, vous envoyez",
+    text: "L'IA écrit le premier message. Rien ne part sans votre accord.",
+    icon: MailCheck,
     visual: <Message />,
   },
 ];
@@ -106,11 +110,16 @@ export function LandingHow() {
         <h2>
           De la phrase <em>au premier message.</em>
         </h2>
-        <ol className="mt-12 flex flex-col gap-16">
+        <ol className="mt-12 flex flex-col gap-6">
           {steps.map((s, i) => (
             <li key={s.title} className={`lc-step ${i % 2 ? "lc-step-reverse" : ""}`}>
-              <div className="flex max-w-[440px] flex-col gap-4">
-                <span className="text-sm font-medium text-primary tabular-nums">0{i + 1}</span>
+              <div className="flex flex-col gap-4">
+                <span className="flex items-center gap-3">
+                  <span className="lc-icon-tile">
+                    <s.icon size={20} />
+                  </span>
+                  <span className="text-sm font-medium text-primary">Étape {i + 1}</span>
+                </span>
                 <h3 className="text-[32px] leading-tight">{s.title}</h3>
                 <p className="leading-relaxed text-muted-foreground">{s.text}</p>
               </div>
