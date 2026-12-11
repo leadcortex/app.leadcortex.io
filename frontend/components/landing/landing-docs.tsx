@@ -22,7 +22,7 @@ export function LandingDocs() {
       img: docsProspecting,
     },
     {
-      t: "Comprendre les crédits d'enrichissement",
+      t: "Comprendre l'enrichissement",
       by: "Enrichissement",
       to: routes.docsEnrichment,
       img: docsEnrichment,

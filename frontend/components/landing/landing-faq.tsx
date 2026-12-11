@@ -19,7 +19,7 @@ const faqs = [
   ],
   [
     "Y a-t-il un essai gratuit ?",
-    "Oui, avec des crédits offerts et sans carte bancaire. Les workflows démarrent avec le plan Founder.",
+    "Oui, sans carte bancaire. Les workflows démarrent avec le plan Founder.",
   ],
 ];
 

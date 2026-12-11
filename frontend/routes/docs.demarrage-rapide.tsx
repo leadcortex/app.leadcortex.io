@@ -62,10 +62,10 @@ function Page() {
       </ul>
       <p>
         Deux modes sont disponibles : <strong>« Modèles inclus »</strong> (utilisables
-        immédiatement, sans configuration) et <strong>« Mes clés API »</strong> (BYOK, vous
-        branchez vos propres clés Anthropic, OpenAI, Google, Groq, DeepSeek ou Mistral). Vous pouvez
-        même panacher : une clé différente par rôle, ou un rôle en modèles inclus et l'autre en
-        BYOK. Rendez-vous dans <em>Réglages → Capacités</em>.
+        immédiatement, sans configuration) et <strong>« Mes clés API »</strong> (BYOK, vous branchez
+        vos propres clés Anthropic, OpenAI, Google, Groq, DeepSeek ou Mistral). Vous pouvez même
+        panacher : une clé différente par rôle, ou un rôle en modèles inclus et l'autre en BYOK.
+        Rendez-vous dans <em>Réglages → Capacités</em>.
       </p>
       <DocCallout tone="info" title="Pas envie de gérer des clés ?">
         <p>
@@ -91,10 +91,9 @@ function Page() {
 
       <h2 id="enrichir">4. Enrichir puis contacter</h2>
       <p>
-        Sélectionnez les prospects pertinents et lancez l'enrichissement : emails vérifiés,
-        téléphones directs quand disponibles, et données firmographiques complémentaires. Chaque
-        enrichissement consomme des crédits, le détail est expliqué dans{" "}
-        <Link to="/docs/enrichissement">Comprendre les crédits d'enrichissement</Link>.
+        Ouvrez la page Enrichissement et reliez chaque entreprise à sa fiche du registre public : la
+        taille, le secteur et la ville sont ajoutés à vos prospects. Le détail est expliqué dans{" "}
+        <Link to="/docs/enrichissement">Comprendre l'enrichissement</Link>.
       </p>
       <p>
         Une fois vos contacts enrichis, créez une séquence ou ajoutez-les à une séquence existante.
@@ -112,10 +111,9 @@ function Page() {
 
       <h2 id="suite">Et ensuite ?</h2>
       <p>
-        Si votre besoin dépasse une simple recherche ponctuelle, par exemple automatiser un
-        pipeline complet de la détection de signal jusqu'à l'envoi du premier email, direction
-        l'éditeur de workflows, décrit dans <Link to="/docs/workflows">L'éditeur de workflows</Link>
-        .
+        Si votre besoin dépasse une simple recherche ponctuelle, par exemple automatiser un pipeline
+        complet de la détection de signal jusqu'à l'envoi du premier email, direction l'éditeur de
+        workflows, décrit dans <Link to="/docs/workflows">L'éditeur de workflows</Link>.
       </p>
     </DocsLayout>
   );

@@ -27,10 +27,10 @@ function Page() {
       readingTime="5 min"
     >
       <p>
-        La recherche de Sonavit part d'une phrase, pas d'un formulaire. L'IA de recherche
-        interprète votre description de cible, la traduit en critères structurés, puis vous laisse
-        ajuster manuellement chaque filtre. L'objectif : obtenir une liste pertinente en une
-        itération, pas en dix.
+        La recherche de Sonavit part d'une phrase, pas d'un formulaire. L'IA de recherche interprète
+        votre description de cible, la traduit en critères structurés, puis vous laisse ajuster
+        manuellement chaque filtre. L'objectif : obtenir une liste pertinente en une itération, pas
+        en dix.
       </p>
 
       <h2 id="ecrire">Écrire une bonne requête</h2>
@@ -60,10 +60,10 @@ function Page() {
 
       <h2 id="signaux">Signaux d'intention</h2>
       <p>
-        Au-delà des données statiques, Sonavit surface des signaux qui indiquent un moment
-        propice à la prise de contact : levée de fonds récente, recrutement actif sur un poste lié à
-        votre offre, changement de poste d'un décideur, mention dans la presse spécialisée. Ces
-        signaux sont disponibles à partir du plan Founder.
+        Au-delà des données statiques, Sonavit surface des signaux qui indiquent un moment propice à
+        la prise de contact : levée de fonds récente, recrutement actif sur un poste lié à votre
+        offre, changement de poste d'un décideur, mention dans la presse spécialisée. Ces signaux
+        sont disponibles à partir du plan Founder.
       </p>
       <DocCallout tone="info" title="Pourquoi les signaux comptent">
         <p>
@@ -77,8 +77,7 @@ function Page() {
       <p>
         Chaque prospect affiche un score basé sur la proximité avec votre ICP déclaré et sur votre
         historique de validation. Marquer des profils comme pertinents ou non affine progressivement
-        ce score pour les recherches suivantes, l'équipe IA apprend de vos décisions, pas
-        l'inverse.
+        ce score pour les recherches suivantes, l'équipe IA apprend de vos décisions, pas l'inverse.
       </p>
 
       <h2 id="collaboration">Recherches partagées</h2>
@@ -91,8 +90,8 @@ function Page() {
       <h2 id="listes">Depuis la recherche vers l'action</h2>
       <p>
         Une fois votre liste stabilisée, trois chemins s'offrent à vous : l'enrichir (voir{" "}
-        <Link to="/docs/enrichissement">Comprendre les crédits d'enrichissement</Link>), l'ajouter à
-        une séquence existante (voir <Link to="/docs/sequences">Séquences & outreach</Link>), ou
+        <Link to="/docs/enrichissement">Comprendre l'enrichissement</Link>), l'ajouter à une
+        séquence existante (voir <Link to="/docs/sequences">Séquences & outreach</Link>), ou
         l'exporter en CSV pour un usage externe.
       </p>
     </DocsLayout>
