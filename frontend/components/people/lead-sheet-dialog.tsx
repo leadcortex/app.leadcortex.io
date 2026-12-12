@@ -35,6 +35,7 @@ import { CustomSelect } from "@/components/common/custom-select";
 import { PageBadge } from "@/components/common/collapsible-rule";
 import { useAppStore } from "@/lib/state/store";
 import { useTheme } from "@/lib/core/theme";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/core/utils";
 import { csvFileName, downloadCsv, leadsToCsv } from "@/lib/people/csv";
 import { errorMessage, serverLeadsLayout } from "@/lib/people/lead-sync";
@@ -146,6 +147,11 @@ export function LeadSheetDialog({
 }) {
   const { leads, updateLead, setLeads } = useAppStore();
   const { resolved: theme } = useTheme();
+  // Sur mobile, seul un Nom étroit reste figé : rail + case + Nom prenaient 70 % de l'écran.
+  const isMobile = useIsMobile();
+  const pin = isMobile ? "" : "sticky";
+  const nameW = isMobile ? 120 : COLUMNS[0].width;
+  const nameLeft = isMobile ? 0 : RAIL_W + CHECK_W;
   const dark = theme === "dark";
   const sink = useUndoSink();
   const lists = useLeadLists() ?? [];
@@ -604,7 +610,7 @@ export function LeadSheetDialog({
   };
 
   const railCell = (badge?: React.ReactNode) => (
-    <td className="sticky left-0 z-[2] border-b border-border bg-surface p-0">
+    <td className={cn(pin, "left-0 z-[2] border-b border-border bg-surface p-0")}>
       <span className="relative flex h-full items-center justify-center">
         {multiPage && (
           <span
@@ -655,12 +661,13 @@ export function LeadSheetDialog({
           }}
 
           className={cn(
-            "sticky z-[1] border-b border-r border-border bg-surface",
+            pin,
+            "z-[1] border-b border-r border-border bg-surface",
             !tagFilter && "cursor-grab",
             (r === sel.r || isChecked) &&
               "bg-[color-mix(in_oklab,var(--primary)_16%,var(--surface))]",
           )}
-          style={{ left: RAIL_W }}
+          style={isMobile ? undefined : { left: RAIL_W }}
         >
           <span className="flex items-center justify-center gap-1">
             <input
@@ -712,7 +719,7 @@ export function LeadSheetDialog({
                   "bg-[color-mix(in_oklab,var(--primary)_5%,var(--background))]",
                 selected && "outline outline-2 -outline-offset-2 outline-primary",
               )}
-              style={ci === 0 ? { left: RAIL_W + CHECK_W } : undefined}
+              style={ci === 0 ? { left: nameLeft } : undefined}
             >
               {c.key === "tags" ? (
                 <div className="flex items-center gap-1 overflow-hidden">
@@ -1052,21 +1059,21 @@ export function LeadSheetDialog({
             ) : (
               <table
                 className="table-fixed border-separate border-spacing-0 text-[13px]"
-                style={{ width: TOTAL_W }}
+                style={{ width: TOTAL_W - COLUMNS[0].width + nameW }}
               >
                 <colgroup>
                   <col style={{ width: RAIL_W }} />
                   <col style={{ width: CHECK_W }} />
                   {COLUMNS.map((c) => (
-                    <col key={c.key} style={{ width: c.width }} />
+                    <col key={c.key} style={{ width: c.key === "name" ? nameW : c.width }} />
                   ))}
                 </colgroup>
                 <thead className="sticky top-0 z-20">
                   <tr style={{ height: HEAD_H }}>
-                    <th className="sticky left-0 z-10 border-b border-border bg-surface" />
+                    <th className={cn(pin, "left-0 z-10 border-b border-border bg-surface")} />
                     <th
-                      className="sticky z-10 border-b border-r border-border bg-surface"
-                      style={{ left: RAIL_W }}
+                      className={cn(pin, "z-10 border-b border-r border-border bg-surface")}
+                      style={isMobile ? undefined : { left: RAIL_W }}
                     >
                       <input
                         type="checkbox"
@@ -1084,7 +1091,7 @@ export function LeadSheetDialog({
                           i === sel.c && "text-foreground",
                           i === 0 && "sticky z-10",
                         )}
-                        style={i === 0 ? { left: RAIL_W + CHECK_W } : undefined}
+                        style={i === 0 ? { left: nameLeft } : undefined}
                       >
                         {c.label}
                       </th>
