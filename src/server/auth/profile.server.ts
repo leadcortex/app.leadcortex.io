@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { users } from "../db/auth-schema";
 import { withUser } from "../db/with-user.server";
 import { isSameOriginRequest, readLimitedBody } from "../http/web.server";
+import { MAX_UPLOADED_AVATAR_LENGTH, isUploadedAvatar } from "./avatar-url.server";
 import { getCurrentUser, publicUser, publicUserColumns } from "./session.server";
 
 function json(data: unknown, status = 200): Response {
@@ -29,7 +30,7 @@ export async function handleProfileRequest(request: Request): Promise<Response> 
     const user = await getCurrentUser(request);
     if (!user) return errorResponse("Authentification requise.", 401);
 
-    const rawBody = await readLimitedBody(request, 4_096);
+    const rawBody = await readLimitedBody(request, MAX_UPLOADED_AVATAR_LENGTH + 4_096);
     if (rawBody === null) {
       return errorResponse("La requête est trop volumineuse.", 413);
     }
@@ -53,6 +54,13 @@ export async function handleProfileRequest(request: Request): Promise<Response> 
     ) {
       return errorResponse("Le nom fourni est invalide.", 422);
     }
+    if (
+      input.avatarUrl !== undefined &&
+      input.avatarUrl !== null &&
+      !isUploadedAvatar(input.avatarUrl)
+    ) {
+      return errorResponse("La photo doit être une image PNG, JPG ou WebP.", 422);
+    }
 
     const firstName =
       typeof input.firstName === "string" ? input.firstName.trim() || null : user.firstName;
@@ -62,7 +70,13 @@ export async function handleProfileRequest(request: Request): Promise<Response> 
     const updated = await withUser(user.id, (tx) =>
       tx
         .update(users)
-        .set({ firstName, lastName, fullName, updatedAt: new Date() })
+        .set({
+          firstName,
+          lastName,
+          fullName,
+          ...(input.avatarUrl !== undefined && { avatarUrl: input.avatarUrl as string | null }),
+          updatedAt: new Date(),
+        })
         .where(eq(users.id, user.id))
         .returning(publicUserColumns),
     );

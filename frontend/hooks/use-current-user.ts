@@ -113,7 +113,9 @@ export function useUpdateCurrentUser() {
   const queryClient = useQueryClient();
 
   return useCallback(
-    async (patch: Partial<Pick<CurrentUser, "firstName" | "lastName">>): Promise<void> => {
+    async (
+      patch: Partial<Pick<CurrentUser, "firstName" | "lastName" | "avatarUrl">>,
+    ): Promise<void> => {
       const response = await fetch("/api/me", {
         method: "PATCH",
         headers: { "content-type": "application/json", accept: "application/json" },

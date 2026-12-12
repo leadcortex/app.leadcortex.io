@@ -28,6 +28,18 @@ import { LoadingButton } from "../loading-button";
 import { ConnectionsBlock } from "./ConnectionsBlock";
 import { PanelIntro, PanelGroup, SettingsCard, Field, inputCls, fakeRequest } from "./primitives";
 
+/** Réduit la photo à 256 px en JPEG pour qu'elle tienne dans le profil (quelques dizaines de Ko). */
+async function toSmallJpeg(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 256 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+
 function AvatarUploader({
   name,
   src,
@@ -47,7 +59,7 @@ function AvatarUploader({
     onFiles: ([file]) => file && readFileRef.current(file),
   });
 
-  const readFile = (file: File) => {
+  const readFile = async (file: File) => {
     if (!file.type.startsWith("image/")) {
       toast.error("Format d'image requis (PNG, JPG, WebP…)");
       return;
@@ -56,16 +68,19 @@ function AvatarUploader({
       toast.error("L'image ne doit pas dépasser 2 Mo.");
       return;
     }
-    const url = URL.createObjectURL(file);
-    onChange(url);
-    toast.success("Photo de profil mise à jour");
+    try {
+      onChange(await toSmallJpeg(file));
+    } catch {
+      toast.error("Impossible de lire cette image.");
+    }
   };
 
-  readFileRef.current = readFile;
+  readFileRef.current = (file) => void readFile(file);
 
   const onInput = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
-    if (f) readFile(f);
+    if (f) void readFile(f);
+    e.target.value = "";
   };
 
   return (
@@ -393,6 +408,18 @@ export function AccountPanel() {
 
   const fullName = `${firstName} ${lastName}`.trim() || currentUser.fullName;
 
+  const changeAvatar = async (next: string | null) => {
+    const previous = avatar;
+    setAvatar(next);
+    try {
+      await updateCurrentUser({ avatarUrl: next });
+      toast.success(next ? "Photo de profil mise à jour" : "Photo de profil retirée");
+    } catch {
+      setAvatar(previous);
+      toast.error("Impossible d'enregistrer la photo. Veuillez réessayer.");
+    }
+  };
+
   const save = async () => {
     setSaving(true);
     const t = toast.loading("Enregistrement du profil…");
@@ -417,7 +444,11 @@ export function AccountPanel() {
 
       <PanelGroup label="Profil">
         <SettingsCard title="Identité">
-          <AvatarUploader name={fullName} src={avatar} onChange={setAvatar} />
+          <AvatarUploader
+            name={fullName}
+            src={avatar}
+            onChange={(next) => void changeAvatar(next)}
+          />
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <Field label="Prénom">
               <input

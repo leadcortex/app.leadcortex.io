@@ -2,7 +2,24 @@
 
 import { describe, expect, test } from "vitest";
 
-import { assertHttpsAvatar } from "./avatar-url.server";
+import { assertHttpsAvatar, isUploadedAvatar } from "./avatar-url.server";
+
+describe("isUploadedAvatar", () => {
+  test("accepte une image en data URL", () => {
+    expect(isUploadedAvatar("data:image/jpeg;base64,/9j/4AAQSkZJRg==")).toBe(true);
+  });
+
+  test.each([
+    null,
+    "https://exemple.fr/a.png",
+    "data:image/svg+xml;base64,PHN2Zz4=",
+    "data:text/html;base64,PGI+",
+    "data:image/png;base64,abc<script>",
+    "data:image/png;base64," + "A".repeat(200_000),
+  ])("refuse %s", (value) => {
+    expect(isUploadedAvatar(value)).toBe(false);
+  });
+});
 
 describe("assertHttpsAvatar", () => {
   test.each([undefined, null, "https://lh3.googleusercontent.com/a/photo.png"])(
