@@ -152,6 +152,9 @@ export function LeadSheetDialog({
   const pin = isMobile ? "" : "sticky";
   const nameW = isMobile ? 120 : COLUMNS[0].width;
   const nameLeft = isMobile ? 0 : RAIL_W + CHECK_W;
+  // Sur mobile : pas de glisser-déposer, donc ni poignée ni rail large.
+  const railW = isMobile ? 12 : RAIL_W;
+  const checkW = isMobile ? 36 : CHECK_W;
   const dark = theme === "dark";
   const sink = useUndoSink();
   const lists = useLeadLists() ?? [];
@@ -618,7 +621,7 @@ export function LeadSheetDialog({
             className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-foreground/25"
           />
         )}
-        {badge && <span className="relative">{badge}</span>}
+        {badge && !isMobile && <span className="relative">{badge}</span>}
       </span>
     </td>
   );
@@ -648,7 +651,7 @@ export function LeadSheetDialog({
       >
         {railCell()}
         <td
-          draggable={!tagFilter}
+          draggable={!tagFilter && !isMobile}
           onDragStart={(e) => {
             const ids = targetsFor(l.id);
             e.dataTransfer.setData(DRAG_TYPE, ids.join(","));
@@ -663,7 +666,7 @@ export function LeadSheetDialog({
           className={cn(
             pin,
             "z-[1] border-b border-r border-border bg-surface",
-            !tagFilter && "cursor-grab",
+            !tagFilter && !isMobile && "cursor-grab",
             (r === sel.r || isChecked) &&
               "bg-[color-mix(in_oklab,var(--primary)_16%,var(--surface))]",
           )}
@@ -681,19 +684,21 @@ export function LeadSheetDialog({
               onChange={() => {}}
               className="size-3.5 accent-[var(--primary)]"
             />
-            {/* Un appui ouvre le menu « Déplacer vers » : au doigt, le glisser marche mal. */}
-            <button
-              type="button"
-              aria-label={`Déplacer ${l.name}`}
-              title="Appuyer pour déplacer · ou glisser"
-              onClick={(e) => {
-                const b = e.currentTarget.getBoundingClientRect();
-                openMenuAt(r, b.right, b.top);
-              }}
-              className="grid size-7 place-items-center rounded text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
-            >
-              <GripVertical className="size-4" aria-hidden />
-            </button>
+            {/* Un appui ouvre le menu « Déplacer vers » ; masqué sur mobile, peu pratique au doigt. */}
+            {!isMobile && (
+              <button
+                type="button"
+                aria-label={`Déplacer ${l.name}`}
+                title="Appuyer pour déplacer · ou glisser"
+                onClick={(e) => {
+                  const b = e.currentTarget.getBoundingClientRect();
+                  openMenuAt(r, b.right, b.top);
+                }}
+                className="grid size-7 place-items-center rounded text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+              >
+                <GripVertical className="size-4" aria-hidden />
+              </button>
+            )}
           </span>
         </td>
         {COLUMNS.map((c, ci) => {
@@ -783,7 +788,7 @@ export function LeadSheetDialog({
       <td colSpan={COLUMNS.length + 1} className="border-b border-border bg-surface/40 px-2">
         <div
           className="sticky flex w-[min(100%,calc(100vw-8rem))] items-center gap-3"
-          style={{ left: RAIL_W + 8 }}
+          style={{ left: railW + 8 }}
         >
           {pageNaming?.page === it.page ? (
             <input
@@ -859,7 +864,7 @@ export function LeadSheetDialog({
           overPage === it.page && "bg-primary/5",
         )}
       >
-        <span className="sticky" style={{ left: RAIL_W + 12 }}>
+        <span className="sticky" style={{ left: railW + 12 }}>
           {tagFilter
             ? "Aucun prospect de cette page n'a cette étiquette."
             : "Page vide : glissez des prospects ici, ou clic droit › Déplacer vers. Elle disparaît à la fermeture si elle reste vide."}
@@ -1059,11 +1064,13 @@ export function LeadSheetDialog({
             ) : (
               <table
                 className="table-fixed border-separate border-spacing-0 text-[13px]"
-                style={{ width: TOTAL_W - COLUMNS[0].width + nameW }}
+                style={{
+                  width: TOTAL_W - RAIL_W - CHECK_W - COLUMNS[0].width + railW + checkW + nameW,
+                }}
               >
                 <colgroup>
-                  <col style={{ width: RAIL_W }} />
-                  <col style={{ width: CHECK_W }} />
+                  <col style={{ width: railW }} />
+                  <col style={{ width: checkW }} />
                   {COLUMNS.map((c) => (
                     <col key={c.key} style={{ width: c.key === "name" ? nameW : c.width }} />
                   ))}
