@@ -138,6 +138,9 @@ Un skill est une méthode toute prête. Claude les déclenche souvent tout seul,
 | Écrire les tests d'abord | `/superpowers:test-driven-development` |
 | Exécuter un plan déjà écrit | `/superpowers:executing-plans` |
 | Faire plusieurs tâches indépendantes en parallèle | `/superpowers:dispatching-parallel-agents` |
+| Soigner les animations et les détails d'interface (Emil Kowalski) | `/emil-design-eng` |
+| Auditer, critiquer ou polir une page (Impeccable) | `/impeccable` puis ex. « audit de la page d'accueil » |
+| Une landing page qui n'a pas l'air faite par une IA (Taste) | `/design-taste-frontend` |
 
 ### Après avoir codé
 

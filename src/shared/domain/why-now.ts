@@ -34,6 +34,10 @@ export type SirenCandidate = {
   postalCode: string;
   active: boolean;
   createdOn: string | null;
+  /** Tranche d'effectif INSEE, ex. « 10-19 salariés ». */
+  size: string | null;
+  /** Section NAF et code, ex. « Information et communication (NAF 62.01Z) ». */
+  sector: string | null;
 };
 
 export const SIGNAL_KINDS = [

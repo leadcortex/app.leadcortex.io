@@ -40,3 +40,6 @@ sauvegardes-db/
 
 # Notes personnelles (coffre Obsidian)
 safe-opsidian/
+
+# Patchs de récupération locaux
+.recuperation/

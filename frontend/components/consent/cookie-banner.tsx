@@ -22,10 +22,10 @@ import {
 } from "@/lib/consent/consent-store";
 
 const choiceButton =
-  "inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-all hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  "inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 const secondaryButton =
-  "inline-flex h-10 items-center justify-center rounded-xl border border-border bg-background px-4 text-sm font-medium text-foreground transition-all hover:bg-surface active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  "inline-flex h-10 items-center justify-center rounded-xl border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 export function CookieConsent() {
   const consent = useConsentState();
@@ -51,26 +51,29 @@ function ConsentBanner() {
       aria-label="Gestion des cookies"
       className="fixed inset-x-3 bottom-3 z-[70] pb-[env(safe-area-inset-bottom)] sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-md"
     >
-      <div className="rounded-2xl border border-border bg-background p-5 shadow-2xl">
-        <h2 className="font-display text-xl italic tracking-tight text-foreground">
-          Vos choix sur les cookies
-        </h2>
-        <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-          Sonavit utilise des cookies strictement nécessaires au fonctionnement du service. Avec
-          votre accord, nous utilisons aussi des traceurs pour : {purposes}. Vous pouvez accepter,
-          refuser ou personnaliser vos choix, et les modifier à tout moment depuis le lien « Gérer
-          les cookies » en bas de page.
-        </p>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Ne rien faire revient à refuser. La liste des services concernés est disponible dans «
-          Personnaliser ».{" "}
-          <Link
-            to="/legal/cookies"
-            className="underline underline-offset-2 transition-colors hover:text-foreground"
-          >
-            Politique de cookies
-          </Link>
-        </p>
+      <div className="rounded-2xl border border-border bg-background p-4 shadow-2xl sm:p-6">
+        <div className="flex items-start gap-4">
+          <img
+            src="/images/consent/cookie.svg"
+            alt=""
+            width={72}
+            height={72}
+            className="size-16 shrink-0 sm:size-[72px]"
+          />
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-foreground">On utilise des cookies</h2>
+            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+              Ceux qui font marcher le site, et avec votre accord : {purposes}.{" "}
+              <Link
+                to="/legal/cookies"
+                className="text-foreground underline underline-offset-2 transition-colors hover:text-primary"
+              >
+                En savoir plus
+              </Link>
+            </p>
+          </div>
+        </div>
+        {/* Refuser aussi visible qu'accepter (recommandation CNIL). */}
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button type="button" onClick={rejectAll} className={choiceButton}>
             Tout refuser
@@ -78,14 +81,14 @@ function ConsentBanner() {
           <button type="button" onClick={acceptAll} className={choiceButton}>
             Tout accepter
           </button>
-          <button
-            type="button"
-            onClick={openConsentPreferences}
-            className={`${secondaryButton} col-span-2`}
-          >
-            Personnaliser
-          </button>
         </div>
+        <button
+          type="button"
+          onClick={openConsentPreferences}
+          className="mt-2 w-full rounded-lg py-2 text-center text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          Choisir
+        </button>
       </div>
     </section>
   );
@@ -163,8 +166,8 @@ function PreferencesDialog({ consent }: { consent: ConsentState }) {
               Gestion des cookies
             </h2>
             <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-              Vous gardez la main : vos choix sont conservés 6 mois, puis nous vous les
-              redemandons. Vous pouvez les modifier à tout moment.
+              Vous gardez la main : vos choix sont conservés 6 mois, puis nous vous les redemandons.
+              Vous pouvez les modifier à tout moment.
             </p>
           </div>
           <button
@@ -186,8 +189,8 @@ function PreferencesDialog({ consent }: { consent: ConsentState }) {
               </span>
             </div>
             <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-              Indispensables à la connexion, à la sécurité et à l'affichage de l'application. Ils
-              ne nécessitent pas votre consentement.
+              Indispensables à la connexion, à la sécurité et à l'affichage de l'application. Ils ne
+              nécessitent pas votre consentement.
             </p>
             <details className="group mt-2">
               <summary className="cursor-pointer text-xs font-medium text-foreground/80 underline underline-offset-2 hover:text-foreground">

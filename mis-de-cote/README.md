@@ -131,3 +131,10 @@ reprendre aussi `readMobileNavSide` dans `frontend/lib/core/layout-prefs.ts`.
 ## Tableau de bord sans données inventées
 
 Widget « Volume de prospection » (courbe fictive) retiré de `WIDGETS` ; `TrendChart` reste dans `components/dashboard/dashboard-charts.tsx`. Indicateur « Taux de réponse » retiré (pas de source réelle). Bouton « Voir la démo » de l’accueil vide : version d’origine dans `frontend/components/onboarding/empty-dashboard.avec-demo.tsx`.
+
+## Ancienne page d'accueil (décembre 2026)
+
+`frontend/components/landing/` garde l'ancienne version de l'accueil : l'ordinateur animé au scroll
+(`lead-cortex-tablet.tsx`), les cartes de fonctionnalités, les deux bandeaux de logos, le hero à onglets,
+les anciennes versions de Pour qui, Docs, footer, `landing.css` et la route (`index-route.tsx`).
+La nouvelle page reprend l'écran produit en HTML (`landing-product.tsx`) et les courbes marines (`landing-curves.tsx`).

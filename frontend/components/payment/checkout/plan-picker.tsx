@@ -103,7 +103,7 @@ export function PlanPicker({
                 )}
               </span>
               <span className="mt-0.5 block text-[11.5px] text-muted-foreground">
-                {plan.credits.toLocaleString("fr-FR")} crédits · {plan.seats} utilisateur
+                {plan.seats} utilisateur
                 {plan.seats > 1 ? "s" : ""}
               </span>
             </span>

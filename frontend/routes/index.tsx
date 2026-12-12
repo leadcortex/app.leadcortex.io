@@ -4,23 +4,23 @@ import { createFileRoute } from "@tanstack/react-router";
 import "@/components/landing/landing.css";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { LandingHero } from "@/components/landing/landing-hero";
-import { LandingCompetitors } from "@/components/landing/landing-competitors";
-import { LandingIntegrations } from "@/components/landing/landing-integrations";
-import { LandingFeatures } from "@/components/landing/landing-features";
+import { LandingLogos } from "@/components/landing/landing-logos";
+import { LandingHow } from "@/components/landing/landing-how";
 import { LandingPersonas } from "@/components/landing/landing-personas";
 import { LandingPricing } from "@/components/landing/landing-pricing";
-import { SonavitTablet } from "@/components/landing/lead-cortex-tablet";
 import { LandingDocs } from "@/components/landing/landing-docs";
 import { LandingFaq } from "@/components/landing/landing-faq";
+import { LandingCta } from "@/components/landing/landing-cta";
 import { LandingFooter } from "@/components/landing/landing-footer";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Sonavit · Agents IA de prospection B2B" },
+      { title: "Sonavit · Trouvez vos prochains clients B2B en une phrase" },
       {
         name: "description",
-        content: "Deux agents IA trouvent vos prospects B2B, vérifient leurs coordonnées et préparent les messages.",
+        content:
+          "Décrivez votre client idéal en une phrase : Sonavit trouve les entreprises, complète leurs fiches avec le registre public et prépare un premier message.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -29,32 +29,19 @@ export const Route = createFileRoute("/")({
   component: LandingPage,
 });
 
-function Divider() {
-  return (
-    <div className="lc-divider-custom" aria-hidden="true">
-      <img src="/images/site/decor/separator.svg" alt="" />
-    </div>
-  );
-}
-
 function LandingPage() {
   return (
-    <div className="lc-page app-decor text-foreground">
+    <div className="lc-page text-foreground">
       <LandingNav />
       <main>
         <LandingHero />
-        <LandingCompetitors />
-        <LandingIntegrations />
-        <LandingFeatures />
-        <Divider />
+        <LandingLogos />
+        <LandingHow />
         <LandingPersonas />
-        <Divider />
         <LandingPricing />
-        <Divider />
-        <SonavitTablet />
         <LandingDocs />
-        <Divider />
         <LandingFaq />
+        <LandingCta />
       </main>
       <LandingFooter />
     </div>

@@ -37,6 +37,7 @@ import { Route as AppCompaniesRouteRouteImport } from './../frontend/routes/app/
 import { Route as AppPeopleRouteRouteImport } from './../frontend/routes/app/people/route'
 import { Route as AppSequencesRouteRouteImport } from './../frontend/routes/app/sequences/route'
 import { Route as AuthGmailRouteImport } from './../frontend/routes/auth.gmail'
+import { Route as DocsIndexRouteImport } from './../frontend/routes/docs.index'
 import { Route as DocsDemarrageRapideRouteImport } from './../frontend/routes/docs.demarrage-rapide'
 import { Route as DocsEnrichissementRouteImport } from './../frontend/routes/docs.enrichissement'
 import { Route as DocsIntegrationsIaRouteImport } from './../frontend/routes/docs.integrations-ia'
@@ -202,6 +203,11 @@ const AuthGmailRoute = AuthGmailRouteImport.update({
   id: '/auth/gmail',
   path: '/auth/gmail',
   getParentRoute: () => rootRouteImport,
+} as any)
+const DocsIndexRoute = DocsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DocsRoute,
 } as any)
 const DocsDemarrageRapideRoute = DocsDemarrageRapideRouteImport.update({
   id: '/demarrage-rapide',
@@ -419,6 +425,7 @@ export interface FileRoutesByFullPath {
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/paiement': typeof LegalPaiementRoute
   '/app/': typeof AppIndexRoute
+  '/docs/': typeof DocsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
   '/api/billing/portal': typeof ApiBillingPortalRoute
@@ -446,7 +453,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/desinscription': typeof DesinscriptionRoute
-  '/docs': typeof DocsRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/manifest': typeof ManifestRoute
@@ -480,6 +486,7 @@ export interface FileRoutesByTo {
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/paiement': typeof LegalPaiementRoute
   '/app': typeof AppIndexRoute
+  '/docs': typeof DocsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
   '/api/billing/portal': typeof ApiBillingPortalRoute
@@ -544,6 +551,7 @@ export interface FileRoutesById {
   '/legal/mentions-legales': typeof LegalMentionsLegalesRoute
   '/legal/paiement': typeof LegalPaiementRoute
   '/app/': typeof AppIndexRoute
+  '/docs/': typeof DocsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
   '/api/billing/portal': typeof ApiBillingPortalRoute
@@ -609,6 +617,7 @@ export interface FileRouteTypes {
     | '/legal/mentions-legales'
     | '/legal/paiement'
     | '/app/'
+    | '/docs/'
     | '/api/auth/$'
     | '/api/billing/checkout'
     | '/api/billing/portal'
@@ -636,7 +645,6 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/desinscription'
-    | '/docs'
     | '/forgot-password'
     | '/login'
     | '/manifest'
@@ -670,6 +678,7 @@ export interface FileRouteTypes {
     | '/legal/mentions-legales'
     | '/legal/paiement'
     | '/app'
+    | '/docs'
     | '/api/auth/$'
     | '/api/billing/checkout'
     | '/api/billing/portal'
@@ -733,6 +742,7 @@ export interface FileRouteTypes {
     | '/legal/mentions-legales'
     | '/legal/paiement'
     | '/app/'
+    | '/docs/'
     | '/api/auth/$'
     | '/api/billing/checkout'
     | '/api/billing/portal'
@@ -978,6 +988,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/gmail'
       preLoaderRoute: typeof AuthGmailRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/docs/': {
+      id: '/docs/'
+      path: '/'
+      fullPath: '/docs/'
+      preLoaderRoute: typeof DocsIndexRouteImport
+      parentRoute: typeof DocsRoute
     }
     '/docs/demarrage-rapide': {
       id: '/docs/demarrage-rapide'
@@ -1308,6 +1325,7 @@ interface DocsRouteChildren {
   DocsProspectionRoute: typeof DocsProspectionRoute
   DocsSequencesRoute: typeof DocsSequencesRoute
   DocsWorkflowsRoute: typeof DocsWorkflowsRoute
+  DocsIndexRoute: typeof DocsIndexRoute
 }
 
 const DocsRouteChildren: DocsRouteChildren = {
@@ -1317,6 +1335,7 @@ const DocsRouteChildren: DocsRouteChildren = {
   DocsProspectionRoute: DocsProspectionRoute,
   DocsSequencesRoute: DocsSequencesRoute,
   DocsWorkflowsRoute: DocsWorkflowsRoute,
+  DocsIndexRoute: DocsIndexRoute,
 }
 
 const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)

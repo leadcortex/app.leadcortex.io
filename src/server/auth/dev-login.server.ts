@@ -9,6 +9,8 @@ import { isLocalApp, isLocalHost } from "./local-app.server";
 
 /** Compte de test utilisé seulement sur l'ordinateur (APP_URL en localhost). */
 export const LOCAL_TEST_EMAIL = "local@leadcortex.test";
+/** Compte séparé qui porte les données de démonstration des captures de l'accueil (?compte=demo). */
+export const LOCAL_DEMO_EMAIL = "demo@leadcortex.test";
 
 function isLocalRequest(request: Request): boolean {
   return isLocalHost(new URL(request.url).hostname);
@@ -24,19 +26,21 @@ export async function handleDevLogin(request: Request): Promise<Response> {
     return new Response("Not found", { status: 404 });
   }
 
+  const demo = new URL(request.url).searchParams.get("compte") === "demo";
+  const email = demo ? LOCAL_DEMO_EMAIL : LOCAL_TEST_EMAIL;
   const auth = getBetterAuth();
   const ctx = await auth.$context;
   const password = randomBytes(24).toString("base64url");
   const hash = await hashPassword(password);
 
-  const found = await ctx.internalAdapter.findUserByEmail(LOCAL_TEST_EMAIL, {
+  const found = await ctx.internalAdapter.findUserByEmail(email, {
     includeAccounts: true,
   });
   if (!found) {
     const user = await ctx.internalAdapter.createUser(
       {
-        email: LOCAL_TEST_EMAIL,
-        name: "Compte local",
+        email,
+        name: demo ? "Julie Martin" : "Compte local",
         emailVerified: true,
       },
       { method: "email-password" },
@@ -63,7 +67,7 @@ export async function handleDevLogin(request: Request): Promise<Response> {
   }
 
   const signIn = await auth.api.signInEmail({
-    body: { email: LOCAL_TEST_EMAIL, password },
+    body: { email, password },
     asResponse: true,
   });
   if (!signIn.ok) return signIn;

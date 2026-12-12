@@ -1,4 +1,6 @@
 // frontend/routes/docs.enrichissement.tsx
+// L'ancienne page (crédits et waterfall de fournisseurs, pas encore branchés) est rangée
+// dans mis-de-cote/frontend/routes/docs.enrichissement.tsx.
 
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { DocsLayout, DocCallout } from "@/components/layout/docs-layout";
@@ -6,11 +8,11 @@ import { DocsLayout, DocCallout } from "@/components/layout/docs-layout";
 export const Route = createFileRoute("/docs/enrichissement")({
   head: () => ({
     meta: [
-      { title: "Comprendre les crédits d'enrichissement, Documentation" },
+      { title: "Comprendre l'enrichissement, Documentation" },
       {
         name: "description",
         content:
-          "Comment sont consommés les crédits d'enrichissement sur Sonavit, le fonctionnement du waterfall de providers et comment éviter le gaspillage.",
+          "Ce que le registre public des entreprises ajoute à vos fiches prospects sur Sonavit, et comment ces données servent vos séquences IA.",
       },
     ],
   }),
@@ -21,74 +23,50 @@ function Page() {
   return (
     <DocsLayout
       eyebrow="Démarrage"
-      title="Comprendre les crédits d'enrichissement"
-      description="Ce qui consomme un crédit, ce qui n'en consomme pas, et comment optimiser."
+      title="Comprendre l'enrichissement"
+      description="Ce que le registre public ajoute à vos fiches, et ce qui arrive ensuite."
       currentHref="/docs/enrichissement"
-      readingTime="4 min"
+      readingTime="2 min"
     >
       <p>
-        L'enrichissement est l'étape où l'IA de recherche va chercher, email vérifié, téléphone
-        direct, données firmographiques, auprès de plusieurs fournisseurs de données. C'est la
-        seule action de la plateforme qui consomme des crédits, et ce mécanisme mérite d'être bien
-        compris pour ne pas en gaspiller.
+        L'enrichissement complète vos fiches prospects avec des informations sur leur entreprise.
+        Aujourd'hui, Sonavit s'appuie sur le registre public des entreprises françaises (SIRENE),
+        gratuit et sans limite de crédits.
       </p>
 
-      <h2 id="waterfall">Le principe du waterfall</h2>
-      <p>
-        Plutôt que d'interroger un seul fournisseur, Sonavit utilise un{" "}
-        <strong>waterfall</strong> : plusieurs sources de données sont interrogées dans un ordre
-        optimisé jusqu'à obtenir un résultat vérifié. Dès qu'une source répond avec une donnée
-        fiable, la chaîne s'arrête, vous ne payez pas pour des appels redondants aux fournisseurs
-        suivants.
-      </p>
-      <p>
-        Ce fonctionnement augmente le taux de succès (un email introuvable chez un fournisseur l'est
-        souvent chez un autre) tout en gardant le coût prévisible : un crédit correspond à un
-        enrichissement <em>abouti</em>, pas à une tentative.
-      </p>
+      <h2 id="etapes">Comment ça marche</h2>
+      <ol>
+        <li>
+          Ouvrez la page <em>Enrichissement</em> : elle liste les entreprises de vos prospects.
+        </li>
+        <li>
+          Cliquez sur « Chercher au registre » : Sonavit propose les entreprises qui correspondent.
+        </li>
+        <li>Choisissez la bonne avec « C'est elle ».</li>
+      </ol>
 
-      <h2 id="cout">Ce qui coûte un crédit</h2>
+      <h2 id="donnees">Ce qui est ajouté</h2>
       <ul>
-        <li>Un email professionnel trouvé et vérifié par SMTP.</li>
-        <li>Un numéro de téléphone direct identifié (plans Founder et Studio).</li>
-        <li>Une fiche entreprise enrichie à la demande (effectifs, stack, levées récentes).</li>
+        <li>La ville du siège, si la fiche n'en a pas.</li>
+        <li>La taille de l'entreprise (tranche d'effectif salarié).</li>
+        <li>Le secteur d'activité (section et code NAF).</li>
       </ul>
       <p>
-        À l'inverse, la recherche de prospects, la consultation des fiches déjà enrichies, la
-        création de séquences, l'usage de l'éditeur de workflows et les exports CSV sont{" "}
-        <strong>gratuits et illimités</strong>, seule la donnée neuve obtenue auprès d'un
-        fournisseur externe est facturée en crédits.
+        Une information déjà saisie n'est jamais remplacée. La taille et le secteur sont repris par
+        l'IA pour personnaliser vos <Link to="/docs/sequences">séquences</Link>.
       </p>
-      <p>
-        L'usage des agents IA (rédaction, scoring, résumé, chat) ne consomme <strong>aucun</strong>{" "}
-        crédit d'enrichissement : soit vous utilisez les modèles inclus, soit vous branchez vos
-        propres clés (BYOK) et payez directement votre fournisseur IA.
-      </p>
-
-      <h2 id="echec">Et en cas d'échec ?</h2>
-      <p>
-        Si aucun fournisseur du waterfall ne parvient à vérifier une donnée, aucun crédit n'est
-        décompté. Le profil reste marqué « non enrichi » et vous pouvez retenter plus tard : les
-        bases de données de nos fournisseurs évoluent en continu.
-      </p>
-      <DocCallout tone="success" title="Astuce">
+      <DocCallout tone="success" title="Respect des choix des entreprises">
         <p>
-          Enrichissez en priorité les listes déjà filtrées et scorées plutôt que des exports bruts.
-          Un enrichissement ciblé sur 50 prospects qualifiés vaut mieux qu'un enrichissement en
-          masse sur 500 profils dont la moitié ne correspond pas à votre ICP.
+          Une entreprise qui s'oppose à la prospection commerciale dans le registre est reliée, mais
+          seule la ville de son siège peut être ajoutée à vos fiches. Aucune donnée personnelle
+          (adresse, dirigeants) n'est reprise.
         </p>
       </DocCallout>
 
-      <h2 id="quota">Suivre votre consommation</h2>
+      <h2 id="contacts">Et les e-mails et téléphones ?</h2>
       <p>
-        Le solde de crédits est visible en permanence dans la barre latérale de l'application, et le
-        détail par action est consultable dans <em>Réglages → Facturation</em>. Les crédits se
-        renouvellent au début de chaque cycle de facturation et ne sont pas cumulables d'un mois sur
-        l'autre, sauf mention contraire sur votre plan.
-      </p>
-      <p>
-        Le détail des quotas par plan (Starter, Founder, Studio) est disponible sur la{" "}
-        <Link to="/pricing">page tarifs</Link>.
+        La recherche d'e-mails et de numéros de téléphone demande un fournisseur de données payant.
+        Elle n'est pas encore disponible ; cette page sera mise à jour quand elle le sera.
       </p>
     </DocsLayout>
   );

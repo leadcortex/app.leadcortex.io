@@ -148,7 +148,7 @@ function LivePreviewCard({ form }: { form: FormData }) {
 
 function NewCompanyPage() {
   const navigate = useNavigate();
-  const { addCompany, addActivity, companies, leads } = useAppStore();
+  const { createCompany, addActivity, companies, leads } = useAppStore();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -322,11 +322,10 @@ function NewCompanyPage() {
       return;
     }
     setIsSubmitting(true);
-    await new Promise((r) => setTimeout(r, 400));
 
     try {
       const domain = form.domain.trim() || guessDomainFromName(finalName) || "";
-      const created = addCompany({
+      const created = await createCompany({
         name: finalName,
         domain,
         industry: form.industry || "Technology",

@@ -3,9 +3,6 @@
 import { CookiePreferencesButton } from "@/components/consent/cookie-preferences-button";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { SiteLink, routes } from "./landing-link";
-import { btnLight, btnOutline } from "./landing-styles";
-
-const footerImage = "/images/site/decor/footer.webp";
 
 const footerCols: { title: string; links: [string, string][] }[] = [
   {
@@ -17,7 +14,6 @@ const footerCols: { title: string; links: [string, string][] }[] = [
       ["Documentation", routes.docs],
       ["Sécurité", routes.security],
       ["Support", routes.support],
-      // L'en-tête n'a plus que « Essayer gratuitement » : la connexion reste ici.
       ["Connexion", routes.login],
     ],
   },
@@ -35,32 +31,6 @@ const footerCols: { title: string; links: [string, string][] }[] = [
 export function LandingFooter() {
   return (
     <footer>
-      <div className="relative overflow-hidden bg-foreground text-background">
-        <img
-          src={footerImage}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover opacity-70"
-          loading="lazy"
-        />
-        <div className="relative mx-auto max-w-4xl px-6 py-32 text-center">
-          <h2>
-            Lancez votre première
-            <br />
-            <em>recherche aujourd'hui.</em>
-          </h2>
-          <p className="mx-auto mt-4 max-w-[46ch] text-base text-background/80">
-            Essai gratuit. Sans carte bancaire.
-          </p>
-          <div className="lc-cta-row mt-8 justify-center">
-            <SiteLink to={routes.signup} className={btnLight}>
-              Créer mon workspace
-            </SiteLink>
-            <SiteLink to={routes.pricing} className={btnOutline}>
-              Voir les tarifs
-            </SiteLink>
-          </div>
-        </div>
-      </div>
       <div className="border-t border-border/60 bg-surface/40">
         <div className="mx-auto max-w-7xl px-6 py-16">
           <div className="grid gap-12 sm:grid-cols-2 md:grid-cols-4">
@@ -72,9 +42,7 @@ export function LandingFooter() {
             </div>
             {footerCols.map((col) => (
               <div key={col.title} className="space-y-4">
-                <h4 className="text-sm font-medium text-muted-foreground">
-                  {col.title}
-                </h4>
+                <h4 className="text-sm font-medium text-muted-foreground">{col.title}</h4>
                 <ul className="space-y-2">
                   {col.links.map(([label, to]) => (
                     <li key={label}>

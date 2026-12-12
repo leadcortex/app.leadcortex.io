@@ -15,19 +15,23 @@ const tabMultichannel = "/images/site/tabs/multichannel.webp";
 const features = [
   {
     t: "Décrivez votre cible, l'IA trouve les prospects.",
-    d: ["Écrivez-la comme à un collègue. Les résultats tiennent compte des signaux d'achat : recrutements, levées, changements de poste."],
+    d: [
+      "Écrivez-la comme à un collègue. Les résultats tiennent compte des signaux d'achat : recrutements, levées, changements de poste.",
+    ],
     img: tabSignals,
     bg: backgroundBlue,
   },
   {
-    t: "E-mails et téléphones vérifiés",
-    d: ["Un crédit n'est décompté que si la donnée est trouvée."],
+    t: "Fiches complétées par le registre public",
+    d: ["Taille, secteur et ville des entreprises, repris dans vos séquences IA."],
     img: tabLeads,
     bg: backgroundGreen,
   },
   {
     t: "Un message écrit pour chaque prospect",
-    d: ["L'IA part du poste, de l'entreprise et des signaux du prospect. Vous relisez avant l'envoi."],
+    d: [
+      "L'IA part du poste, de l'entreprise et des signaux du prospect. Vous relisez avant l'envoi.",
+    ],
     img: tabAgent,
     bg: backgroundPink,
   },

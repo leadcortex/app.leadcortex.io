@@ -25,9 +25,9 @@ export const docSections: DocSection[] = [
         description: "Créer un workspace, connecter une clé IA et lancer votre première recherche.",
       },
       {
-        title: "Comprendre les crédits d'enrichissement",
+        title: "Comprendre l'enrichissement",
         href: "/docs/enrichissement",
-        description: "Comment sont consommés les crédits et comment éviter le gaspillage.",
+        description: "Ce que le registre public ajoute à vos fiches, et ce qui arrive ensuite.",
       },
     ],
   },

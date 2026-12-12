@@ -48,7 +48,6 @@ const SEEDS: PlanSeed[] = [
     credits: 200,
     seats: 1,
     highlights: [
-      "200 crédits d'enrichissement/mois",
       "1 utilisateur",
       "Modèles IA inclus (Claude, ChatGPT, Gemini) — usage modéré",
       "1 séquence active · 200 emails/mois",
@@ -68,7 +67,6 @@ const SEEDS: PlanSeed[] = [
     credits: 1000,
     seats: 2,
     highlights: [
-      "1 000 crédits d'enrichissement/mois",
       "2 utilisateurs (1 siège + 1 invité lecture)",
       "Assistants IA complets · usage illimité en interne",
       "Séquences illimitées · emails illimités",
@@ -90,7 +88,6 @@ const SEEDS: PlanSeed[] = [
     credits: 5000,
     seats: 5,
     highlights: [
-      "5 000 crédits d'enrichissement/mois",
       "5 utilisateurs (rôles édition/lecture)",
       "Assistants IA illimités · tous les fournisseurs",
       "Séquences & emails illimités",

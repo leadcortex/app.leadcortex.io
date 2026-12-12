@@ -6,6 +6,7 @@ import {
   SourceFailed,
   annonceToSignal,
   buildSignals,
+  cachedCandidate,
   fetchCompanySignals,
   searchCandidates,
 } from "./why-now-sources.server";
@@ -132,7 +133,16 @@ describe("appels aux sources", () => {
 
   it("garde seulement commune et code postal des candidats", async () => {
     const fetcher = jsonFetcher({
-      results: [{ ...unite, siege: { ...unite.siege, adresse: "1 RUE X" }, dirigeants: [{}] }],
+      results: [
+        {
+          ...unite,
+          siege: { ...unite.siege, adresse: "1 RUE X" },
+          dirigeants: [{}],
+          tranche_effectif_salarie: "11",
+          section_activite_principale: "J",
+          activite_principale: "62.01Z",
+        },
+      ],
     });
     const [candidate] = await searchCandidates("Acme candidats", async () => {}, fetcher);
     expect(candidate).toEqual({
@@ -142,7 +152,27 @@ describe("appels aux sources", () => {
       postalCode: "69002",
       active: true,
       createdOn: "2010-01-01",
+      size: "10-19 salariés",
+      sector: "Information et communication (NAF 62.01Z)",
     });
+    // Confirmation : relu depuis le cache, sans appel.
+    expect(cachedCandidate(" ACME candidats ", "123456789")).toEqual(candidate);
+    expect(cachedCandidate("Acme candidats", "999999999")).toBeUndefined();
+  });
+
+  it("ne reprend ni taille ni secteur en cas d'opposition à la prospection", async () => {
+    const fetcher = jsonFetcher({
+      results: [
+        {
+          ...unite,
+          opposition_diffusion_commerciale: true,
+          tranche_effectif_salarie: "11",
+          section_activite_principale: "J",
+        },
+      ],
+    });
+    const [candidate] = await searchCandidates("Acme opposition", async () => {}, fetcher);
+    expect(candidate).toMatchObject({ size: null, sector: null });
   });
 });
 

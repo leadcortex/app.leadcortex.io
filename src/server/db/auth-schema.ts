@@ -207,6 +207,7 @@ export const prospects = pgTable(
       phone?: string;
       technologies?: string[];
       companySize?: string;
+      sector?: string;
       customAttributes?: Record<string, unknown>;
     }>(),
     nextFollowUpAt: timestamp("next_follow_up_at", { withTimezone: true, mode: "date" }),

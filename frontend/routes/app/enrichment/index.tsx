@@ -71,7 +71,9 @@ function EnrichmentPage() {
 
   const confirm = (company: WhyNowCompany, candidate: SirenCandidate) =>
     work(company.name, async () => {
-      await setCompanySiren({ data: { companyName: company.name, siren: candidate.siren } });
+      const result = await setCompanySiren({
+        data: { companyName: company.name, siren: candidate.siren },
+      });
       // Seuls les champs vides sont complétés : rien de saisi n'est écrasé.
       const targets = leads.filter((l) => company.prospectIds.includes(l.id) && empty(l.location));
       if (candidate.city) {
@@ -81,6 +83,11 @@ function EnrichmentPage() {
       toast.success(
         `${company.name} reliée au SIREN ${candidate.siren}` +
           (filled ? ` · ville ajoutée à ${filled} prospect${filled > 1 ? "s" : ""}` : ""),
+        result.enriched
+          ? {
+              description: `${[result.size, result.sector].filter(Boolean).join(" · ")} — enregistré sur ${result.enriched} fiche${result.enriched > 1 ? "s" : ""} pour les séquences IA.`,
+            }
+          : undefined,
       );
       await load();
     });
@@ -110,8 +117,9 @@ function EnrichmentPage() {
           );
         })}
         <p className="text-xs text-muted-foreground">
-          Le registre public complète l'identité de l'entreprise et la ville. Les e-mails et les
-          téléphones demandent un fournisseur payant, pas encore branché.
+          Le registre public complète l'identité de l'entreprise, la ville, la taille et le secteur
+          (utilisés par les séquences IA). Les e-mails et les téléphones demandent un fournisseur
+          payant, pas encore branché.
         </p>
       </section>
 
@@ -165,6 +173,11 @@ function EnrichmentPage() {
                           .filter(Boolean)
                           .join(" · ")}
                       </span>
+                      {(c.size || c.sector) && (
+                        <span className="block text-xs text-muted-foreground">
+                          {[c.size, c.sector].filter(Boolean).join(" · ")}
+                        </span>
+                      )}
                     </span>
                     <Button
                       size="sm"

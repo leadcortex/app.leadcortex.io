@@ -19,20 +19,20 @@ const faqs = [
   ],
   [
     "Y a-t-il un essai gratuit ?",
-    "Oui, avec des crédits offerts et sans carte bancaire. Les workflows démarrent avec le plan Founder.",
+    "Oui, sans carte bancaire. Les workflows démarrent avec le plan Founder.",
   ],
 ];
 
 export function LandingFaq() {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <section id="faq" className="mx-auto max-w-3xl px-6 py-24">
+    <section id="faq" className="lc-section mx-auto max-w-3xl px-4 md:px-6">
       <h2 className="text-center">
         Questions <em>fréquentes</em>.
       </h2>
-      <div className="mt-12 divide-y divide-border border-y border-border">
+      <div className="mt-12 flex flex-col gap-2">
         {faqs.map(([q, a], i) => (
-          <div key={q}>
+          <div key={q} className="lc-box px-6">
             <Button
               variant="lcFaq"
               aria-expanded={open === i}
