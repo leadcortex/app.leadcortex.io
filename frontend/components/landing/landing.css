@@ -258,43 +258,95 @@ html:has(.lc-page) body {
 }
 .lc-hero-frame {
   position: relative;
-  max-width: 1200px;
+  /* Assez étroit pour que la fenêtre inclinée reste dans la section. */
+  max-width: 1120px;
   margin: 48px auto 0;
-  perspective: 1400px;
+  perspective: 2000px;
 }
 
-/* Écran produit */
-.lc-app {
+/* Fenêtre à onglets (reprise de l'ancienne page) */
+.lc-browser {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-  border-radius: 12px;
   border: 1px solid var(--border);
+  border-radius: 12px;
   background: var(--background);
   box-shadow: 0 40px 80px -20px oklch(0.3 0.08 262 / 0.18);
   text-align: left;
 }
-.lc-app-bar {
+.lc-browser-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
+  gap: 16px;
+  padding: 12px 16px 0;
+  border-bottom: 1px solid var(--border);
   background: var(--surface);
+}
+.lc-window-dots {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+.lc-browser-tabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.lc-browser-tabs::-webkit-scrollbar {
+  display: none;
+}
+.lc-browser-tab {
+  display: flex;
+  align-items: center;
+  margin-bottom: -1px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  transition: color 0.15s ease-out, background-color 0.15s ease-out;
+}
+.lc-browser-tab:hover {
+  background: var(--background);
+  color: var(--foreground);
+}
+.lc-browser-tab.active {
+  border-color: var(--border);
+  background: var(--background);
+  font-weight: 600;
+  color: var(--foreground);
+}
+.lc-product-panel {
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: var(--background);
+}
+.lc-tab-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+.lc-product-panel .lc-app-body {
+  height: 100%;
 }
 .lc-dot {
   width: 12px;
   height: 12px;
-  border-radius: 4px;
-}
-.lc-app-url {
-  margin-inline: auto;
-  padding: 4px 12px;
-  border-radius: 4px;
-  background: var(--background);
-  font-size: 12px;
-  color: var(--muted-foreground);
+  border-radius: 50%;
 }
 .lc-app-body {
   display: flex;
-  min-height: 540px;
+  overflow: hidden;
 }
 .lc-app-menu {
   display: flex;
@@ -323,47 +375,35 @@ html:has(.lc-page) body {
   box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 12%, transparent);
   font-size: 16px;
 }
-.lc-app-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
+.lc-app-fade {
+  animation: lc-fade 0.35s ease-out;
+}
+@keyframes lc-fade {
+  from {
+    opacity: 0;
+  }
+}
+.lc-rows {
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 14px;
 }
-.lc-app-table th {
+.lc-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr auto;
+  align-items: center;
+  gap: 16px;
   padding: 10px 20px;
+  border-top: 1px solid var(--border);
+}
+.lc-row-head {
+  padding-block: 8px;
+  border-top: 0;
   background: var(--surface);
-  text-align: left;
   font-size: 12px;
   font-weight: 500;
   color: var(--muted-foreground);
-}
-.lc-app-table td {
-  padding: 12px 20px;
-  border-top: 1px solid var(--border);
-}
-.lc-app-list {
-  display: none;
-}
-.lc-avatar {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  border-radius: 4px;
-  background: var(--accent);
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 600;
-}
-.lc-avatar-md {
-  width: 40px;
-  height: 40px;
-  border-radius: 6px;
-  font-size: 16px;
 }
 .lc-signal {
   display: inline-block;
@@ -592,7 +632,15 @@ html:has(.lc-page) body {
 .lc-marquee-track {
   display: flex;
   width: max-content;
-  animation: lc-marquee 50s linear infinite;
+  /* Volontairement actif même avec « moins d animations » : lent, linéaire, en pause au survol. */
+  animation: lc-marquee 40s linear infinite;
+}
+.lc-marquee-reverse {
+  animation-direction: reverse;
+  animation-duration: 34s;
+}
+.lc-band:last-child .lc-marquee-track {
+  animation-duration: 46s;
 }
 .lc-marquee:hover .lc-marquee-track {
   animation-play-state: paused;
@@ -601,21 +649,20 @@ html:has(.lc-page) body {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 40px;
-  padding-right: 40px;
+  justify-content: space-around;
+  /* Au moins un écran de large : le même logo n apparaît jamais deux fois à l écran. */
+  min-width: 100vw;
+  gap: 96px;
+  padding-right: 96px;
 }
 .lc-brand-chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 18px;
+  gap: 12px;
+  font-size: 22px;
   font-weight: 600;
-  color: var(--muted-foreground);
+  color: var(--foreground);
   white-space: nowrap;
-}
-.lc-brand-chip-soft {
-  font-weight: 500;
-  color: color-mix(in oklab, var(--muted-foreground) 75%, transparent);
 }
 @keyframes lc-marquee {
   to {
@@ -624,8 +671,7 @@ html:has(.lc-page) body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lc-sea path,
-  .lc-marquee-track {
+  .lc-sea path {
     animation: none;
   }
 }
@@ -696,13 +742,23 @@ html:has(.lc-page) body {
   .lc-hero-frame {
     margin-top: 32px;
   }
-  .lc-app-bar,
-  .lc-app-table,
-  .lc-app-main > p:first-child {
-    display: none;
+  .lc-hide-sm {
+    display: none !important;
   }
-  .lc-app-body {
-    min-height: 0;
+  .lc-row {
+    grid-template-columns: 1fr auto;
+    padding-inline: 12px;
+  }
+  .lc-browser-header {
+    gap: 12px;
+    padding: 10px 12px 0;
+  }
+  .lc-browser-tab {
+    padding: 8px 12px;
+    font-size: 11px;
+  }
+  .lc-product-panel:has(.lc-app-body) {
+    aspect-ratio: 4 / 5;
   }
   .lc-app-main {
     gap: 12px;
@@ -714,18 +770,6 @@ html:has(.lc-page) body {
   }
   .lc-app-search .lc-button {
     display: none;
-  }
-  .lc-app-list {
-    display: flex;
-    flex-direction: column;
-  }
-  .lc-app-list li {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding-block: 10px;
-    border-top: 1px solid var(--border);
-    font-size: 14px;
   }
   .lc-step-visual {
     min-height: 0;

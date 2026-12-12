@@ -1,5 +1,5 @@
 // frontend/components/landing/landing-logos.tsx
-// Deux bandeaux qui défilent : les concurrents, puis les outils branchés.
+// Bandeaux qui défilent en sens alterné : concurrents, outils, modèles d'IA.
 
 import type * as React from "react";
 import {
@@ -20,53 +20,60 @@ import { Linkedin } from "@/components/icons";
 
 type Item = { label: string; logo: React.ReactNode };
 
-const competitors: Item[] = [
-  { label: "Apollo", logo: <ApolloLogo className="size-6" /> },
-  { label: "Clay", logo: <ClayLogo className="size-6" /> },
-  { label: "Lemlist", logo: <LemlistLogo className="size-6" /> },
-  { label: "Hunter", logo: <HunterLogo className="size-6" /> },
+const bands: { title: string; reverse?: boolean; items: Item[] }[] = [
+  {
+    title: "L'alternative à",
+    items: [
+      { label: "Apollo", logo: <ApolloLogo className="size-9" /> },
+      { label: "Clay", logo: <ClayLogo className="size-9" /> },
+      { label: "Lemlist", logo: <LemlistLogo className="size-9" /> },
+      { label: "Hunter", logo: <HunterLogo className="size-9" /> },
+    ],
+  },
+  {
+    title: "Envoie depuis",
+    reverse: true,
+    items: [
+      { label: "Gmail", logo: <GmailLogo className="size-9" /> },
+      { label: "Outlook", logo: <OutlookLogo className="size-9" /> },
+      { label: "LinkedIn", logo: <Linkedin size={36} color="#0A66C2" /> },
+    ],
+  },
+  {
+    title: "Écrit avec",
+    items: [
+      { label: "Claude", logo: <AnthropicLogo size={36} /> },
+      { label: "ChatGPT", logo: <OpenAILogo size={36} /> },
+      { label: "Gemini", logo: <GeminiLogo size={36} /> },
+      { label: "Mistral", logo: <MistralLogo size={36} /> },
+      { label: "DeepSeek", logo: <DeepSeekLogo size={36} /> },
+    ],
+  },
 ];
-
-const tools: Item[] = [
-  { label: "Gmail", logo: <GmailLogo className="size-6" /> },
-  { label: "Outlook", logo: <OutlookLogo className="size-6" /> },
-  { label: "LinkedIn", logo: <Linkedin size={24} color="#0A66C2" /> },
-  { label: "Claude", logo: <AnthropicLogo size={24} /> },
-  { label: "ChatGPT", logo: <OpenAILogo size={24} /> },
-  { label: "Gemini", logo: <GeminiLogo size={24} /> },
-  { label: "Mistral", logo: <MistralLogo size={24} /> },
-  { label: "DeepSeek", logo: <DeepSeekLogo size={24} /> },
-];
-
-function Band({ title, items }: { title: string; items: Item[] }) {
-  // Assez de copies pour remplir les grands écrans avant la boucle.
-  const row = [...items, ...items, ...items];
-  return (
-    <div className="lc-band">
-      <p className="lc-band-title">{title}</p>
-      <div className="lc-marquee" aria-label={items.map((i) => i.label).join(", ")}>
-        <div className="lc-marquee-track">
-          {[0, 1].map((copy) => (
-            <ul key={copy} className="lc-marquee-group" aria-hidden={copy === 1}>
-              {row.map((i, n) => (
-                <li key={`${i.label}-${n}`} className="lc-brand-chip">
-                  {i.logo}
-                  {i.label}
-                </li>
-              ))}
-            </ul>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function LandingLogos() {
   return (
-    <section aria-label="Concurrents et outils compatibles">
-      <Band title="L'alternative à" items={competitors} />
-      <Band title="Se branche à vos outils" items={tools} />
+    <section aria-label="Concurrents et outils compatibles" className="lc-bands">
+      {bands.map((b) => (
+        <div key={b.title} className="lc-band">
+          <p className="lc-band-title">{b.title}</p>
+          <div className="lc-marquee" aria-label={b.items.map((i) => i.label).join(", ")}>
+            {/* Chaque groupe fait au moins la largeur de l'écran : un logo n'y apparaît jamais deux fois. */}
+            <div className={`lc-marquee-track ${b.reverse ? "lc-marquee-reverse" : ""}`}>
+              {[0, 1].map((copy) => (
+                <ul key={copy} className="lc-marquee-group" aria-hidden={copy === 1}>
+                  {b.items.map((i) => (
+                    <li key={i.label} className="lc-brand-chip">
+                      {i.logo}
+                      {i.label}
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            </div>
+          </div>
+        </div>
+      ))}
     </section>
   );
 }

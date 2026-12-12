@@ -1,18 +1,20 @@
 // frontend/components/landing/landing-hero.tsx
 
-import { useRef } from "react";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import { SiteLink, routes } from "./landing-link";
 import { SeaCurves } from "./landing-curves";
 import { ProductScreen } from "./landing-product";
 
 export function LandingHero() {
-  const frame = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  // L'écran est incliné au chargement et se met à plat quand on descend.
-  const { scrollYProgress } = useScroll({ target: frame, offset: ["start end", "start 0.2"] });
-  const rotateX = useTransform(scrollYProgress, [0, 1], [24, 0]);
-  const scale = useTransform(scrollYProgress, [0, 1], [0.9, 1]);
+  // Toujours incliné en haut de page, se redresse sur les 600 premiers pixels de défilement.
+  // Lié au scroll de l'utilisateur, donc gardé même avec « moins d'animations ».
+  const { scrollY } = useScroll();
+  const progress = useSpring(useTransform(scrollY, [0, 600], [0, 1], { clamp: true }), {
+    stiffness: 120,
+    damping: 30,
+  });
+  const rotateX = useTransform(progress, [0, 1], [22, 0]);
+  const scale = useTransform(progress, [0, 1], [0.92, 1]);
   return (
     <section id="top" className="lc-hero">
       <SeaCurves side="left" />
@@ -34,9 +36,9 @@ export function LandingHero() {
         </div>
         <p className="text-[13px] text-muted-foreground">Essai gratuit · Sans carte bancaire</p>
       </div>
-      <div ref={frame} className="lc-hero-frame">
+      <div className="lc-hero-frame">
         <motion.div
-          style={reduce ? undefined : { rotateX, scale, transformOrigin: "50% 0%" }}
+          style={{ rotateX, scale, transformOrigin: "50% 0%" }}
           className="will-change-transform"
         >
           <ProductScreen />

@@ -1,9 +1,9 @@
 // frontend/components/landing/landing-how.tsx
 
 import type * as React from "react";
-import { FileSearch, MailCheck, MessageSquare, type Icon } from "@/components/icons";
+import { Building, FileSearch, MailCheck, MessageSquare, type Icon } from "@/components/icons";
 import { SeaCurves } from "./landing-curves";
-import { Avatar, SignalTag } from "./landing-product";
+import { SignalTag } from "./landing-product";
 
 function Search() {
   return (
@@ -37,7 +37,9 @@ function Record() {
   return (
     <div className="lc-panel">
       <div className="flex items-center gap-3">
-        <Avatar name="Atelier Nuage" size="md" />
+        <span className="lc-icon-tile">
+          <Building size={20} />
+        </span>
         <div>
           <p className="text-lg font-semibold leading-tight">Atelier Nuage</p>
           <p className="text-[13px] text-muted-foreground">Agence web · Lyon 3e</p>
@@ -61,13 +63,13 @@ function Message() {
     <div className="lc-panel">
       <div className="flex items-center justify-between gap-4">
         <span className="text-[13px] text-muted-foreground">
-          À : Camille, dirigeante · Atelier Nuage
+          À : Claire, directrice · Atelier Nuage
         </span>
         <span className="lc-chip">À relire</span>
       </div>
       <p className="text-sm font-medium">Objet : votre recrutement de développeur</p>
       <p className="text-sm leading-relaxed text-muted-foreground">
-        Bonjour Camille,
+        Bonjour Claire,
         <br />
         J'ai vu que l'équipe d'Atelier Nuage cherche un développeur. Pendant que vous recrutez, on
         peut vous décharger des intégrations clients…
